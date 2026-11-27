@@ -19,10 +19,16 @@ a{color:#f5c518}
 </style>
 </head>
 <body>
+<div id="inapp" hidden style="background:#b3261e;color:#fff;padding:16px 20px;text-align:center;font-weight:700;font-size:1.05rem">
+أنت فاتح الصفحة من جوه تطبيق (واتساب / ماسنجر / فيسبوك). التحميل من هنا بيطلع "problem parsing the package". افتح الرابط في كروم: اضغط على الثلاث نقط ثم "Open in Chrome" (فتح في كروم)، أو انسخ الرابط وافتحه في كروم.
+<div><button id="cp" type="button" style="margin-top:10px;padding:10px 18px;border:0;border-radius:10px;background:#fff;color:#b3261e;font-weight:700;font-size:1rem">انسخ الرابط</button> <span id="cpm"></span></div>
+</div>
+<div style="background:#f5c518;color:#111;padding:12px 20px;text-align:center;font-weight:700">مهم: حمّل من متصفح كروم. لو فاتح الصفحة من واتساب أو ماسنجر، اضغط الثلاث نقط ثم "Open in Chrome" قبل ما تحمّل.</div>
 <header>
 <h1>MOMO Football Manager</h1>
 <p class="tag">إمبراطورية التدريب - The Mastermind Manager</p>
 <a class="btn" id="dl" href="momo-fm-4.9.15.apk">تحميل اللعبة (أندرويد) - 11.8 ميجا</a>
+<p style="font-size:.95rem;color:#b9d8c3">حجم الملف المتوقع: 11.8 ميجا (12,335,746 بايت). لو الملف اللي نزل أصغر من كده يبقى التحميل ما اكتملش، حمّله تاني.</p>
 <p style="font-size:.95rem;color:#b9d8c3">لو الزرار ماشتغلش: اضغط مطولاً على <a href="momo-fm-4.9.15.apk">الرابط ده</a> واختار "تنزيل الرابط"، أو جرّب <a href="https://mfm-dl-x7k3q9.pages.dev/">الرابط البديل (موقع 2)</a>. التنزيل بيظهر في شريط الإشعارات.</p>
 <div id="ver" style="color:#b9d8c3">الإصدار: <span id="vn">...</span></div>
 </header>
@@ -47,5 +53,14 @@ fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{
  
  if(v.notes&&v.notes!=='PLACEHOLDER'){document.getElementById('notes').textContent=v.notes;document.getElementById('update').hidden=false}
 }).catch(()=>{document.getElementById('ver').hidden=true});
+</script>
+<script>
+(function(){var ua=navigator.userAgent||"";
+if(/FBAN|FBAV|FB_IAB|FBIOS|Messenger|WhatsApp|Instagram|Line\/|MicroMessenger|Snapchat|Twitter|; wv\)/i.test(ua)){document.getElementById("inapp").hidden=false;}
+var b=document.getElementById("cp");if(b)b.onclick=function(){var u=location.href.split("#")[0];var m=document.getElementById("cpm");
+function ok(){m.textContent="تم النسخ";}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(ok,function(){fb(u,m)});}else{fb(u,m);}};
+function fb(u,m){var t=document.createElement("textarea");t.value=u;document.body.appendChild(t);t.select();try{document.execCommand("copy");m.textContent="تم النسخ";}catch(e){m.textContent=u;}document.body.removeChild(t);}
+})();
 </script>
 </body></html>
