@@ -1,0 +1,25 @@
+name: add-apk-2
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch2.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify
+        run: |
+          curl -fsSL -o momo-fm-4.9.15.apk https://mfm-dl-x7k3q9.pages.dev/momo-fm-4.9.15.apk
+          echo "e247287df4b55e0035d4e5060b6caf97  momo-fm-4.9.15.apk" | md5sum -c -
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git rm -q --ignore-unmatch momo-fm-4.9.14.apk
+          git add momo-fm-4.9.15.apk
+          git commit -m "Add APK 4.9.15"
+          git push
