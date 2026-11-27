@@ -1,0 +1,28 @@
+name: add-apk-6
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch6.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify
+        run: |
+          curl -fsSL -o momo-fm-4.9.21.apk https://mfm-dl-x7k3q9.pages.dev/momo-fm-4.9.21.apk
+          echo "da34c3af09e06a50542fc754b56010ec  momo-fm-4.9.21.apk" | md5sum -c -
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add momo-fm-4.9.21.apk
+          git commit -m "Add APK 4.9.21"
+          git push
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v4.9.21 momo-fm-4.9.21.apk --title "MOMO 4.9.21" --notes "MOMO Football Manager 4.9.21"
