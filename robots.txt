@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mohamed10014.github.io/mfm-dl-x7k3q9/sitemap.xml
