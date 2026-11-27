@@ -1,0 +1,19 @@
+name: release-apk
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch3.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  rel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify
+        run: echo "e247287df4b55e0035d4e5060b6caf97  momo-fm-4.9.15.apk" | md5sum -c -
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v4.9.15 momo-fm-4.9.15.apk --title "MOMO 4.9.15" --notes "MOMO Football Manager 4.9.15"
