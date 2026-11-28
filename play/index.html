@@ -50853,7 +50853,10 @@ function mkPlayerMesh(col,gk,pp,T){
 function wx(T,fx){return T.dir*fx*50}
 function wz(T,fz){return T.dir*fz*30}
 
+function matchVeil(){let v=document.getElementById('mLoad');if(!v){v=document.createElement('div');v.id='mLoad';v.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b1226;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px system-ui,sans-serif;direction:rtl;transition:opacity .35s;opacity:1';v.innerHTML='<div style="font-size:34px">⚽</div><div style="margin-top:8px">جاري تجهيز الملعب…</div>';document.body.appendChild(v)}v.style.opacity=1;return v}
+function matchVeilOff(){const v=document.getElementById('mLoad');if(!v)return;let n=0;const t0=performance.now();const go=()=>{if(++n<4||performance.now()-t0<350){requestAnimationFrame(go);return}v.style.opacity=0;setTimeout(()=>{try{v.remove()}catch(e){}},420)};requestAnimationFrame(go)}
 function startMatch(){
+  matchVeil();
   const fx=nextFixture();
   const opp=fx.userHome?fx.away:fx.home;
   const U=userTeamData(),O=aiTeamData(opp);
@@ -50861,7 +50864,7 @@ function startMatch(){
   U.home=fx.userHome;O.home=!fx.userHome;
   const H=fx.userHome?U:O,A=fx.userHome?O:U;
   R=initThree();try{gfxUpgrade();applyTOD(kickHour())}catch(e){window.__momoErr&&window.__momoErr('tod '+e.message)}
-  R.players.forEach(p=>R.scene.remove(p.mesh));R.players=[];
+  R.players.forEach(p=>{R.scene.remove(p.mesh);try{p.mesh.traverse(x=>{if(x.geometry)x.geometry.dispose()})}catch(e){}});R.players=[];
   [U,O].forEach(T=>{T.pl.forEach(p=>{p.team=T;p.mesh=mkPlayerMesh(T.col,p.pos==='GK',p,T);R.scene.add(p.mesh);R.players.push(p);
     p.x=wx(T,p.fx);p.z=wz(T,p.fz);p.tx=p.x;p.tz=p.z;p.mesh.position.set(p.x,0,p.z)})});
   M={fx,H,A,U,O,teams:[H,A],score:[0,0],min:0,sec:0,state:'play',speed:1,paused:false,owner:null,anim:null,log:[],scorers:{},
@@ -50870,11 +50873,12 @@ function startMatch(){
   kickoff(H);
   $('#sbH').textContent=H.name;$('#sbA').textContent=A.name;
   app.style.display='none';$('#game').style.display='block';
+  try{R.renderer.compile(R.scene,R.cam)}catch(e){}
   $('#log').style.display='block';
   updHud();setTicker('صافرة البداية!');
   R.last=performance.now();
   if(!R.loop){R.loop=true;requestAnimationFrame(frame)}
-  M.running=true;MODE='match';try{SND.crowd(true);SND.play('whistle',.6);SND.vox('kickoff')}catch(e){}R.camMode=SET.cam==null?DEFCAM:SET.cam;ensureCoaches();const wh=$('#whud');if(wh)wh.style.display='none';$('#hud').style.display='block';applyQuality();
+  M.running=true;MODE='match';try{SND.crowd(true);SND.play('whistle',.6);SND.vox('kickoff')}catch(e){}R.camMode=SET.cam==null?DEFCAM:SET.cam;ensureCoaches();matchVeilOff();const wh=$('#whud');if(wh)wh.style.display='none';$('#hud').style.display='block';applyQuality();
 }
 // دوال المباراة
 function Mk(){}
@@ -57651,7 +57655,7 @@ function makeHuman(o){
   if(!gl)return makeHumanProc(o);
   const g=new THREE.Group();
   const m=SkeletonUtils.clone(gl.scene);
-  let rig=null;if(k==='linen'&&!gl.animations.length){try{rig=rigLinen(m)}catch(e){rig=null;window.__momoErr&&window.__momoErr('rig '+e.message)}}
+
   const s=1.78*(o.scale||1)/gl.h;
   m.scale.multiplyScalar(s);m.position.y=-gl.y0*s;poseArmsDown(m);m.rotation.y=MYAW[k]||0;
   const TN=[0xffffff,0xe6c8a8,0xcfa27c,0xf8e4d2,0xb98d6a,0xdfc2a4,0xffd9c0,0xa87c5c];
@@ -57665,7 +57669,7 @@ function makeHuman(o){
   gl.animations.forEach(c=>{U.acts[c.name]=U.mixer.clipAction(c)});
   U.walk=U.acts.Walk||U.acts[Object.keys(U.acts).find(n=>/walk|clip0|baselayer/i.test(n))]||null;
   U.run=U.acts.Run||U.acts.run||null;U.idle=null;
-  if(rig)U.rig=rig;
+
   U.bones=[];m.traverse(x=>{if(x.isBone)U.bones.push({o:x,q:x.quaternion.clone(),p:x.position.clone(),s:x.scale.clone()})});U.mv=0;
   g.userData=U;g.userData.head=g;
   try{fbFingInit(U)}catch(e){}
@@ -57673,7 +57677,7 @@ function makeHuman(o){
 }
 const MSTAND={};let VARI=0;
 function animHuman(h,sp,t,talk,pl){
-  const U=h.userData;if(U.fb)return animFB(h,sp,t,talk,pl);if(U.rig)return animRig(h,sp,t,talk,pl);if(!U.model)return animHumanProc(h,sp,t,talk);
+  const U=h.userData;if(U.fb)return animFB(h,sp,t,talk,pl);if(!U.model)return animHumanProc(h,sp,t,talk);
   const dt=Math.min(.1,Math.max(0,t-U.lt));U.lt=t;
   if(sp>.05&&U.walk){
     if(!U.mv){U.mv=1;U.walk.play();if(U.run)U.run.play()}
@@ -57683,7 +57687,7 @@ function animHuman(h,sp,t,talk,pl){
   }else if(U.mv){
     U.mv=0;U.mixer.stopAllAction();U.bones.forEach(b=>{b.o.quaternion.copy(b.q);b.o.position.copy(b.p);b.o.scale.copy(b.s)});
   }
-  if(!U.mv&&U.k!=='linen'){const br=Math.sin(t*1.6+U.ph)*.006;h.children[0]&&(h.children[0].scale.y=h.children[0].userData.sy*(1+br))}
+  if(!U.mv){const br=Math.sin(t*1.6+U.ph)*.006;h.children[0]&&(h.children[0].scale.y=h.children[0].userData.sy*(1+br))}
 }
 
 
@@ -59184,7 +59188,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=94,APP_VN='4.9.34';
+const APP_VC=97,APP_VN='4.9.37';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -59459,13 +59463,23 @@ function applyTOD(h){
     else if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.height===17&&o.material&&o.material.map){o.material.color.setScalar(P.crowd)}
     else if(o.isMesh&&o.material&&o.material.userData&&o.material.userData.crowd){o.material.color.setScalar(P.crowd)}
     else if(o.userData&&o.userData.fl&&P.fl>0){
-      const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gl,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:P.fl}));sp.scale.set(o.userData.fls||26,o.userData.fls||26,1);sp.position.set(0,0,2);o.add(sp)}
+      if(o.userData.flsp){o.remove(o.userData.flsp)}
+      const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:gl,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false,opacity:P.fl}));sp.scale.set(o.userData.fls||26,o.userData.fls||26,1);sp.position.set(0,0,2);o.add(sp);o.userData.flsp=sp}
   });
   sc.userData.tod=h;
 }
 
 function gfxUpgrade(){
   const r=R.renderer,sc=R.scene,q=SET.q;
+  // v4.9.36: كان بيتبني ملعب جديد وإضاءة جديدة فوق القديم مع كل مباراة (تراكم = لاج). دلوقتي مرة واحدة لكل إعداد جودة
+  const key=q+'|'+SET.stad;
+  if(sc.userData.gfxKey===key)return;
+  if(sc.userData.gfxAdded){sc.userData.gfxAdded.forEach(o=>{sc.remove(o);o.traverse(x=>{try{if(x.geometry)x.geometry.dispose()}catch(e){}})});sc.children.forEach(o=>{if(o.userData&&o.userData.old)o.visible=true})}
+  const before=new Set(sc.children);
+  gfxUpgrade2(r,sc,q);
+  sc.userData.gfxAdded=sc.children.filter(o=>!before.has(o));sc.userData.gfxKey=key;
+}
+function gfxUpgrade2(r,sc,q){
   if(q>=1){r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=q>=2?.8:.82}
   let ground=null;sc.traverse(o=>{if(o.isMesh&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width===120&&o.geometry.parameters.height===84)ground=o});
   if(ground&&q>=1){
@@ -61851,71 +61865,6 @@ Object.assign(window,{newStoryGo,restoreBox,restoreSave,sellAsk,sellGo,listGo,si
 Object.assign(ACT,{newStoryGo,restoreBox,restoreSave,sellAsk,sellGo,listGo,signSpons,newStory});
 FACN.pitch=['🌱 ملعب العشب والتدريب','pitch'];
 try{['touchend','click'].forEach(e=>document.addEventListener(e,()=>{try{SND.resume()}catch(_){}},{passive:true}))}catch(e){}
-/* ===== v4.9.24: auto-rig للمدرب (الموديل static) + مشية حقيقية ===== */
-const LSX=1;
-function _sm(a,b,x){const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
-function rigLinenWeights(geo){
-  if(geo.userData.rigW)return geo.userData.rigW;
-  const pos=geo.attributes.position,n=pos.count,N=['hips','spine','chest','head','uaL','faL','uaR','faR','thL','shL','thR','shR'];
-  const ix=new Uint16Array(n*4),wt=new Float32Array(n*4);
-  for(let i=0;i<n;i++){
-    const x=AT(pos,i,0),y=AT(pos,i,1),ax=Math.abs(x),W={};
-    const add=(k,v)=>{if(v>1e-4)W[k]=(W[k]||0)+v};
-    const headW=_sm(.54,.63,y),hipsW=1-_sm(-.05,.12,y),spineW=_sm(-.05,.12,y)*(1-_sm(.2,.34,y)),chestW=_sm(.2,.34,y);
-    const B={hips:hipsW*(1-headW),spine:spineW*(1-headW),chest:chestW*(1-headW),head:headW};
-    // legs
-    const legW=_sm(-.05,-.2,y);
-    const sR=_sm(-.035,.035,x),kn=_sm(-.48,-.62,y);
-    const L={thR:sR*(1-kn),shR:sR*kn,thL:(1-sR)*(1-kn),shL:(1-sR)*kn};
-    // arms
-    const bandY=_sm(.15,.23,y)*(1-_sm(.46,.56,y)),armW=_sm(.2,.3,ax)*bandY;
-    const el=_sm(.38,.47,ax),sd=x>=0?'R':'L';
-    const A={};A['ua'+sd]=1-el;A['fa'+sd]=el;
-    const F={};
-    for(const k in B)F[k]=B[k]*(1-legW);
-    for(const k in L)F[k]=(F[k]||0)+L[k]*legW;
-    for(const k in F)F[k]*=(1-armW);
-    for(const k in A)F[k]=(F[k]||0)+A[k]*armW;
-    const arr=Object.keys(F).map(k=>[N.indexOf(k),F[k]]).filter(a=>a[1]>1e-4).sort((a,b)=>b[1]-a[1]).slice(0,4);
-    let s=arr.reduce((q,a)=>q+a[1],0)||1;
-    for(let j=0;j<4;j++){if(arr[j]){ix[i*4+j]=arr[j][0];wt[i*4+j]=arr[j][1]/s}}
-  }
-  geo.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(ix,4));geo.setAttribute('skinWeight',new THREE.Float32BufferAttribute(wt,4));
-  geo.userData.rigW=1;return 1}
-function rigLinen(m){
-  let mesh=null;m.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh)mesh=o});if(!mesh)return null;
-  const geo=mesh.geometry;rigLinenWeights(geo);
-  const Z=-.09,B={},mk=(name,par,x,y)=>{const b=new THREE.Bone();b.name=name;B[name]=b;b.userData.wp=[x,y,Z];if(par){const p=B[par].userData.wp;b.position.set(x-p[0],y-p[1],Z-p[2]);B[par].add(b)}else b.position.set(x,y,Z);return b};
-  mk('hips',null,0,-.1);mk('spine','hips',0,.1);mk('chest','spine',0,.26);mk('head','chest',0,.58);
-  mk('uaL','chest',-.25,.37);mk('faL','uaL',-.43,.37);mk('uaR','chest',.25,.37);mk('faR','uaR',.43,.37);
-  mk('thL','hips',-.09,-.12);mk('shL','thL',-.09,-.55);mk('thR','hips',.09,-.12);mk('shR','thR',.09,-.55);
-  const names=['hips','spine','chest','head','uaL','faL','uaR','faR','thL','shL','thR','shR'];
-  const bones=names.map(k=>B[k]);
-  const sk=new THREE.SkinnedMesh(geo,mesh.material);sk.position.copy(mesh.position);sk.quaternion.copy(mesh.quaternion);sk.scale.copy(mesh.scale);sk.castShadow=mesh.castShadow;sk.frustumCulled=false;
-  const par=mesh.parent;par.remove(mesh);par.add(sk);sk.add(B.hips);sk.updateMatrixWorld(true);
-  sk.bind(new THREE.Skeleton(bones));
-  return {B,sk,names}}
-function animRig(h,sp,t,talk,pl){
-  const U=h.userData,R_=U.rig,B=R_.B;const dt=Math.min(.1,Math.max(0,t-U.lt));U.lt=t;
-  U.sm=(U.sm||0)+(Math.min(1,sp*1.5)-(U.sm||0))*Math.min(1,dt*8);const a=U.sm;
-  U.ph2=(U.ph2||0)+dt*(2.4+sp*7.5);const f=U.ph2,S=Math.sin(f),S2=Math.sin(f+Math.PI);
-  const D=-2.15,ex=LSX;
-  // arms: rest hanging + swing opposite to legs
-  const ua=(b,sd,sw)=>{b.rotation.set((sw*.42*a+.6)*ex,0,sd*D)};
-  ua(B.uaR,1,S2*1+0);ua(B.uaL,-1,S*1);
-  B.uaR.rotation.z=D;B.uaL.rotation.z=-D;
-  const fa=(b,sd,sw)=>{b.rotation.set(-(.16+Math.max(0,sw)*.4*a)*ex,0,sd*.03)};
-  fa(B.faR,-1,S2);fa(B.faL,1,S);
-  if(talk){const g=Math.sin(t*3)*.25;B.faR.rotation.x=-(.9+g)*ex;B.uaR.rotation.x=-.35*ex}
-  // legs
-  const th=(b,s)=>{b.rotation.set(s*.8*a*ex,0,0)},kn=(b,ph)=>{b.rotation.set(-Math.max(0,Math.sin(ph+1.0))*1.15*a*ex,0,0)};
-  th(B.thL,S);th(B.thR,S2);kn(B.shL,f);kn(B.shR,f+Math.PI);
-  // body
-  const bob=Math.abs(Math.sin(f))*.018*a;B.hips.position.y=-.1+bob*1;
-  B.hips.rotation.set(0,S*.1*a,Math.sin(f)*.02*a);B.spine.rotation.set(.05*a*ex,-S*.06*a,0);B.chest.rotation.y=-S*.05*a;
-  B.head.rotation.set(Math.sin(t*1.3+U.ph)*.015,-S*.03*a,0);
-  if(!a){const br=Math.sin(t*1.6+U.ph)*.012;B.spine.rotation.x=br}
-}
 Object.defineProperty(window,'G',{get:()=>G,set:v=>{G=v},configurable:true});
 ctrlInit();title();
 }
