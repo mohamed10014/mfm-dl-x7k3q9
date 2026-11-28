@@ -50567,7 +50567,8 @@ function refreshMarket(){
   const base=G.league.teams[0].str||60,lo=Math.max(40,base-8),hi=Math.min(90,base+10);
   G.market=[];['GK','DF','DF','MF','MF','MF','FW','FW','FW'].forEach(pos=>{const p=genPlayer(pos,rnd(lo,hi));p.val=pval(p);G.market.push(p)});
 }
-const buyPrice=p=>Math.round(pval(p)*(p.vm||1)*(1-.04*G.staff.sd));
+const BUYK=1.5; // v4.9.40: أسعار الشراء أغلى (سعر البيع زي ما هو)
+const buyPrice=p=>Math.round(pval(p)*BUYK*(p.vm||1)*(1-.04*G.staff.sd));
 
 
 /* ============ واجهة القوائم ============ */
@@ -50856,7 +50857,7 @@ function wz(T,fz){return T.dir*fz*30}
 function matchVeil(){let v=document.getElementById('mLoad');if(!v){v=document.createElement('div');v.id='mLoad';v.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b1226;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px system-ui,sans-serif;direction:rtl;transition:opacity .35s;opacity:1';v.innerHTML='<div style="font-size:34px">⚽</div><div style="margin-top:8px">جاري تجهيز الملعب…</div>';document.body.appendChild(v)}v.style.opacity=1;return v}
 function matchVeilOff(){const v=document.getElementById('mLoad');if(!v)return;let n=0;const t0=performance.now();const go=()=>{if(++n<4||performance.now()-t0<350){requestAnimationFrame(go);return}v.style.opacity=0;setTimeout(()=>{try{v.remove()}catch(e){}},420)};requestAnimationFrame(go)}
 function startMatch(){
-  matchVeil();
+  matchVeil();{const hx=document.getElementById('hubX');if(hx)hx.remove()}
   const fx=nextFixture();
   const opp=fx.userHome?fx.away:fx.home;
   const U=userTeamData(),O=aiTeamData(opp);
@@ -50906,7 +50907,7 @@ function teamRate(T){
 }
 function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
 function nearest(T,pt,ex){let b=null,bd=1e9;T.pl.forEach(p=>{if(p===ex)return;const d=Math.hypot(p.x-pt.x,p.z-pt.z);if(d<bd){bd=d;b=p}});return b}
-function say(t,big){M.log.unshift(`${M.min}' ${t}`);M.log=M.log.slice(0,9);$('#log').innerHTML=M.log.map(x=>`<div>${x}</div>`).join('');setTicker(t);commentate(t)}
+function say(t,big){M.log.unshift(`${M.min}${M.xm?'+'+M.xm:''}' ${t}`);M.log=M.log.slice(0,9);$('#log').innerHTML=M.log.map(x=>`<div>${x}</div>`).join('');setTicker(t);commentate(t)}
 let tickT=0;
 function setTicker(t){$('#ticker').textContent=t;tickT=3.5}
 function animBall(to,dur,arc,done){
@@ -51008,7 +51009,7 @@ function goal(o,T){
   const i=ID(T);M.score[i]++;try{M.gs=M.gs||{};const k=(M.L&&M.L.lsk)||'none';M.gs[k]=(M.gs[k]||0)+1}catch(e){}
   if(o.user)M.scorers[o.id]=(M.scorers[o.id]||0)+1;
   try{EV('g',o,{a:(M.L&&M.L.ast&&M.L.ast.p!==o&&M.L.ast.p.team===T)?M.L.ast.p.name:''})}catch(e){}
-  try{PS(o).g++;const L=M.L,tn=M.min*60+M.sec;if(L&&L.ast&&L.ast.p!==o&&L.ast.p.team===T&&tn-L.ast.t<30&&tn>=L.ast.t)PS(L.ast.p).a++;if(L)L.ast=null}catch(e){}
+  try{PS(o).g++;const L=M.L,tn=M.min*60+M.sec+(M.xm||0)*60;if(L&&L.ast&&L.ast.p!==o&&L.ast.p.team===T&&tn-L.ast.t<30&&tn>=L.ast.t)PS(L.ast.p).a++;if(L)L.ast=null}catch(e){}
   updHud();say(`⚽ جووول! ${o.name} يسجل لـ${T.name}`,true);
   M.state='goal';M.pauseT=M.instant?0:2.8;M.scorer=o;if(!M.instant){T.pl.forEach(p=>{if(p!==o&&p.pos!=='GK'){p.tx=o.x+(Math.random()-.5)*6;p.tz=o.z+(Math.random()-.5)*6;p.force=2}});o.tx=clamp(o.x+T.dir*5,-PL+1,PL-1);o.tz=clamp(o.z*1.4,-PW+2,PW-2);o.force=2;try{SND.play('cheer',.7)}catch(e){}}
   if(!M.instant){const g=$('#goal');g.style.display='block'}
@@ -51062,7 +51063,7 @@ function tickStamina(){
   }));
 }
 function halfTime(){
-  M.half=2;M.state='ht';
+  M.half=2;M.state='ht';M.min=45;M.sec=0;M.xm=0;
   say('نهاية الشوط الأول');M.panel=true;M.paused=true;
   goLoc('building',{ctx:'ht',spawn:{x:17,z:4,yaw:Math.PI}},()=>{setTimeout(()=>dlg({who:'المدرب المساعد',text:'الشوط الأول خلص يا كابتن. كلّم اللاعبين، وعدّل التكتيك من السبورة، وبعدها اطلع من البوابة الغربية.',choices:[['▶ ابدأ الشوط الثاني',()=>fade(()=>resumeSecondHalf())],['تمام',null]]}),600)});
 }
@@ -51102,13 +51103,14 @@ function showTactics0(ht){
   $('#bGo').onclick=()=>{o.style.display='none';if(W.ctx==='ht'&&MODE==='world')return;M.panel=false;M.paused=false;M.selP=null;if(M.state==='ht'){M.state='play';kickoff(M.A.pl[0]?M.H:M.H)}};
   {const tb=document.createElement('button');tb.textContent='✕ كمّل المباراة';tb.style.cssText='position:sticky;top:0;float:left;z-index:5;background:#8a1f2b;color:#fff;border:2px solid #fff;border-radius:10px;padding:8px 12px;font-weight:bold';tb.onclick=()=>$('#bGo').click();$('#ovlBox').insertBefore(tb,$('#ovlBox').firstChild)}
 }
-function updHud(){$('#sbS').textContent=M.score[0]+' - '+M.score[1];$('#clock').textContent=M.min+"'"}
+function updHud(){$('#sbS').textContent=M.score[0]+' - '+M.score[1];$('#clock').textContent=M.min+(M.xm?'+'+M.xm:'')+"'"}
 
 /* حلقة الرسم */
 function matchK(){const m=SET.mdur|0;return m>0?460/(m*60):1}
 function frame(now){
   requestAnimationFrame(frame);
   if(!M||!R||MODE!=='match'||$('#game').style.display==='none')return;
+  {const hx=document.getElementById('hubX');if(hx)hx.remove()}
   const dt=Math.min(.12,(now-R.last)/1000);R.last=now;
   const sd=M.paused?0:dt*Math.min(M.speed*matchK(),6);
   if(M.running&&!M.over)update(sd,dt);
@@ -59122,22 +59124,21 @@ function sleepStep(){G.day=Math.min(5,G.day+1);G.trained=false;G.trnCd=Math.max(
 // v4.9.37: مفيش يوم تدريب بيعدي بصمت: يا تتدرب يا تتخطى بنفسك
 function sleepGo(all){
   if(G.day>=5)return;
-  if(trnDue()){dlg({who:'المدرب المساعد',text:'النهاردة يوم تدريب ('+DAYS[G.day]+'). تتدرب ولا تتخطى؟ التخطي معناه من غير مكسب.',say:false,choices:[['🏃 ابدأ التدريب',()=>gotoTraining()],['⏭ تخطي التدريب (من غير مكسب)',()=>{G.trained=true;G.trnCd=Math.random()<.5?1:2;save();toast('تم تخطي التدريب');sleepGo(all)}],['إلغاء',null]]});return}
+  if(trnDue()){toast('لازم تدخل التدريب الأول (التخطي جوه الحصة)');trainPick();return}
   fade(()=>{sleepStep();save();updWHud();toast('يوم '+DAYS[G.day]);if(all&&G.day<5)setTimeout(()=>sleepGo(all),800)});
 }
-function trnDue(){return !G.trained&&(G.trnCd||0)<=0}
+function trnDue(){return !G.trained}
 function trnEnd(){dlg({who:'صافرة',text:'تنهي التدريب؟',say:false,choices:[['✅ إنهاء التدريب',()=>endTraining()],['⏭ تخطي التدريب (من غير مكسب)',()=>skipTraining()],['كمّل تدريب',null]]})}
-function skipTraining(){G.trained=true;G.trnCd=Math.random()<.5?1:2;toast('تم تخطي التدريب');save();goLoc('building',{spawn:{x:42,z:0,yaw:Math.PI/2}})}
-function gotoTraining(){if(G.stage!=='play')return;if(!trnDue()){dlg({who:'غرفة النوم',text:'مفيش تدريب النهاردة. التدريب الجاي بعد يوم أو يومين.',say:false,choices:[['تمام',null]]});return}trainPick()}
+function skipTraining(){G.trained=true;G.trnCd=0;toast('تم تخطي التدريب');save();goLoc('building',{spawn:{x:42,z:0,yaw:Math.PI/2}})}
+function gotoTraining(){if(G.stage!=='play')return;if(!trnDue()){dlg({who:'غرفة النوم',text:'خلصت تدريب النهاردة. نام للتدريب الجاي.',say:false,choices:[['تمام',null]]});return}trainPick()}
 const TRD=[['mix','حسب المركز'],['sh','تسديد'],['pa','تمرير'],['df','دفاع'],['ph','قوة'],['sp','سرعة'],['rec','تعافي']],TRG=[['all','كل الفريق'],['GK','الحراس'],['DF','الدفاع'],['MF','الوسط'],['FW','الهجوم']];
 function trainPick(){
   const sel=G.trSel=G.trSel||{d:'mix',g:'all'};
-  const p=openPanel('<div class="who">🏃 اختار تدريب النهاردة</div><div class="txt" style="font-size:13px">نوع التمرين:</div><div class="ch" id="trD" style="flex-wrap:wrap"></div><div class="txt" style="font-size:13px">مين يتدرب عليه (الباقي بيتدرب تدريب المركز العادي):</div><div class="ch" id="trG" style="flex-wrap:wrap"></div><div class="ch"><button class="c p" id="trGo">ابدأ التدريب ▶</button><button class="c" id="trSk">⏭ تخطي (من غير مكسب)</button><button class="c" id="trX">رجوع</button></div>',false);
+  const p=openPanel('<div class="who">🏃 اختار تدريب النهاردة</div><div class="txt" style="font-size:13px">نوع التمرين:</div><div class="ch" id="trD" style="flex-wrap:wrap"></div><div class="txt" style="font-size:13px">مين يتدرب عليه (الباقي بيتدرب تدريب المركز العادي):</div><div class="ch" id="trG" style="flex-wrap:wrap"></div><div class="ch"><button class="c p" id="trGo">ابدأ التدريب ▶</button><button class="c" id="trX">رجوع</button></div>',false);
   const draw=()=>{[['trD',TRD,'d'],['trG',TRG,'g']].forEach(([id,L,k])=>{const box=p.querySelector('#'+id);box.innerHTML='';L.forEach(([v,t])=>{const b=document.createElement('button');b.className='c'+(sel[k]===v?' p':'');b.textContent=t;b.onclick=()=>{sel[k]=v;draw()};box.appendChild(b)})})};
   draw();
   p.querySelector('#trGo').onclick=()=>{closePanel();save();goLoc('training',{spawn:W.locs.training.spawn})};
   p.querySelector('#trX').onclick=()=>closePanel();
-  p.querySelector('#trSk').onclick=()=>{closePanel();G.trained=true;G.trnCd=Math.random()<.5?1:2;save();toast('تم تخطي التدريب')};
 }
 Object.assign(window,{trainPick});
 const TRF={GK:[['df',5],['ph',2],['pa',1]],DF:[['df',5],['ph',2],['sp',1],['pa',1]],MF:[['pa',5],['sh',2],['ph',1],['sp',1]],FW:[['sh',4],['sp',4],['ph',1]]};
@@ -59154,7 +59155,7 @@ function trainGains(){const out=[];
     p._at=null});
   return out}
 function endTraining(){
-  if(!G.trained){G.trained=true;G.trnCd=Math.random()<.5?1:2;const gains=trainGains();G.morale=clamp(G.morale+1,30,100);toast(gains.length?'تدريب ناجح: '+gains.slice(0,3).join(' · ')+(gains.length>3?' ...':''):'تدريب ناجح')}
+  if(!G.trained){G.trained=true;G.trnCd=0;const gains=trainGains();G.morale=clamp(G.morale+1,30,100);toast(gains.length?'تدريب ناجح: '+gains.slice(0,3).join(' · ')+(gains.length>3?' ...':''):'تدريب ناجح')}
   save();goLoc('building',{spawn:{x:42,z:0,yaw:Math.PI/2}});
 }
 function gotoStadium(){
@@ -59170,7 +59171,7 @@ function gotoStadium(){
 function resumeSecondHalf(){
   W.ctx=null;MODE='match';$('#whud').style.display='none';$('#hud').style.display='block';
   Object.values(W.locs).forEach(l=>l.group.visible=false);
-  M.state='play';M.panel=false;M.paused=false;kickoff(M.H);R.last=performance.now();
+  M.min=45;M.sec=0;M.xm=0;M.state='play';M.panel=false;M.paused=false;kickoff(M.H);R.last=performance.now();updHud();
   say('بدأ الشوط الثاني');
 }
 function coachWage(){if(G.wage)return G.wage;const t=G.league&&G.league.teams&&G.league.teams[0],st=(t&&t.str)||60;return Math.max(5,Math.round(({1:60,2:30,3:15,4:8}[G.tier]||8)*(.8+st/100)))}
@@ -59196,7 +59197,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=99,APP_VN='4.9.39';
+const APP_VC=100,APP_VN='4.9.40';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -60235,7 +60236,7 @@ const COMA={
  late:['الوقت يمر بسرعة!','الدقائق الأخيرة، والأعصاب مشدودة!','كل كرة الآن لها ثمن!','الجماهير على أعصابها!','الوقت ينفد، فمن يخطف هدفاً؟'],
  gen:['أجواء رائعة في الملعب','الجماهير تدعم بكل قوة','مباراة مليئة بالحماس','الفريقان يلعبان بروح عالية','كرة القدم في أجمل صورها','إيقاع ممتع من الفريقين']
 };
-function say(t,big){M.log=[`${M.min}' ${t}`];const lg=$('#log');if(lg)lg.innerHTML=`<div>${M.log[0]}</div>`;setTicker(t);commentate(t)}
+function say(t,big){M.log=[`${M.min}${M.xm?'+'+M.xm:''}' ${t}`];const lg=$('#log');if(lg)lg.innerHTML=`<div>${M.log[0]}</div>`;setTicker(t);commentate(t)}
 let comAmbT=4,comBusy=0;
 function comPick(a){return a[Math.floor(Math.random()*a.length)]}
 const COMS={
@@ -60340,7 +60341,7 @@ function lvGo(p,x,z,s){p.dx=x;p.dz=z;p.spd=s}
 function lvSetOwner(p){const L=M.L;
   if(p&&L.offT){const ot=L.offT;L.offT=null;if(p===ot&&M.state==='play'&&L.dead<=0&&!L.restart){say(`🚩 تسلل على ${p.name}!`);const D=other(p.team);lvDead('free',D,clamp(p.x,-PL+2,PL-2),clamp(p.z,-PW+2,PW-2));return}}
   {const bb=L.ball,bs=Math.hypot(bb.vx,bb.vz);if(p&&p.pos!=='GK'&&bs>5&&!L.owner){p.trap=.3;p.trapT=0}}
-  try{if(p&&L.passTo&&L.lastKick&&L.lastKick!==p&&L.lastKick.team===p.team){PS(L.lastKick).po++;L.ast={p:L.lastKick,t:M.min*60+M.sec}}}catch(e){}
+  try{if(p&&L.passTo&&L.lastKick&&L.lastKick!==p&&L.lastKick.team===p.team){PS(L.lastKick).po++;L.ast={p:L.lastKick,t:M.min*60+M.sec+(M.xm||0)*60}}}catch(e){}
   L.owner=p;M.owner=p;if(p){L.lastTeam=p.team;L.passTo=null;L.saveGK=null}}
 function A_(p){return p._at||(p._at=attrs({id:p.id!=null?p.id:(p.name?p.name.length*977:7),ovr:p.ovr,pos:p.pos,tb:p.tb}))}
 function lvAll(f){M.teams.forEach(T=>T.pl.forEach(p=>f(p,T)))}
@@ -60455,7 +60456,7 @@ function lvFoul(df,v){
   const ad=-T.dir; // اتجاه مرمى فريق المدافع
   if(ad*v.x>PL-16.5&&Math.abs(v.z)<20.2){
     const A=v.team,sx=A.dir*(PL-11);say('🚨 ضربة جزاء!');
-    const tk=A.pl.filter(p=>p.pos!=='GK'&&p.team.pl.includes(p)).sort((a,b)=>b.ovr-a.ovr)[0]||v;
+    const tk=(v.pos!=='GK'&&A.pl.includes(v))?v:(A.pl.filter(p=>p.pos!=='GK').sort((a,b)=>b.ovr-a.ovr)[0]||v);
     lvDead('pen',A,sx,0,tk);L.dead=carded?5:2.6;return}
   lvDead('free',v.team,v.x,v.z,v);if(carded)L.dead=4.6;
 }
@@ -60647,9 +60648,9 @@ function lvTick(h){
   L.sinceShot=(L.sinceShot||0)+h;M.sec+=h*12;M.stats[ID(L.owner?L.owner.team:(L.lastTeam||M.teams[0]))].poss+=h;
   comAmbient(h);
   if(L.dead>0)M.lostS=(M.lostS||0)+h*12*.65;
-  if(M.sec>=60){M.sec-=60;M.min++;tickStamina();aiLogic();updHud()}
-  if(M.min>=45&&M.half===1){if(M.ex1==null){M.ex1=clamp(Math.round((M.lostS||0)/60),1,6);M.lostS=0;try{say('⏱ الحكم بيضيف '+M.ex1+' دقايق وقت بدل ضايع')}catch(e){}}if(M.min>=45+M.ex1){halfTime();return}}
-  if(M.min>=90){if(M.ex2==null){M.ex2=clamp(Math.round((M.lostS||0)/60),1,7);try{say('⏱ الحكم بيضيف '+M.ex2+' دقايق وقت بدل ضايع')}catch(e){}}if(M.min>=90+M.ex2){fullTime();return}}
+  if(M.sec>=60){M.sec-=60;if((M.half===1&&M.min>=45)||(M.half===2&&M.min>=90))M.xm=(M.xm||0)+1;else M.min++;tickStamina();aiLogic();updHud()}
+  if(M.min>=45&&M.half===1){if(M.ex1==null){M.ex1=clamp(Math.round((M.lostS||0)/60),1,6);M.lostS=0;try{say('⏱ الحكم بيضيف '+M.ex1+' دقايق وقت بدل ضايع')}catch(e){}}if((M.xm||0)>=M.ex1){halfTime();return}}
+  if(M.min>=90){if(M.ex2==null){M.ex2=clamp(Math.round((M.lostS||0)/60),1,7);try{say('⏱ الحكم بيضيف '+M.ex2+' دقايق وقت بدل ضايع')}catch(e){}}if((M.xm||0)>=M.ex2){fullTime();return}}
   if(L.dead>0){L.dead-=h;lvAI(h,true);try{cornerBox()}catch(e){}lvMove(h);try{pinTaker()}catch(e){}if(L.dead<=0)lvDoRestart();return}
   lvBallPhys(h);lvAI(h,false);lvMove(h);lvContest(h);lvCheckOut();
 }
@@ -60968,7 +60969,7 @@ function tScorers(){
 Object.assign(ACT,{selPl,viewTeam});
 /* ===== v4.1 analyst: reads the real event log of the match ===== */
 function EV(k,p,e){if(!M||!M.ev||M.ev.length>600)return;e=e||{};const d=p.team?p.team.dir:1,x=e.x!=null?e.x:p.x,z=e.z!=null?e.z:p.z;
-  const o={m:M.min,s:Math.floor(M.sec),t:ID(p.team),k,n:p.name,id:p.id,pos:p.pos,dp:Math.round(x*d),z:Math.round(z)};for(const q in e)if(q!=='x'&&q!=='z')o[q]=e[q];M.ev.push(o)}
+  const o={m:M.min,x:M.xm||0,s:Math.floor(M.sec)+(M.xm||0)*60,t:ID(p.team),k,n:p.name,id:p.id,pos:p.pos,dp:Math.round(x*d),z:Math.round(z)};for(const q in e)if(q!=='x'&&q!=='z')o[q]=e[q];M.ev.push(o)}
 const tsec=e=>e.m*60+e.s;
 function anaRows(m){return Object.keys(m.ps).map(id=>{const s=m.ps[id];return {id:+id,t:s.t,n:s.n,p:s.p,pa:s.pa,po:s.po,sh:s.sh,on:s.on,fl:s.fl,yc:s.yc,rc:s.rc,tk:s.tk,ic:s.ic,sv:s.sv,g:s.g,a:s.a}})}
 function laneDef(slots,z){let b=null,bd=1e9;(slots||[]).filter(s=>s.pos==='DF').forEach(s=>{const d=Math.abs(s.z-z);if(d<bd){bd=d;b=s}});return b}
@@ -60985,7 +60986,7 @@ function analyze(ctx){
     const fo=prev.filter(e=>e.k==='f'&&e.t===u).sort((a,b)=>tsec(b)-tsec(a))[0];
     const sh=prev.filter(e=>e.k==='sh'&&e.t===g.t&&e.k2!==1).sort((a,b)=>tsec(b)-tsec(a))[0];
     const d=laneDef(inf.slots,sh?sh.z:g.z);
-    return {i:i+1,m:g.m,by:g.n,a:g.a,lo,fo,sh,def:d,late:g.m>=75,dt:lo?tsec(g)-tsec(lo):0};
+    return {i:i+1,m:g.m,x:g.x||0,by:g.n,a:g.a,lo,fo,sh,def:d,late:g.m>=75,dt:lo?tsec(g)-tsec(lo):0};
   });
   gdet.forEach(g=>{
     const why=[];
@@ -60999,7 +61000,7 @@ function analyze(ctx){
   if(gc.length){
     const lo=gdet.filter(g=>g.lo).length,late=gdet.filter(g=>g.late).length;
     F.push({sev:Math.min(10,3+gc.length*2),t:`دخل فيك ${gc.length} ${gc.length>1?'أهداف':'هدف'}`,
-      d:gdet.map(g=>`الدقيقة ${g.m}: ${g.by} سجل${g.a?' (صناعة '+g.a+')':''}. ${g.why.join(' · ')||'من هجمة منظمة بدون خطأ واضح مسجل'}`).join('\n'),
+      d:gdet.map(g=>`الدقيقة ${g.m}${g.x?'+'+g.x:''}: ${g.by} سجل${g.a?' (صناعة '+g.a+')':''}. ${g.why.join(' · ')||'من هجمة منظمة بدون خطأ واضح مسجل'}`).join('\n'),
       f:[lo>=Math.ceil(gc.length/2)?('معظم الأهداف جت بعد كرة ضايعة: '+(inf.press?'اقفل الضغط العالي و':'')+'اخفض الإيقاع، وخلي لاعب وسط يقعد قدام الدفاع'):'',late?'الأهداف المتأخرة: بدل لاعبين تعبانين قبل الدقيقة 65 وارفع المعنويات بالأسلوب المتوازن':'','لو الجول من تسديدات قريبة: اضبط الدفاع بتشكيلة فيها 4 مدافعين (4-4-2 أو 4-2-3-1)'].filter(Boolean)});
   }
   if(lost.length){
@@ -61058,8 +61059,8 @@ function anaAnswer(q){
   if(has('جول','هدف','اهداف','دخل','سجل','اتسجل')&&A.gdet.length){
     if(lvl<1)return 'تفاصيل كل جول محتاجة محلل فني مستوى 1 على الأقل. عيّنه من قائمة الجهاز. ملخص: '+A.gdet.length+' أهداف دخلت.';
     const g=gnum&&A.gdet[gnum-1];
-    if(g)return `الجول رقم ${g.i} (دقيقة ${g.m}) سجله ${g.by}:\n${g.why.join('\n')||'مفيش خطأ واضح مسجل قبله'}`;
-    return A.gdet.map(g=>`الجول ${g.i} (د${g.m}) ${g.by}: ${g.why.join(' · ')||'بدون خطأ واضح'}`).join('\n');}
+    if(g)return `الجول رقم ${g.i} (دقيقة ${g.m}${g.x?'+'+g.x:''}) سجله ${g.by}:\n${g.why.join('\n')||'مفيش خطأ واضح مسجل قبله'}`;
+    return A.gdet.map(g=>`الجول ${g.i} (د${g.m}${g.x?'+'+g.x:''}) ${g.by}: ${g.why.join(' · ')||'بدون خطأ واضح'}`).join('\n');}
   if(has('اهداف','جول','هدف')&&!A.gdet.length)return 'ما دخلش فيك أي جول في المباراة دي.';
   if(has('تمرير','تمريرات','ضايع','كره')){const f=A.F.filter(x=>x.t.includes('تمريرات')||x.t.includes('الكورة'));return f.length?f.map(fmt).join('\n\n'):`فريقك نجح في ${c.rows.filter(r=>r.t===c.u).reduce((a,r)=>a+r.po,0)} تمريرة من ${c.rows.filter(r=>r.t===c.u).reduce((a,r)=>a+r.pa,0)}. مفيش مشكلة واضحة، كرات ضايعة مسجلة: ${A.lost.length}.`}
   if(has('خطا','اخطاء','بطاق','انذار','طرد','كارت')){const f=A.F.filter(x=>x.t.includes('أخطاء'));return f.length?f.map(fmt).join('\n\n'):`أخطاء فريقك ${A.foulsU.length} مقابل ${A.foulsO.length} للخصم. مفيش مشكلة بتستاهل.`}
