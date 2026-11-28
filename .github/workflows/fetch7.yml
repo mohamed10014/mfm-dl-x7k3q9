@@ -112,7 +112,7 @@ jobs:
           md5sum -c --quiet play.md5
           rm play.md5
           curl -fsSL -o index.html $B/index.html
-          sed -i 's#href="https://mohamed10014.github.io/mfm-dl-x7k3q9/">#href="https://mfm-dl-x7k3q9.pages.dev/">#' index.html
+          sed -i 's#href="https://mohamed10014.github.io/mfm-dl-x7k3q9/">الرابط#href="https://mfm-dl-x7k3q9.pages.dev/">الرابط#' index.html
           echo "be2e774f7f985cac867ffa483d4e77cb  index.html" | md5sum -c -
       - name: Commit
         run: |
