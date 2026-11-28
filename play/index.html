@@ -58740,6 +58740,7 @@ function openPhone(){
   if(!G)return;
   let h=`<div class="who">📱 الرسايل</div><div class="ch" style="margin:4px 0"><button class="c p" id="phF">💬 الأصدقاء${frUnread()?' 🔴'+frUnread():''}</button></div><div class="bub" style="background:#14391f">💰 رصيدك الشخصي: <b>${fmt(G.coachCash||0)}</b> ألف ج.م${G.wage?' · راتبك '+fmt(G.wage)+' للمباراة':''}</div>`;
   (G.inbox||[]).slice(-2).forEach(m=>{h+=`<div class="bub"><b style="color:#f5c542">${esc(m.from)}</b><br>${esc(m.text)}</div>`;m.read=true});
+  if(G.offers&&G.offers.some(o=>!offOK(o))){G.offers=G.offers.filter(offOK);try{save()}catch(e){}}
   const offers=G.offers||[];
   if(offers.length){
     h+=`<div class="who" style="margin-top:8px">${G.offerKind==='season'?'عروض نهاية الموسم':'عروض الأندية'}</div>`;
@@ -58896,6 +58897,7 @@ function coachEco(o){
   o.wage=Math.round(base*(0.8+(o.str||60)/100));o.fee=o.wage*10;o.negs=0;
 }
 function contract(o){
+  if(!offOK(o)){toast('لازم '+LIC_NAMES[LIC_NEED[o.tier]]+' الأول عشان تقبل عروض '+['','الدوري الممتاز','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]);return}
   coachEco(o);
   const tn=o.cc?LG[o.cc].n+(o.tier>1?' · '+['','','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]:''):['','الدوري الممتاز','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier];
   const draw=()=>{
@@ -58913,7 +58915,7 @@ function contract(o){
     setTimeout(()=>{closePanel();signed(o)},2200)};
   };draw();
 }
-function signed(o){G.coachCash=(G.coachCash||0)+(o.fee||0);G.wage=o.wage||0;G.cy=2;
+function signed(o){if(!offOK(o)){toast('مش معاك الرخصة المطلوبة للعرض ده');return}G.coachCash=(G.coachCash||0)+(o.fee||0);G.wage=o.wage||0;G.cy=2;
   if(G.offerKind==='season')moveClub(o);
   else{const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,ck=coachKeep();newCareer('zero',o.club);Object.assign(G,ck);G.fired=false;if(o.cc){G.country=o.cc;G.tier=o.tier||4;G.income=INCOME[G.tier];G.squad=makeSquad(o.str);G.lineup=autoPick(G.squad,G.formation);G.league=makeLeague(G);setObjective();refreshMarket()}G.coach=co;G.coachIdx=ci;G.fans=fans;G.inbox=inbox;G.col=o.col;G.budget=o.budget;G.league.teams[0].col=o.col;
     G.stage='intro';G.day=0;G.preDone=false;G.postPending=false;
@@ -59115,14 +59117,27 @@ function bedMenu(){
 function trnDue(){return !G.trained&&(G.trnCd||0)<=0}
 function trnEnd(){dlg({who:'صافرة',text:'تنهي التدريب؟',say:false,choices:[['✅ إنهاء التدريب',()=>endTraining()],['⏭ تخطي التدريب (من غير مكسب)',()=>skipTraining()],['كمّل تدريب',null]]})}
 function skipTraining(){G.trained=true;G.trnCd=Math.random()<.5?1:2;toast('تم تخطي التدريب');save();goLoc('building',{spawn:{x:42,z:0,yaw:Math.PI/2}})}
-function gotoTraining(){if(G.stage!=='play')return;if(!trnDue()){dlg({who:'غرفة النوم',text:'مفيش تدريب النهاردة. التدريب الجاي بعد يوم أو يومين.',say:false,choices:[['تمام',null]]});return}goLoc('training',{spawn:W.locs.training.spawn})}
+function gotoTraining(){if(G.stage!=='play')return;if(!trnDue()){dlg({who:'غرفة النوم',text:'مفيش تدريب النهاردة. التدريب الجاي بعد يوم أو يومين.',say:false,choices:[['تمام',null]]});return}trainPick()}
+const TRD=[['mix','حسب المركز'],['sh','تسديد'],['pa','تمرير'],['df','دفاع'],['ph','قوة'],['sp','سرعة'],['rec','تعافي']],TRG=[['all','كل الفريق'],['GK','الحراس'],['DF','الدفاع'],['MF','الوسط'],['FW','الهجوم']];
+function trainPick(){
+  const sel=G.trSel=G.trSel||{d:'mix',g:'all'};
+  const p=openPanel('<div class="who">🏃 اختار تدريب النهاردة</div><div class="txt" style="font-size:13px">نوع التمرين:</div><div class="ch" id="trD" style="flex-wrap:wrap"></div><div class="txt" style="font-size:13px">مين يتدرب عليه (الباقي بيتدرب تدريب المركز العادي):</div><div class="ch" id="trG" style="flex-wrap:wrap"></div><div class="ch"><button class="c p" id="trGo">ابدأ التدريب ▶</button><button class="c" id="trX">إلغاء</button></div>',false);
+  const draw=()=>{[['trD',TRD,'d'],['trG',TRG,'g']].forEach(([id,L,k])=>{const box=p.querySelector('#'+id);box.innerHTML='';L.forEach(([v,t])=>{const b=document.createElement('button');b.className='c'+(sel[k]===v?' p':'');b.textContent=t;b.onclick=()=>{sel[k]=v;draw()};box.appendChild(b)})})};
+  draw();
+  p.querySelector('#trGo').onclick=()=>{closePanel();save();goLoc('training',{spawn:W.locs.training.spawn})};
+  p.querySelector('#trX').onclick=()=>closePanel();
+}
+Object.assign(window,{trainPick});
 const TRF={GK:[['df',5],['ph',2],['pa',1]],DF:[['df',5],['ph',2],['sp',1],['pa',1]],MF:[['pa',5],['sh',2],['ph',1],['sp',1]],FW:[['sh',4],['sp',4],['ph',1]]};
 function trainGains(){const out=[];
   G.squad.forEach(p=>{p.stam=Math.max(60,p.stam-3);if(p.inj||p.ban)return;
     p.ts=(p.ts||0)+1;p.tb=p.tb||{};
     const fl=TRF[p.pos]||TRF.MF;let tot=0;fl.forEach(x=>tot+=x[1]);let rr=Math.random()*tot,k=fl[0][0];for(const x of fl){rr-=x[1];if(rr<=0){k=x[0];break}}
+    const sel=G.trSel||{d:'mix',g:'all'},inG=sel.g==='all'||sel.g===p.pos;let boost=0;
+    if(inG&&sel.d==='rec'){p.stam=Math.min(100,p.stam+8);p._at=null;return}
+    if(inG&&sel.d!=='mix'){k=sel.d;boost=.1}else if(inG)boost=.05;
     const young=(p.age||27)<=30;
-    if((p.tb[k]||0)<8&&Math.random()<(young?.55:.35)){p.tb[k]=(p.tb[k]||0)+1;if(out.length<30){const nm=(ATL.find(a=>a[0]===k)||[k,k])[1];out.push(p.name+' +1 '+nm)}}
+    if((p.tb[k]||0)<8&&Math.random()<(young?.55:.35)+boost){p.tb[k]=(p.tb[k]||0)+1;if(out.length<30){const nm=(ATL.find(a=>a[0]===k)||[k,k])[1];out.push(p.name+' +1 '+nm)}}
     if(p.ts>=5){p.ts=0;if(p.ovr<95&&Math.random()<(young?.7:.3)){p.ovr++;out.push(p.name+' ⭐ رفع تقييمه '+p.ovr)}}
     p._at=null});
   return out}
@@ -59169,7 +59184,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=90,APP_VN='4.9.30';
+const APP_VC=93,APP_VN='4.9.33';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -59350,7 +59365,8 @@ function offerFor(tier,cc,exclude,minS,maxS){
   }
   const b=BASE[tier];return {club:'نادي '+pick(PRE)+' '+pick(CITY),tier,col:pick(COL),budget:Math.round(rnd(5000,9000)/100)*100,str:Math.round(rnd(b[0],b[1]))};
 }
-function seasonOffers(){const r=seasonOffers0();try{const t=G.tier,cc=G.country;let tr=0;while(r.offers.length<2&&tr<8){tr++;const o=offerFor(t,cc,G.club,0,99);if(o&&o.club&&o.club!==G.club&&!r.offers.some(x=>x.club===o.club))r.offers.push(o)}}catch(e){}return r}
+function offOK(o){if(!o)return false;if(o.fee!=null&&o.tier==null)return true;const need=LIC_NEED[o.tier];return need==null||licLvl()>=need}
+function seasonOffers(){const r=seasonOffers0();try{const t=G.tier,cc=G.country;r.offers=r.offers.filter(offOK);let tr=0;while(r.offers.length<2&&tr<12){tr++;let tt=t;while(tt<4&&!offOK({tier:tt}))tt++;const o=offerFor(tt,cc,G.club,0,99);if(o&&o.club&&o.club!==G.club&&offOK(o)&&!r.offers.some(x=>x.club===o.club))r.offers.push(o)}}catch(e){}return r}
 function seasonOffers0(){
   const h=G.history[G.history.length-1]||{},n=G.league.teams.length,rank=h.rank||n,lic=licLvl(),t=G.tier,cc=G.country;
   const maxT=4;const out=[],used={};let hint='';
@@ -61854,16 +61870,16 @@ function animRig(h,sp,t,talk,pl){
   const U=h.userData,R_=U.rig,B=R_.B;const dt=Math.min(.1,Math.max(0,t-U.lt));U.lt=t;
   U.sm=(U.sm||0)+(Math.min(1,sp*1.5)-(U.sm||0))*Math.min(1,dt*8);const a=U.sm;
   U.ph2=(U.ph2||0)+dt*(2.4+sp*7.5);const f=U.ph2,S=Math.sin(f),S2=Math.sin(f+Math.PI);
-  const D=-1.72,ex=LSX;
+  const D=-2.15,ex=LSX;
   // arms: rest hanging + swing opposite to legs
-  const ua=(b,sd,sw)=>{b.rotation.set(sw*.42*a*ex,0,sd*D)};
+  const ua=(b,sd,sw)=>{b.rotation.set((sw*.42*a+.6)*ex,0,sd*D)};
   ua(B.uaR,1,S2*1+0);ua(B.uaL,-1,S*1);
   B.uaR.rotation.z=D;B.uaL.rotation.z=-D;
-  const fa=(b,sd,sw)=>{b.rotation.set(-(.3+Math.max(0,sw)*.5*a)*ex,0,sd*.05)};
+  const fa=(b,sd,sw)=>{b.rotation.set(-(.16+Math.max(0,sw)*.4*a)*ex,0,sd*.03)};
   fa(B.faR,-1,S2);fa(B.faL,1,S);
   if(talk){const g=Math.sin(t*3)*.25;B.faR.rotation.x=-(.9+g)*ex;B.uaR.rotation.x=-.35*ex}
   // legs
-  const th=(b,s)=>{b.rotation.set(s*.62*a*ex,0,0)},kn=(b,ph)=>{b.rotation.set(-Math.max(0,Math.sin(ph+1.0))*.95*a*ex,0,0)};
+  const th=(b,s)=>{b.rotation.set(s*.8*a*ex,0,0)},kn=(b,ph)=>{b.rotation.set(-Math.max(0,Math.sin(ph+1.0))*1.15*a*ex,0,0)};
   th(B.thL,S);th(B.thR,S2);kn(B.shL,f);kn(B.shR,f+Math.PI);
   // body
   const bob=Math.abs(Math.sin(f))*.018*a;B.hips.position.y=-.1+bob*1;
