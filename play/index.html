@@ -58171,7 +58171,7 @@ function officeRoom(){
   if(!furn('Shelf_01',9.7,-10.2,-Math.PI/2,2.1))B(.35,2.2,1.6,9.8,1.1,-10.2,matS(0x3b2a1d,.8));solid(9.6,-11,10,-9.4);
   // شعار
   PL2(1.2,1.2,5,2.3,-11.86,screenMat((g,w,h)=>{g.fillStyle='#10192e';g.fillRect(0,0,w,h);g.fillStyle='#f5c542';g.font='bold 120px Impact,Arial';g.textAlign='center';g.fillText('MOMO',w/2,w/2+20);g.font='bold 40px Arial';g.fillText('FM',w/2,w/2+80)},256,256));
-  addNPC({name:'مدير النادي',role:'المدير الرياضي',x:7.6,z:-5.4,yaw:Math.PI*.15,look:{skin:0xd09a6a,hair:0x222222,shirt:0x2b4d8c,pants:0x1a1f33,longPants:true,longSleeve:true,tie:0xf5c542,beard:true,scale:1.0},voice:{pitch:.85,vi:2},fn:n=>directorTalk(n)});
+  
   L.spawn={x:5,z:-4.5,yaw:0};
 }
 function bedRoom(){
@@ -58193,6 +58193,7 @@ function boardRoom(){
   PL2(3,1.7,15,1.8,-11.85,screenMat((g,w,h)=>{g.fillStyle='#10192e';g.fillRect(0,0,w,h);g.fillStyle='#f5c542';g.font='bold 40px Tahoma';g.textAlign='center';g.fillText('أهداف الموسم',w/2,70);g.fillStyle='#fff';g.font='28px Tahoma';g.fillText('الميزانية · الصعود · الجماهير',w/2,140)},512,288));
   addNPC({name:'رئيس النادي',role:'مجلس الإدارة',x:15,z:-9.6,yaw:0,look:{skin:0xc68642,hair:0x777777,shirt:0x1a1f33,pants:0x1a1f33,longPants:true,longSleeve:true,tie:0xc1121f,beard:false,scale:1.02},voice:{pitch:.7,vi:1},fn:n=>boardTalk(n)});
   addNPC({name:'عضو مجلس',role:'المدير المالي',x:12.5,z:-5.2,yaw:Math.PI*.9,look:{skin:0xe0ac69,hair:0x222222,shirt:0xdfe6f2,pants:0x2a2f45,longPants:true,longSleeve:true,tie:0x2b4d8c},voice:{pitch:.9,vi:2},fn:n=>financeTalk(n)});
+  addNPC({name:'مدير النادي',role:'المدير الرياضي',x:18.6,z:-4.6,yaw:Math.PI*.1,look:{skin:0xd09a6a,hair:0x222222,shirt:0x2b4d8c,pants:0x1a1f33,longPants:true,longSleeve:true,tie:0xf5c542,beard:true,scale:1.0},voice:{pitch:.85,vi:2},fn:n=>directorTalk(n)});
   W.cur.spawn={x:15,z:-4,yaw:0};
 }
 function gkRoom(){
@@ -59096,7 +59097,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=85,APP_VN='4.9.25';
+const APP_VC=87,APP_VN='4.9.27';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -59690,20 +59691,20 @@ function coachSelect(){
   const d=csEl();d.innerHTML='';d.style.display='block';
   let i=CS==null?0:CS;
   const bg=document.createElement('div');bg.style.cssText='position:absolute;inset:0;background:center/cover no-repeat';d.appendChild(bg);
-  const top=document.createElement('div');top.style.cssText='position:absolute;top:8px;left:0;right:0;text-align:center;font:bold 22px Tahoma,Arial;text-shadow:0 2px 6px #000';top.textContent='اختار شكل المدرب';d.appendChild(top);
-  const card=document.createElement('div');card.style.cssText='position:absolute;top:50px;bottom:12px;right:10px;width:44%;max-width:420px;background:rgba(8,12,28,.82);border:2px solid #f5c542;border-radius:18px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box';d.appendChild(card);
+  const top=document.createElement('div');top.style.cssText='position:absolute;top:4px;left:0;right:0;text-align:center;font:bold clamp(15px,4.5vh,22px) Tahoma,Arial;text-shadow:0 2px 6px #000';top.textContent='اختار شكل المدرب';d.appendChild(top);
+  const card=document.createElement('div');card.style.cssText='position:absolute;top:max(34px,8vh);bottom:6px;right:10px;width:46%;max-width:420px;background:rgba(8,12,28,.82);border:2px solid #f5c542;border-radius:16px;padding:clamp(6px,2vh,14px);display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch';d.appendChild(card);
   const info=document.createElement('div');card.appendChild(info);
-  const nav=document.createElement('div');nav.style.cssText='display:flex;gap:10px;margin:8px 0';
-  const dots=document.createElement('div');dots.style.cssText='text-align:center;font-size:20px;letter-spacing:6px;color:#f5c542';
+  const nav=document.createElement('div');nav.style.cssText='display:flex;gap:8px;margin:4px 0';
+  const dots=document.createElement('div');dots.style.cssText='text-align:center;font-size:clamp(14px,3.5vh,20px);letter-spacing:6px;color:#f5c542';
   const render=()=>{
     const c=COACHES[i];bg.style.backgroundImage='url(portraits/c'+(i+1)+'.jpg)';
-    info.innerHTML='<div style="font:bold 26px Tahoma,Arial;color:#f5c542;line-height:1.3">'+c.name+'</div><div style="font-size:19px;margin-top:8px;color:#9fd0ff">'+c.tag+'</div><div style="font-size:17px;margin-top:12px;color:#cfd8f0;line-height:1.6">اختار شكلك كمدرب، وبعدها هتكتب اسمك وسنك وجنسيتك.</div>';
+    info.innerHTML='<div style="font:bold clamp(17px,5vh,26px) Tahoma,Arial;color:#f5c542;line-height:1.25">'+c.name+'</div><div style="font-size:clamp(14px,3.8vh,19px);margin-top:4px;color:#9fd0ff">'+c.tag+'</div><div style="font-size:clamp(12px,3.3vh,17px);margin-top:6px;color:#cfd8f0;line-height:1.45">اختار شكلك كمدرب، وبعدها هتكتب اسمك وسنك وجنسيتك.</div>';
     dots.textContent=COACHES.map((_,k)=>k===i?'●':'○').join(' ');CS=i;
   };
-  const prev=csBtn('◀ السابق','#2b3a6b',()=>{i=(i+COACHES.length-1)%COACHES.length;render()},'flex:1');
-  const next=csBtn('التالي ▶','#2b3a6b',()=>{i=(i+1)%COACHES.length;render()},'flex:1');
+  const prev=csBtn('◀ السابق','#2b3a6b',()=>{i=(i+COACHES.length-1)%COACHES.length;render()},'flex:1;min-height:40px;font-size:clamp(14px,3.8vh,20px);white-space:nowrap');
+  const next=csBtn('التالي ▶','#2b3a6b',()=>{i=(i+1)%COACHES.length;render()},'flex:1;min-height:40px;font-size:clamp(14px,3.8vh,20px);white-space:nowrap');
   nav.appendChild(next);nav.appendChild(prev);
-  const ok=csBtn('اختيار الشكل ✔','#1fa855',()=>coachForm(i),'width:100%;min-height:64px;font-size:24px');
+  const ok=csBtn('اختيار الشكل ✔','#1fa855',()=>coachForm(i),'width:100%;min-height:44px;font-size:clamp(17px,4.6vh,24px)');
   const bot=document.createElement('div');bot.appendChild(dots);bot.appendChild(nav);bot.appendChild(ok);card.appendChild(bot);
   render();
 }
@@ -59746,22 +59747,22 @@ function coachChosen(i,prof){
 const NATS=['🇪🇬 مصر','🇸🇦 السعودية','🇦🇪 الإمارات','🇲🇦 المغرب','🇩🇿 الجزائر','🇹🇳 تونس','🇯🇴 الأردن','🇮🇶 العراق','🇸🇾 سوريا','🇱🇧 لبنان','🇸🇩 السودان','🇪🇸 إسبانيا','🇮🇹 إيطاليا','🇫🇷 فرنسا','🇩🇪 ألمانيا','🇧🇷 البرازيل','🇦🇷 الأرجنتين','🇵🇹 البرتغال','🏴 إنجلترا','🇳🇬 نيجيريا'];
 function coachForm(i){
   const d=csEl();d.innerHTML='';d.style.display='block';
-  const bg=document.createElement('div');bg.style.cssText='position:absolute;inset:0;background:center/cover no-repeat url(portraits/c'+i+'.jpg)';d.appendChild(bg);
-  const card=document.createElement('div');card.style.cssText='position:absolute;top:8px;bottom:8px;right:10px;width:52%;max-width:460px;background:rgba(8,12,28,.9);border:2px solid #f5c542;border-radius:18px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;overflow:auto';d.appendChild(card);
-  const inp='width:100%;box-sizing:border-box;height:48px;font:20px Tahoma,Arial;border-radius:12px;border:2px solid #3a4d86;background:#10192e;color:#fff;padding:0 12px;direction:rtl';
+  const bg=document.createElement('div');bg.style.cssText='position:absolute;inset:0;background:center/cover no-repeat url(portraits/c'+(i+1)+'.jpg)';d.appendChild(bg);
+  const card=document.createElement('div');card.style.cssText='position:absolute;top:4px;bottom:4px;right:10px;width:54%;max-width:460px;background:rgba(8,12,28,.9);border:2px solid #f5c542;border-radius:16px;padding:8px 12px;display:flex;flex-direction:column;gap:4px;box-sizing:border-box;overflow-y:auto;-webkit-overflow-scrolling:touch';d.appendChild(card);
+  const inp='width:100%;box-sizing:border-box;height:clamp(36px,10vh,48px);font:clamp(15px,4vh,20px) Tahoma,Arial;border-radius:12px;border:2px solid #3a4d86;background:#10192e;color:#fff;padding:0 12px;direction:rtl';
   card.innerHTML='<div style="font:bold 22px Tahoma,Arial;color:#f5c542;text-align:center">بياناتك كمدرب</div>'+
    '<label style="font:16px Tahoma">الاسم</label><input id="cfName" style="'+inp+'" placeholder="اكتب اسمك" maxlength="20" autocomplete="off">'+
    '<label style="font:16px Tahoma">السن</label><input id="cfAge" type="number" inputmode="numeric" style="'+inp+'" placeholder="مثلا 35" min="25" max="75">'+
    '<label style="font:16px Tahoma">الجنسية</label><select id="cfNat" style="'+inp+'">'+NATS.map(n=>'<option>'+n+'</option>').join('')+'</select>'+
    '<div id="cfErr" style="color:#ff8a8a;font:15px Tahoma;min-height:18px"></div>';
-  const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:auto';
+  const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;margin-top:auto;position:sticky;bottom:0;padding-top:4px';
   const ok=csBtn('تم ✔','#1fa855',()=>{
     const nm=document.getElementById('cfName').value.trim(),ag=parseInt(document.getElementById('cfAge').value,10),nt=document.getElementById('cfNat').value;
     if(!nm){document.getElementById('cfErr').textContent='اكتب اسمك الأول';return}
     if(!(ag>=20&&ag<=80)){document.getElementById('cfErr').textContent='اكتب سنك (من 20 لـ 80)';return}
     coachChosen(i,{name:nm,age:ag,nat:nt});
-  },'flex:2;min-height:60px;font-size:24px');
-  const back=csBtn('رجوع','#2b3a6b',()=>coachSelect(),'flex:1;min-height:60px');
+  },'flex:2;min-height:44px;font-size:clamp(17px,4.6vh,24px)');
+  const back=csBtn('رجوع','#2b3a6b',()=>coachSelect(),'flex:1;min-height:44px');
   row.appendChild(ok);row.appendChild(back);card.appendChild(row);
 }
 
