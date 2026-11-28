@@ -1,0 +1,141 @@
+name: add-apk-17
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch17.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify
+        run: |
+          B=https://mfm-dl-x7k3q9.pages.dev
+          curl -fsSL -o momo-fm-4.9.41.apk $B/momo-fm-4.9.41.apk
+          echo "77179de0a590afebe096b1f83b3666da  momo-fm-4.9.41.apk" | md5sum -c -
+          cat > play.md5 <<'LIST'
+          0d2cd5464ea9aaed76a85ee8114ff7ba  play/furn/Ottoman_01.glb
+          b6b222c571512470f5390e5bd6e81628  play/furn/SchoolChair_01.glb
+          fb4bd16427d6b0f867a9c32862f430d9  play/furn/Shelf_01.glb
+          297d0ef766257709397f919b04871ec9  play/furn/Sofa_01.glb
+          1308d76259228189cd692c7be49a322c  play/furn/WoodenTable_02.glb
+          8a341724482de70976b3f42718ad21fc  play/furn/metal_office_desk.glb
+          1e0a2a1a042e31852b4f398e4cfe17c8  play/furn/modern_arm_chair_01.glb
+          de5f57a81f5a79c8fc457fbd4f3833e0  play/furn/modern_coffee_table_01.glb
+          d70332423c6969d980b26dda67798c51  play/furn/painted_wooden_bench.glb
+          39edda6ac3a19b41d67643dc2c1df25b  play/furn/painted_wooden_chair_01.glb
+          9332bdb43b67a228f2c884f2bc26c17f  play/furn/painted_wooden_shelves.glb
+          44cf0ea298a014b2ffa22e2ef8d8aa96  play/icon-180.png
+          6049b30a0809f8769355599103cb6a8a  play/icon-192.png
+          19b2d9b88451096a5adb82ff953de9c4  play/icon-512.png
+          051edc72574a9ae2a18c2832038d78e3  play/index.html
+          744d71cfa4eff0117d256f7554eafced  play/manifest.webmanifest
+          c74675bf960f992e25b5574c57b00cd8  play/models/man_bomber.glb
+          8eb352a3ac587b0393459c4574d9c7ca  play/models/man_camper.glb
+          1c17b0662bddc6f0c537ffedb46b50c6  play/models/man_ezzat.glb
+          7b407b2fcb70f8de4ea846d198fd8872  play/models/soccer_blue.glb
+          bbeaf9fb95926c447c1181a7a67f55cf  play/models/soccer_red.glb
+          1881dfae14cf2abaf2c0961346465cf0  play/models/ubm_hd.glb
+          e7c88c8ef7e80104dab87ad1184f36a5  play/models/ubm_hi.glb
+          07e6dbc6e2f6efea0b7e10695f0bd7ed  play/models/ubm_lo.glb
+          f159515cb7818335a941907e2e761f1c  play/models/woman_cc0.glb
+          ec998ddb1a0239e3a9225a6c321fbac1  play/portraits/c1.jpg
+          07cb171aacce05830f000521920505e9  play/portraits/c2.jpg
+          1a0ba1df7cb7cf83e0de86016f90e849  play/portraits/c3.jpg
+          e323236457796db94f9c1e62c891f434  play/portraits/c4.jpg
+          ab72952e4057a75047d466d82866fc83  play/snd/cheer.mp3
+          5814acb681dcaecced3d3036aedee5d3  play/snd/click.mp3
+          0f0c45fe6b044004de51221cbeac0ef8  play/snd/crowd.mp3
+          692feab8d96825dced0368f2827859c0  play/snd/kick.mp3
+          76e770de3627552875dcac9a828424f5  play/snd/net.mp3
+          54512e430ba664d259ca48e0345a49ad  play/snd/ok.mp3
+          41b7a9bfc4d53cd8851d2863fdb71e32  play/snd/ooh.mp3
+          955abcddcda8df6138f29ceae7c8ec3b  play/snd/post.mp3
+          3f7510f5e774bc934b6aea18c86b7d72  play/snd/v_chance.mp3
+          ff0ef3caa2b8483ca1159369d0a21c15  play/snd/v_corner.mp3
+          9e106698c5193873a34d9c0f4ad8512e  play/snd/v_dribble.mp3
+          4ebb56fd93715924269b664084981ca9  play/snd/v_foul.mp3
+          440a198ee1574a82cd01b55d83f9f810  play/snd/v_fulltime.mp3
+          beb5c9cd58550d32b68a0c886d0389d2  play/snd/v_gen1.mp3
+          091af78d116dfc9a6266fb7c8d42dfda  play/snd/v_gen10.mp3
+          c50697dc1c1ba02085a07aa6bc25822e  play/snd/v_gen11.mp3
+          52d3d7c7ec25a71a048146016c7785c8  play/snd/v_gen12.mp3
+          d0e93d4ce52c9b93378a9cb142d61c22  play/snd/v_gen13.mp3
+          6c0ce94ad77f7bb1793359c82f06c31c  play/snd/v_gen14.mp3
+          c16927b17558892a60db0d45bae53200  play/snd/v_gen15.mp3
+          69425900943228616a6056fbb9ac3103  play/snd/v_gen16.mp3
+          f96912b065ead25e8c0b8a999654ae1a  play/snd/v_gen17.mp3
+          94d9f4ca9a7751c395389da8f3e1c2fb  play/snd/v_gen18.mp3
+          d9ae60309157982bcd8b73fc1ce28e99  play/snd/v_gen19.mp3
+          a346ff8624bffcbfe845e8d880460241  play/snd/v_gen2.mp3
+          366b10ee9f455c7b839bbc60aa9ba85a  play/snd/v_gen3.mp3
+          3bb5f31e7ab8f59cd5cfd703ad8527b8  play/snd/v_gen4.mp3
+          e58b3b45955aed995369c7c11088375d  play/snd/v_gen5.mp3
+          f2d651661625eb8a15a70f8cdddfe2cb  play/snd/v_gen6.mp3
+          d3e992bdc513bce4d6a1ed1478ab2580  play/snd/v_gen7.mp3
+          7c2404f78af416c2a82b99d00cb8d3e9  play/snd/v_gen8.mp3
+          2710b6117b6445154b9e3061bd4237b6  play/snd/v_gen9.mp3
+          4c78c9d716bfd30a0617efdc31d7486f  play/snd/v_goal1.mp3
+          542a3574a386aa4078dd6e95b18577d2  play/snd/v_goal2.mp3
+          d87904706904559489f6c95861496c4a  play/snd/v_goal3.mp3
+          64e8ff0fd9478885950ec1d1ba61fea7  play/snd/v_goalkick.mp3
+          9cdd219a1cbe8ec9daa518ab0ff681c9  play/snd/v_halftime.mp3
+          0c5acb8990811eceb2bec22b93af501c  play/snd/v_kickoff.mp3
+          a083912d95a8ec6740a904d4260cf65d  play/snd/v_miss.mp3
+          eb76a97294534975b01c7445cdb3848b  play/snd/v_offside.mp3
+          1d933d60cc1fd4a019b36e76941031b7  play/snd/v_pen.mp3
+          cadf4df648487339add6d5f0fa406913  play/snd/v_red.mp3
+          7fbaf5c1ab027fa03edb4af79cdd9c20  play/snd/v_save.mp3
+          128580809a6bdda552a9bd363f5495bd  play/snd/v_tackle.mp3
+          7e1b74829c5ed9240c89e682d3e0308d  play/snd/v_throw.mp3
+          05565636e90b08c4516effdc3b1089a2  play/snd/v_welcome.mp3
+          97def327f9cfb7eca65c38854deb3f5d  play/snd/v_yellow.mp3
+          664074ba46d86323f6b4a048acb9e53c  play/snd/whistle.mp3
+          2eab454dfd627e5a5312e9b0aaf013ae  play/snd/whoosh.mp3
+          d7086dcbeae0a5d36032ef3960150fde  play/sw.js
+          fe6b4893f33365dc1fd8f601718d445c  play/tex/beige_wall_001.jpg
+          5f0dfa133af3195fb822dbd70b616530  play/tex/concrete_floor_painted.jpg
+          3c503471a86b14ed277e716858fb2bae  play/tex/dark_wood.jpg
+          5245f7ece69791e7808767b4dae1c605  play/tex/floor_tiles_06.jpg
+          bb5543e9198f613f46b51420eef8e0d8  play/tex/laminate_floor_02.jpg
+          9f5118e48491d2f973b2494d0be70ef3  play/tex/plastered_wall_02.jpg
+          b5a8fe38c4e49ef0574dbabc2a095361  play/tex/wood_planks.jpg
+          36e0e1d8b748b364e9014669802afa1b  play/title/bg.jpg
+          09424791a21331fc49bfc530d88e99e9  play/title/logo.jpg
+          3f5b1690e8d5b18f46cd79d135505418  play/title/mbappe.jpg
+          3b7a347403e61da4bd500e40844489ef  play/title/neymar.jpg
+          LIST
+          while read h p; do curl -fsSL --create-dirs -o "$p" "$B/$p"; done < play.md5
+          md5sum -c --quiet play.md5
+          rm play.md5
+          curl -fsSL -o index.html $B/index.html
+          sed -i 's#href="https://mohamed10014.github.io/mfm-dl-x7k3q9/">الرابط#href="https://mfm-dl-x7k3q9.pages.dev/">الرابط#' index.html
+          echo "9115dc2eb39b6ecc457c4c8cc24da269  index.html" | md5sum -c -
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add momo-fm-4.9.41.apk play index.html
+          git commit -m "Add APK 4.9.41 and iPhone web app"
+          git push
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v4.9.41 momo-fm-4.9.41.apk --title "MOMO 4.9.41" --notes "MOMO Football Manager 4.9.41"
+      - name: Wait for Pages then publish version.json
+        run: |
+          ok=0
+          for i in $(seq 1 50); do
+            m=$(curl -sL https://mohamed10014.github.io/mfm-dl-x7k3q9/momo-fm-4.9.41.apk | md5sum | cut -d' ' -f1)
+            w=$(curl -sL https://mohamed10014.github.io/mfm-dl-x7k3q9/play/sw.js | grep -c momo-fm-4.9.41 || true)
+            if [ "$m" = "77179de0a590afebe096b1f83b3666da" ] && [ "$w" -ge 1 ]; then ok=1; break; fi
+            sleep 20
+          done
+          [ "$ok" = 1 ]
+          printf '%s' '{"versionCode":101,"versionName":"4.9.41","url":"https://mohamed10014.github.io/mfm-dl-x7k3q9/momo-fm-4.9.41.apk"}' > version.json
+          git add version.json
+          git commit -m "version.json 4.9.41"
+          git push
