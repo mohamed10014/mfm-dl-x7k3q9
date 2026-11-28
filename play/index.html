@@ -51109,7 +51109,7 @@ function matchK(){const m=SET.mdur|0;return m>0?460/(m*60):1}
 function frame(now){
   requestAnimationFrame(frame);
   if(!M||!R||MODE!=='match'||$('#game').style.display==='none')return;
-  const dt=Math.min(.05,(now-R.last)/1000);R.last=now;
+  const dt=Math.min(.12,(now-R.last)/1000);R.last=now;
   const sd=M.paused?0:dt*Math.min(M.speed*matchK(),6);
   if(M.running&&!M.over)update(sd,dt);
   render(dt);
@@ -57375,7 +57375,7 @@ try{Object.assign(SET,JSON.parse(localStorage.getItem('momo_set')||'{}'))}catch(
 try{const qu=localStorage.getItem('momo_q');if(qu!=null&&[0,1,2].includes(+qu))SET.q=+qu}catch(e){}
 setTimeout(()=>{try{enApply()}catch(e){}},0);
 if(SET.camV!==5){SET.cam=0;SET.camV=5;try{localStorage.setItem('momo_set',JSON.stringify(SET))}catch(e){}}
-if(SET.autoReset!==4){SET.auto=false;if(SET.stad==null)SET.stad='euro';SET.autoReset=4;try{localStorage.setItem('momo_set',JSON.stringify(SET))}catch(e){}}
+if(SET.autoReset!==5){SET.auto=false;if(SET.stad==null)SET.stad='euro';SET.autoReset=5;try{localStorage.setItem('momo_set',JSON.stringify(SET))}catch(e){}}
 document.addEventListener('visibilitychange',()=>{try{localStorage.setItem('momo_set',JSON.stringify(SET))}catch(e){}});
 function saveSet(){try{localStorage.setItem('momo_set',JSON.stringify(SET));localStorage.setItem('momo_q',String(SET.q))}catch(e){}}
 const QN=['منخفضة','متوسطة','عالية'];
@@ -59112,11 +59112,18 @@ function bedMenu(){
   if(G.stage!=='play'){dlg({who:'أنت',text:'لازم تخلص خطوة البداية الأول.',choices:[['تمام',null]],say:false});return}
   if(G.postPending){dlg({who:'أنت',text:'في مؤتمر ما بعد المباراة مستنيني.',choices:[['تمام',null]],say:false});return}
   const ch=[];
-  if(G.day<5)ch.push(['😴 نوم: اليوم التالي',()=>{fade(()=>{G.day=Math.min(5,G.day+1);G.trained=false;G.trnCd=Math.max(0,(G.trnCd||0)-1);G.squad.forEach(p=>p.stam=Math.min(100,p.stam+6));save();updWHud();toast('يوم '+DAYS[G.day])})},1]);
+  if(G.day<5)ch.push(['😴 نوم: اليوم التالي',()=>sleepGo(false),1]);
   if(trnDue())ch.push(['🏃 تدريب (جاهز النهاردة)',()=>gotoTraining()]);
-  if(G.day<5)ch.push(['🏟 النوم لحد يوم المباراة',()=>{fade(()=>{G.day=5;G.trained=false;G.trnCd=0;save();updWHud();toast('يوم المباراة')})}]);
+  if(G.day<5)ch.push(['🏟 النوم لحد يوم المباراة',()=>sleepGo(true)]);
   ch.push(['إلغاء',null]);
   dlg({who:'غرفة النوم',text:`اليوم: ${DAYS[G.day]}. ${G.day>=5?'النهاردة يوم المباراة.':'باقي '+(5-G.day)+' يوم على المباراة.'}`,choices:ch,say:false});
+}
+function sleepStep(){G.day=Math.min(5,G.day+1);G.trained=false;G.trnCd=Math.max(0,(G.trnCd||0)-1);G.squad.forEach(p=>p.stam=Math.min(100,p.stam+6))}
+// v4.9.37: مفيش يوم تدريب بيعدي بصمت: يا تتدرب يا تتخطى بنفسك
+function sleepGo(all){
+  if(G.day>=5)return;
+  if(trnDue()){dlg({who:'المدرب المساعد',text:'النهاردة يوم تدريب ('+DAYS[G.day]+'). تتدرب ولا تتخطى؟ التخطي معناه من غير مكسب.',say:false,choices:[['🏃 ابدأ التدريب',()=>gotoTraining()],['⏭ تخطي التدريب (من غير مكسب)',()=>{G.trained=true;G.trnCd=Math.random()<.5?1:2;save();toast('تم تخطي التدريب');sleepGo(all)}],['إلغاء',null]]});return}
+  fade(()=>{sleepStep();save();updWHud();toast('يوم '+DAYS[G.day]);if(all&&G.day<5)setTimeout(()=>sleepGo(all),800)});
 }
 function trnDue(){return !G.trained&&(G.trnCd||0)<=0}
 function trnEnd(){dlg({who:'صافرة',text:'تنهي التدريب؟',say:false,choices:[['✅ إنهاء التدريب',()=>endTraining()],['⏭ تخطي التدريب (من غير مكسب)',()=>skipTraining()],['كمّل تدريب',null]]})}
@@ -59125,11 +59132,12 @@ function gotoTraining(){if(G.stage!=='play')return;if(!trnDue()){dlg({who:'غر�
 const TRD=[['mix','حسب المركز'],['sh','تسديد'],['pa','تمرير'],['df','دفاع'],['ph','قوة'],['sp','سرعة'],['rec','تعافي']],TRG=[['all','كل الفريق'],['GK','الحراس'],['DF','الدفاع'],['MF','الوسط'],['FW','الهجوم']];
 function trainPick(){
   const sel=G.trSel=G.trSel||{d:'mix',g:'all'};
-  const p=openPanel('<div class="who">🏃 اختار تدريب النهاردة</div><div class="txt" style="font-size:13px">نوع التمرين:</div><div class="ch" id="trD" style="flex-wrap:wrap"></div><div class="txt" style="font-size:13px">مين يتدرب عليه (الباقي بيتدرب تدريب المركز العادي):</div><div class="ch" id="trG" style="flex-wrap:wrap"></div><div class="ch"><button class="c p" id="trGo">ابدأ التدريب ▶</button><button class="c" id="trX">إلغاء</button></div>',false);
+  const p=openPanel('<div class="who">🏃 اختار تدريب النهاردة</div><div class="txt" style="font-size:13px">نوع التمرين:</div><div class="ch" id="trD" style="flex-wrap:wrap"></div><div class="txt" style="font-size:13px">مين يتدرب عليه (الباقي بيتدرب تدريب المركز العادي):</div><div class="ch" id="trG" style="flex-wrap:wrap"></div><div class="ch"><button class="c p" id="trGo">ابدأ التدريب ▶</button><button class="c" id="trSk">⏭ تخطي (من غير مكسب)</button><button class="c" id="trX">رجوع</button></div>',false);
   const draw=()=>{[['trD',TRD,'d'],['trG',TRG,'g']].forEach(([id,L,k])=>{const box=p.querySelector('#'+id);box.innerHTML='';L.forEach(([v,t])=>{const b=document.createElement('button');b.className='c'+(sel[k]===v?' p':'');b.textContent=t;b.onclick=()=>{sel[k]=v;draw()};box.appendChild(b)})})};
   draw();
   p.querySelector('#trGo').onclick=()=>{closePanel();save();goLoc('training',{spawn:W.locs.training.spawn})};
   p.querySelector('#trX').onclick=()=>closePanel();
+  p.querySelector('#trSk').onclick=()=>{closePanel();G.trained=true;G.trnCd=Math.random()<.5?1:2;save();toast('تم تخطي التدريب')};
 }
 Object.assign(window,{trainPick});
 const TRF={GK:[['df',5],['ph',2],['pa',1]],DF:[['df',5],['ph',2],['sp',1],['pa',1]],MF:[['pa',5],['sh',2],['ph',1],['sp',1]],FW:[['sh',4],['sp',4],['ph',1]]};
@@ -59188,7 +59196,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=97,APP_VN='4.9.37';
+const APP_VC=99,APP_VN='4.9.39';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -59556,7 +59564,7 @@ function stadiumEuro(sc,q){
 }
 
 /* ===== حماية الأداء + عداد FPS ===== */
-const PG={last:0,ema:60,low:0,high:0,lvl:0,box:null};
+const PG={last:0,ema:60,low:0,high:0,lvl:0,box:null,asked:1};
 function perfGuardStart(){
   if(PG.on)return;PG.on=1;
   const tick=t=>{
@@ -60331,7 +60339,7 @@ function lvP(p){if(p.face==null){p.face=p.team.dir>0?Math.PI/2:-Math.PI/2;p.vx=0
 function lvGo(p,x,z,s){p.dx=x;p.dz=z;p.spd=s}
 function lvSetOwner(p){const L=M.L;
   if(p&&L.offT){const ot=L.offT;L.offT=null;if(p===ot&&M.state==='play'&&L.dead<=0&&!L.restart){say(`🚩 تسلل على ${p.name}!`);const D=other(p.team);lvDead('free',D,clamp(p.x,-PL+2,PL-2),clamp(p.z,-PW+2,PW-2));return}}
-  {const bb=L.ball,bs=Math.hypot(bb.vx,bb.vz);if(p&&p.pos!=='GK'&&bs>5&&!L.owner){p.trap=.6;p.trapT=0}}
+  {const bb=L.ball,bs=Math.hypot(bb.vx,bb.vz);if(p&&p.pos!=='GK'&&bs>5&&!L.owner){p.trap=.3;p.trapT=0}}
   try{if(p&&L.passTo&&L.lastKick&&L.lastKick!==p&&L.lastKick.team===p.team){PS(L.lastKick).po++;L.ast={p:L.lastKick,t:M.min*60+M.sec}}}catch(e){}
   L.owner=p;M.owner=p;if(p){L.lastTeam=p.team;L.passTo=null;L.saveGK=null}}
 function A_(p){return p._at||(p._at=attrs({id:p.id!=null?p.id:(p.name?p.name.length*977:7),ovr:p.ovr,pos:p.pos,tb:p.tb}))}
@@ -60442,7 +60450,7 @@ function lvFoul(df,v){
   const L=M.L,T=df.team;M.stats[ID(T)].foul++;try{PS(df).fl++;EV('f',df,{x:v.x,z:v.z,v:v.name})}catch(e){}
   say(`خطأ من ${df.name} على ${v.name}`);
   const r=Math.random();let carded=0;
-  if(r<.4){df.card=(df.card||0)+1;if(df.card>=2||Math.random()<.03){cardAct(df,'red');carded=1;say(`🟥 طرد ${df.name}!`);try{const s=PS(df);s.rc++;s.out=M.min}catch(e){}T.pl=T.pl.filter(p=>p!==df);R.scene.remove(df.mesh);lvVox('red')}else{cardAct(df,'yellow');carded=1;say(`🟨 إنذار لـ${df.name}`+(df.yw>0?' (إنذار تاني، هيغيب المباراة الجاية)':''));try{PS(df).yc++}catch(e){}lvVox('yellow')}}
+  if(r<.4){df.card=(df.card||0)+1;if(df.card>=2||Math.random()<.03){cardAct(df,'red');carded=1;say(`🟥 طرد ${df.name}!`);try{const s=PS(df);s.rc++;s.out=M.min}catch(e){}T.pl=T.pl.filter(p=>p!==df);R.scene.remove(df.mesh);lvVox('red');if(df.pos==='GK'&&!T.pl.some(p=>p.pos==='GK')){const c=T.pl.filter(p=>p.pos==='DF').sort((a,b)=>a.ovr-b.ovr)[0]||T.pl[0];if(c){c.pos='GK';say('🧤 '+c.name+' بيقف في المرمى بدل الحارس المطرود')}}}else{cardAct(df,'yellow');carded=1;say(`🟨 إنذار لـ${df.name}`+(df.yw>0?' (إنذار تاني، هيغيب المباراة الجاية)':''));try{PS(df).yc++}catch(e){}lvVox('yellow')}}
   v.fall=1.3;v.vx=v.vz=0;df.stun=.5;
   const ad=-T.dir; // اتجاه مرمى فريق المدافع
   if(ad*v.x>PL-16.5&&Math.abs(v.z)<20.2){
@@ -60461,7 +60469,7 @@ function lvThrow(o,t){
 function lvPass(o,t,long){
   const L=M.L,b=L.ball,T=o.team;try{PS(o).pa++}catch(e){}
   {const d=T.dir,adv=q=>q.x*d;const opp=other(T).pl.slice().sort((a,c)=>adv(c)-adv(a));const line=opp[1]?adv(opp[1]):0;L.offT=(adv(t)>0&&adv(t)>Math.max(line,adv(o))+.8)?t:null;}
-  const dd=dist(o,t),pv=clamp(dd*.95+5.5,8,26);
+  const dd=dist(o,t),pv=clamp(dd*1.05+7,9.5,27);
   const tt=dd/pv;const lead={x:clamp(t.x+(t.vx||0)*tt*.8,-PL+3,PL-3),z:clamp(t.z+(t.vz||0)*tt*.8,-PW+2.5,PW-2.5)};
   const sk=clamp(A_(o).pa/100,.3,.95),err=(1-sk)*.2*(Math.random()*2-1)*(1+(nearest(other(T),o).x?0:0));
   let ang=Math.atan2(lead.x-o.x,lead.z-o.z)+err;
@@ -60512,12 +60520,12 @@ function lvCarrier(o,h){
   const shootP2=shootP*(o.role==='shoot'?1.7:1)*(T.waste?.6:1);
   if(forced==='shoot'||(!forced&&o.pos!=='GK'&&Math.random()<shootP2&&Math.abs(o.z)<24&&(o.x*d>-PL*.2)))return lvShot(o);
   const pressed=ddf<4.2;
-  if(forced||o.pos==='GK'||Math.random()<(pressed?.5:.2)+(T.tempo||0)*.04){
+  if(forced||o.pos==='GK'||Math.random()<(pressed?.55:.32)+(T.tempo||0)*.04){
     let best=null,bs=-9;
     T.pl.forEach(t=>{if(t===o||(t.pos==='GK'&&o.pos!=='GK'))return;const fwd=(t.x-o.x)*d,dd=dist(t,o);if(!forced&&(dd<6||dd>34))return;
       let open=20;U.pl.forEach(q=>{open=Math.min(open,dist(q,t))});
       let lane=0;U.pl.forEach(q=>{const vx=t.x-o.x,vz=t.z-o.z,l2=vx*vx+vz*vz||1;let k=((q.x-o.x)*vx+(q.z-o.z)*vz)/l2;if(k>0&&k<1){const px=o.x+vx*k,pz=o.z+vz*k;if(Math.hypot(q.x-px,q.z-pz)<2.2)lane++}});
-      const gkM=o.pos==='GK',sc=(gkM?fwd/30:fwd/11)+Math.min(open,10)/(gkM?1.8:6)-lane*(gkM?2.4:1.4)-Math.abs(dd-(gkM?20:16))/(gkM?14:32)-(gkM&&dd>40?4:0)+Math.random()*.5+(T.ment>0?fwd/25:0)+(T.build===-1?fwd/14:0)-(T.build===1&&dd>20?(dd-20)/10:0)+(T.waste?(-fwd/30):0)+(forced&&r_isCorner(o)?(-Math.abs(t.x-gx)/15):0);
+      const gkM=o.pos==='GK',sc=(gkM?fwd/30:fwd/11)+Math.min(open,10)/(gkM?1.8:6)-lane*(gkM?2.4:1.4)-Math.abs(dd-(gkM?20:16))/(gkM?14:32)-(gkM&&dd>40?4:0)+Math.random()*.5+(T.ment>0?fwd/25:0)+(T.build===-1?fwd/14:0)-(T.build===1&&dd>20?(dd-20)/10:0)+(T.rn&&T.rn.some(r=>r.p===t)?1.4:0)+(T.waste?(-fwd/30):0)+(forced&&r_isCorner(o)?(-Math.abs(t.x-gx)/15):0);
       if(sc>bs){bs=sc;best=t}});
     if(best&&(forced||bs>-.6))return lvPass(o,best);
   }
@@ -60544,6 +60552,17 @@ function lvAI(h,dead){
       else if(own&&own.team===U){const pool={pl:T.pl.filter(p=>p.pos!=='GK')};pre=nearest(pool,own);cov=nearest(pool,{x:own.x-d*0+(-d*5),z:own.z},pre);if(T.cpress&&T.lastP<5)cp=nearest(pool,own,pre)}
     }
     const sup=[];if(poss&&!dead){const pool={pl:T.pl.filter(p=>p!==own&&p.pos!=='GK')};const s1=nearest(pool,own);sup.push(s1,nearest(pool,own,s1))}
+    // v4.9.39: جري بدون كورة (الفريق اللي معاه الكورة): 2-3 لاعبين بيعملوا اختراق قبل التمريرة وفي حدود التسلل
+    if(poss&&!dead){
+      T.rt=(T.rt||0)-h;
+      if(T.rt<=0||!T.rn||T.rn.some(r=>!T.pl.includes(r.p)||r.p===own)){
+        T.rt=1.3+Math.random()*.9;
+        const opp=U.pl.slice().sort((a,c)=>(c.x*d)-(a.x*d)),line=opp[1]?opp[1].x*d:PL-6;
+        const cand=T.pl.filter(q=>q!==own&&q.pos!=='GK'&&!sup.includes(q)&&q.pos!=='DF'&&q.fall<=0).sort((a,c)=>(c.fx||0)-(a.fx||0)).slice(0,T.ment>0?3:2);
+        T.rn=cand.map(q=>{const nx=Math.min(Math.max(own.x*d+10+Math.random()*10,q.x*d+4),line-.8,PL-4),sd2=Math.random()<.5?-1:1;
+          return {p:q,x:nx*d,z:clamp(q.z+sd2*(7+Math.random()*8),-PW+3,PW-3)}});
+      }
+    }else T.rn=null;
     T.pl.forEach(p=>{
       lvP(p);if(p===own||p.fall>0)return;
       if(p.dive)return;
@@ -60554,6 +60573,7 @@ function lvAI(h,dead){
       if(pre===p){lvGo(p,own.x+own.vx*.35,own.z+own.vz*.35,7.4+(T.press?.5:0)+(T.cpress&&T.lastP<5?.5:0));return}
       if(cp===p&&cp!==cov){lvGo(p,own.x+own.vx*.35-d*1.5,own.z+own.vz*.35,7.2);return}
       if(cov===p){lvGo(p,own.x-d*3.5+(0),own.z*.8,6.2);return}
+      {const rr=T.rn&&poss&&!dead&&T.rn.find(r=>r.p===p);if(rr){lvGo(p,rr.x,rr.z,7.8);return}}
       if(sup.includes(p)){const side=p.z>own.z?1:-1;lvGo(p,clamp(own.x+d*9,-PL+3,PL-3),clamp(own.z+side*(T.wing?16:10),-PW+3,PW-3),6.6);return}
       const bx=clamp(b.x*d,-PL,PL);
       let sh=bx*.42+(poss?(p.pos==='FW'?9:p.pos==='MF'?5:2):(p.pos==='FW'?-3:-6));
@@ -60582,7 +60602,7 @@ function lvMove(h){
       if(p.stun>0){p.stun-=h;sp*=.4}
       if(p.slide>0){p.slide-=h;p.slideT+=h;sp=Math.max(sp,5)}
     }
-    if(p.trap>0){p.trap-=h;sp*=.25;if(L0().owner!==p)p.trap=0}
+    if(p.trap>0){p.trap-=h;sp*=.55;if(L0().owner!==p)p.trap=0}
     sp*=(.85+.25*Math.min(100,p.stam)/100)*(p.pos==='GK'?.9:1)*(T.press?1.03:1)*clamp(.6+A_(p).sp*.0056,.8,1.15);
     const tvx=d>.01?dx/d*sp:0,tvz=d>.01?dz/d*sp:0,a=Math.min(1,h*7);
     p.vx+=(tvx-p.vx)*a;p.vz+=(tvz-p.vz)*a;
@@ -60620,7 +60640,7 @@ function lvContest(h){
   const sp=Math.hypot(b.vx,b.vz);
   if(best.team!==L.lastTeam&&L.passTo&&best!==L.passTo){if(Math.random()<.5){try{PS(best).ic++;if(L.lastKick)EV('lost',L.lastKick,{w:'ic',b:best.name,x:best.x,z:best.z})}catch(e){}lvSetOwner(best);L.decide=.4;setTicker(`${best.name} يقطع التمريرة`);return}else{best.touchCd=.5;return}}
   if(sp>20&&best.pos!=='GK'&&Math.random()<.4){best.touchCd=.4;b.vx*=.5;b.vz*=.5;return}
-  lvSetOwner(best);L.decide=best.trap>0?.75:.25+Math.random()*.3;
+  {const rcv=L.passTo===best||(L.lastKick&&L.lastKick.team===best.team);lvSetOwner(best);L.decide=rcv?.1+Math.random()*.2:(best.trap>0?.45:.25+Math.random()*.3)}
 }
 function lvTick(h){
   const L=M.L,b=L.ball;
