@@ -57520,9 +57520,9 @@ function poseArmsDown(root){
   });
 }
 
-const MFILES={blue:'soccer_blue',red:'soccer_red',camper:'man_camper',ezzat:'man_ezzat',linen:'man_linen',woman:'woman_cc0',ubc:'ubm_hi',ubl:'ubm_lo',ubh:'ubm_hd'};
+const MFILES={blue:'soccer_blue',red:'soccer_red',camper:'man_camper',ezzat:'man_ezzat',bomber:'man_bomber',woman:'woman_cc0',ubc:'ubm_hi',ubl:'ubm_lo',ubh:'ubm_hd'};
 const FURN={};const FFILES=['metal_office_desk','modern_arm_chair_01','Sofa_01','Shelf_01','modern_coffee_table_01','painted_wooden_chair_01','painted_wooden_bench','SchoolChair_01','Ottoman_01'];
-const MPOOL=['camper','linen'];
+const MPOOL=['camper','bomber'];
 const MYAW={};
 const MODELS={};let MCOUNT=0,MPI=0;
 function modelSize(gl){
@@ -57664,7 +57664,7 @@ function makeHuman(o){
   const U={model:1,k:k,ph:Math.random()*6,lt:0,mixer:new THREE.AnimationMixer(m),acts:{}};
   gl.animations.forEach(c=>{U.acts[c.name]=U.mixer.clipAction(c)});
   U.walk=U.acts.Walk||U.acts[Object.keys(U.acts).find(n=>/walk|clip0|baselayer/i.test(n))]||null;
-  U.run=U.acts.Run||null;U.idle=null;
+  U.run=U.acts.Run||U.acts.run||null;U.idle=null;
   if(rig)U.rig=rig;
   U.bones=[];m.traverse(x=>{if(x.isBone)U.bones.push({o:x,q:x.quaternion.clone(),p:x.position.clone(),s:x.scale.clone()})});U.mv=0;
   g.userData=U;g.userData.head=g;
@@ -58434,7 +58434,7 @@ function pickCoach(e){
   if(best>=0)selectCoach(best);
 }
 /* ===== التنقل ===== */
-function goLoc(name,opt,cb){
+function goLoc(name,opt,cb){__titleUp=false;
   sndStop();
   opt=opt||{};if(!W.scene){ensureWorld(()=>goLoc(name,opt,cb));return}
   const f=$('#wFade');f.style.opacity=1;
@@ -58451,7 +58451,7 @@ function goLoc(name,opt,cb){
     MODE='world';$('#game').style.display='block';app.style.display='none';
     $('#hud').style.display='none';$('#whud').style.display='block';
     $('#ovl').style.display='none';
-    if(!W.avatar&&name!=='lobby'&&typeof makeHuman==='function'){try{const cm=['camper','linen'][(G&&G.coachIdx)||0]||'camper';const av=makeHuman({model:cm,detail:SET.q,scale:1.04});W.avatar=av;W.scene.add(av)}catch(e){}}
+    if(!W.avatar&&name!=='lobby'&&typeof makeHuman==='function'){try{const cm=['camper','bomber'][(G&&G.coachIdx)||0]||'camper';const av=makeHuman({model:cm,detail:SET.q,scale:1.04});W.avatar=av;W.scene.add(av)}catch(e){}}
     if(W.avatar)W.avatar.visible=name!=='lobby';
     W.t0=performance.now();
     updWHud();
@@ -58492,7 +58492,7 @@ function wframe(now){
       W.cam.rotation.set(W.pitch-.14,W.yaw,0,'YXZ');
       const A=W.avatar;A.visible=true;A.position.set(W.pos.x,0,W.pos.z);
       if(W.mvOn){const want=Math.atan2(W.mvx,W.mvz);let df=want-A.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));A.rotation.y+=df*Math.min(1,dt*10)}
-      animHuman(A,W.mvOn?.8:0,W.t,false);
+      animHuman(A,W.mvOn?.42:0,W.t,false);
     }else{
       if(W.avatar)W.avatar.visible=false;
       W.cam.position.set(W.pos.x,1.65+Math.sin(W.bob)*.025,W.pos.z);
@@ -59184,18 +59184,45 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=93,APP_VN='4.9.33';
+const APP_VC=94,APP_VN='4.9.34';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
 const UPDATE_URL=UPDATE_URLS[0];
 let __updDone=false,__updGot=false,__updShown=false,__updI=0,__updTry=0,__updRid=0;
-function updHandle(j){const vc=+j.versionCode;if(__updShown||!(vc>APP_VC)||!/^https:\/\//.test(j.url||''))return;if(typeof M!=='undefined'&&M&&M.running&&!M.over){setTimeout(()=>updHandle(j),8000);return}__updShown=true;try{save()}catch(e){}updShow(j,vc)}
+let __titleUp=false,__updLast=0,__updPoll=0,__updOk=0;
+function updSafe(){
+  try{
+    if(__titleUp&&MODE==='menu')return true;
+    if(MODE!=='world'||!G)return false;
+    const p=$p();if((p&&p.style.display==='block')||W.talk)return false;
+    const o=$('#ovl');if(o&&o.style.display==='flex')return false;
+    if(W.ctx==='ht'||(M&&M.running&&!M.over))return false;
+    if(W.loc&&W.loc.name==='training')return false;
+    const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))return false;
+    return true;
+  }catch(e){return false}
+}
+/* التحديث بيظهر على شاشة البداية فوراً، وفي نص اللعب بس في لحظة آمنة (مفيش ماتش ولا حوار ولا شراء ولا عقد) ومرتين ورا بعض، وبعد الحفظ */
+function updHandle(j){const vc=+j.versionCode;if(__updShown||!(vc>APP_VC)||!/^https:\/\//.test(j.url||''))return;
+  try{localStorage.setItem('momo_updp',JSON.stringify({versionCode:vc,versionName:j.versionName,url:j.url}))}catch(e){}
+  if(__updPoll)return;__updOk=0;
+  const tick=()=>{if(__updShown){__updPoll=0;return}
+    if(__titleUp&&MODE==='menu'){__updPoll=0;__updShown=true;updShow(j,vc);return}
+    if(updSafe()){if(++__updOk>=2){__updPoll=0;__updShown=true;try{save()}catch(e){}updShow(j,vc);return}}else __updOk=0;
+    __updPoll=setTimeout(tick,6000)};
+  __updPoll=setTimeout(tick,50)}
+function updPending(){
+  if(!__titleUp||__updShown)return;
+  let j=null;try{j=JSON.parse(localStorage.getItem('momo_updp')||'null')}catch(e){}
+  if(!j)return;
+  if(!(+j.versionCode>APP_VC)||!/^https:\/\//.test(j.url||'')){try{localStorage.removeItem('momo_updp')}catch(e){}return}
+  __updShown=true;updShow(j,+j.versionCode)}
 function updGot(txt,rid){
   if(__updGot)return;
   let j=null;try{j=JSON.parse(txt);if(!(+j.versionCode>0))j=null}catch(e){j=null}
   if(!j){if(rid===__updRid)setTimeout(updNext,0);return}
-  __updGot=true;updHandle(j);
+  __updGot=true;__updLast=Date.now();updHandle(j);
 }
 function updNext(){
   if(__updGot||__updShown)return;
@@ -59211,8 +59238,10 @@ function updCheck(){
   if(__updDone||!UPDATE_URLS.length)return;__updDone=true;__updI=0;__updTry=0;
   updNext();
 }
-try{document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!__updGot&&!__updShown){__updDone=false;updCheck()}})}catch(e){}
-function updShow(j,vc){
+function updRecheck(){if(__updShown||__updPoll)return;__updGot=false;__updDone=false;updCheck()}
+try{document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!__updShown&&(!__updGot||Date.now()-__updLast>10*60000))updRecheck()})}catch(e){}
+try{setInterval(()=>{if(!document.hidden&&Date.now()-__updLast>40*60000)updRecheck()},5*60000)}catch(e){}
+function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
   if(document.getElementById('momoUpd'))return;
   const b=document.createElement('div');b.id='momoUpd';b.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#050a1cf2;display:flex;align-items:center;justify-content:center;direction:rtl;font-family:Tahoma,Arial,sans-serif;touch-action:manipulation';
   const c=document.createElement('div');c.style.cssText='max-width:480px;width:86%;background:#10204a;border:2px solid #f5c542;border-radius:18px;padding:22px 20px;color:#fff;text-align:center';
@@ -59246,7 +59275,7 @@ function applyQuality(){
   W.dprA=null;
   r.setSize(innerWidth,innerHeight,false);
 }
-function titleNew(){try{setTimeout(updCheck,2500)}catch(e){}
+function titleNew(){__titleUp=true;try{setTimeout(updCheck,2500);setTimeout(updPending,700)}catch(e){}
   const sv=loadSave();
   const bt=(c,t,cls)=>`<button class="ttb ${cls||''}" onclick="${c}">${t}</button>`;
   show(`<div style="position:fixed;inset:0;background:#050a1c url(title/bg.jpg) center/cover no-repeat;overflow:hidden;font-family:Tahoma,Arial,sans-serif"><div style="position:absolute;right:8px;bottom:6px;font:12px Tahoma;color:#ffffffbb;z-index:3;text-shadow:0 1px 3px #000">v${APP_VN}</div>
@@ -59266,7 +59295,7 @@ function titleNew(){try{setTimeout(updCheck,2500)}catch(e){}
   <div style="position:absolute;left:0;right:0;bottom:1px;text-align:center;font:9px Arial;color:#9aa;direction:ltr">Photos: Granada (Neymar) / Эдгар Брещанов (Mbappé), CC BY-SA 4.0, Wikimedia Commons</div>
   </div>`);
 }
-function title(){try{setTimeout(updCheck,3000)}catch(e){}
+function title(){__titleUp=true;try{setTimeout(updCheck,3000);setTimeout(updPending,700)}catch(e){}
   show(`<div style="position:fixed;inset:0;background:#050a1c url(title/bg.jpg) center/cover no-repeat;overflow:hidden;font-family:Tahoma,Arial,sans-serif" onclick="splashGo()"><div style="position:absolute;right:8px;bottom:6px;font:12px Tahoma;color:#ffffffbb;z-index:3;text-shadow:0 1px 3px #000">v${APP_VN}</div>
   <style>@keyframes pu{0%,100%{box-shadow:0 0 18px #ffd75a88}50%{box-shadow:0 0 42px #ffd75aee}}</style>
   <img src="title/logo.jpg" style="position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);height:78%;border-radius:7%;box-shadow:0 0 50px #2a6bffaa">
@@ -59295,7 +59324,7 @@ const ORDERS=['اضغطوا عليهم!','ارجعوا للخلف!','ركزوا 
 function ensureCoaches(){
   if(R.coachOpp)return;
   R.coachOpp=makeFootballer({shell:0x222831,shorts:0x222831,socks:0x222831,vi:16,scale:1.04});
-  try{const cmk=['camper','linen'][(G&&G.coachIdx)||0]||'camper';R.coachMe=makeHuman({model:cmk,detail:SET.q,scale:1.04})}catch(e){R.coachMe=null}
+  try{const cmk=['camper','bomber'][(G&&G.coachIdx)||0]||'camper';R.coachMe=makeHuman({model:cmk,detail:SET.q,scale:1.04})}catch(e){R.coachMe=null}
   if(!R.coachMe)R.coachMe=makeFootballer({shell:0x1d2a4a,shorts:0x1d2a4a,socks:0x1d2a4a,vi:30,scale:1.04});
   R.scene.add(R.coachOpp,R.coachMe);
   R.oppSp=nameSprite('مدرب الخصم','',  '#e63946');R.oppSp.scale.set(2.1,.6,1);R.oppSp.position.y=2.3;R.coachOpp.add(R.oppSp);
@@ -59812,7 +59841,7 @@ async function ensureWorld(cb,skipModels){
   let dead=false;
   const fail=(m)=>{dead=true;WORLD_BUSY=false;csLoading('حصلت مشكلة أثناء التحميل: '+m,[
     csBtn('🔄 إعادة المحاولة','#1fa855',()=>ensureWorld(cb,skipModels)),
-    csBtn('كمّل بدون مجسمات (شكل أبسط)','#2b3a6b',()=>{MFILES.blue=MFILES.red=MFILES.olive=MFILES.camper=MFILES.linen=null;Object.keys(MFILES).forEach(k=>{if(!MFILES[k])delete MFILES[k]});ensureWorld(cb,true)}),
+    csBtn('كمّل بدون مجسمات (شكل أبسط)','#2b3a6b',()=>{MFILES.blue=MFILES.red=MFILES.olive=MFILES.camper=MFILES.bomber=null;Object.keys(MFILES).forEach(k=>{if(!MFILES[k])delete MFILES[k]});ensureWorld(cb,true)}),
     csBtn('رجوع للقائمة','#552233',()=>{csEl().style.display='none';try{title()}catch(e){}})]);};
   const wd=setTimeout(()=>{if(!dead&&!W.scene)fail('التحميل بطيء على الجهاز')},60000);
   try{
