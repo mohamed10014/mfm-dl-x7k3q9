@@ -59127,8 +59127,9 @@ function sleepStep(){G.day=Math.min(5,G.day+1);G.trained=false;G.trnCd=Math.max(
 // v4.9.37: مفيش يوم تدريب بيعدي بصمت: يا تتدرب يا تتخطى بنفسك
 function sleepGo(all){
   if(G.day>=5)return;
+  if(all){fade(()=>{while(G.day<5)sleepStep();G.trained=false;save();updWHud();toast('يوم المباراة')});return}
   if(trnDue()){toast('لازم تدخل التدريب الأول (التخطي جوه الحصة)');trainPick();return}
-  fade(()=>{sleepStep();save();updWHud();toast('يوم '+DAYS[G.day]);if(all&&G.day<5)setTimeout(()=>sleepGo(all),800)});
+  fade(()=>{sleepStep();save();updWHud();toast('يوم '+DAYS[G.day])});
 }
 function trnDue(){return !G.trained}
 function trnEnd(){dlg({who:'صافرة',text:'تنهي التدريب؟',say:false,choices:[['✅ إنهاء التدريب',()=>endTraining()],['⏭ تخطي التدريب (من غير مكسب)',()=>skipTraining()],['كمّل تدريب',null]]})}
@@ -59200,7 +59201,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=101,APP_VN='4.9.41';
+const APP_VC=102,APP_VN='4.9.42';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
