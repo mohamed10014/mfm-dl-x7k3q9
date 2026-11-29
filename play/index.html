@@ -50751,8 +50751,8 @@ function tMarket(){
    <div class="mut">يتجدد السوق كل 8 أسابيع. الحد الأقصى للفريق 32 لاعب.</div></div>
    <div class="card"><h3>بيع لاعبين</h3><table>${sell.map(p=>`<tr><td class="l">${p.name}</td><td><span class="pill ${p.pos}">${p.pos}</span></td><td>${p.ovr}</td><td><button onclick="sellAsk(${p.id})">${money(pval(p)*.8)}</button></td></tr>`).join('')}</table></div></div>`);
 }
-function buy(id){const p=G.market.find(x=>x.id===id),c=buyPrice(p);if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}G.budget-=c;G.market=G.market.filter(x=>x.id!==id);G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name);save();hub()}
-function sell(id){const p=G.squad.find(x=>x.id===id);if(!p)return;if(G.squad.length<=16){toast('لازم تحتفظ بـ16 لاعب على الأقل');return}if(p.pos==='GK'&&G.squad.filter(x=>x.pos==='GK').length<=2){toast('محتاج حارسين على الأقل');return}
+function buy(id){const p=G.market.find(x=>x.id===id),c=buyPrice(p);if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name);save();hub()}
+function sell(id){const p=G.squad.find(x=>x.id===id);if(!p)return;if(p.loan){toast('لاعب معار: ما ينفعش تبيعه');return}if(G.squad.length<=16){toast('لازم تحتفظ بـ16 لاعب على الأقل');return}if(p.pos==='GK'&&G.squad.filter(x=>x.pos==='GK').length<=2){toast('محتاج حارسين على الأقل');return}
   G.budget+=pval(p)*.8;G.squad=G.squad.filter(x=>x.id!==id);G.lineup=G.lineup.map(i=>i===id?null:i);if(G.lineup.includes(null))G.lineup=autoPick(G.squad,G.formation);G.log.unshift('تم بيع '+p.name);save();hub()}
 function tTable(){
   const ts=G.league.teams.slice().sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
@@ -50857,6 +50857,7 @@ function wz(T,fz){return T.dir*fz*30}
 function matchVeil(){let v=document.getElementById('mLoad');if(!v){v=document.createElement('div');v.id='mLoad';v.style.cssText='position:fixed;inset:0;z-index:99999;background:#0b1226;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px system-ui,sans-serif;direction:rtl;transition:opacity .35s;opacity:1';v.innerHTML='<div style="font-size:34px">⚽</div><div style="margin-top:8px">جاري تجهيز الملعب…</div>';document.body.appendChild(v)}v.style.opacity=1;return v}
 function matchVeilOff(){const v=document.getElementById('mLoad');if(!v)return;let n=0;const t0=performance.now();const go=()=>{if(++n<4||performance.now()-t0<350){requestAnimationFrame(go);return}v.style.opacity=0;setTimeout(()=>{try{v.remove()}catch(e){}},420)};requestAnimationFrame(go)}
 function startMatch(){
+  try{window.momoEnsureHD&&window.momoEnsureHD()}catch(e){}
   matchVeil();{const hx=document.getElementById('hubX');if(hx)hx.remove()}
   const fx=nextFixture();
   const opp=fx.userHome?fx.away:fx.home;
@@ -57381,7 +57382,7 @@ if(SET.autoReset!==5){SET.auto=false;if(SET.stad==null)SET.stad='euro';SET.autoR
 document.addEventListener('visibilitychange',()=>{try{localStorage.setItem('momo_set',JSON.stringify(SET))}catch(e){}});
 function saveSet(){try{localStorage.setItem('momo_set',JSON.stringify(SET));localStorage.setItem('momo_q',String(SET.q))}catch(e){}}
 const QN=['منخفضة','متوسطة','عالية'];
-function setQuality(v){SET.q=+v;saveSet();try{applyQuality()}catch(e){}try{toast('الجودة: '+QN[SET.q]+' (محفوظة)'+(SET.q===2?' · الشخصيات بتفاصيلها الكاملة بعد ما تفتح اللعبة من جديد':''))}catch(e){}}
+function setQuality(v){SET.q=+v;saveSet();try{window.momoEnsureHD&&window.momoEnsureHD()}catch(e){}try{applyQuality()}catch(e){}try{toast('الجودة: '+QN[SET.q]+' (محفوظة)'+(SET.q===2?' · الشخصيات بتفاصيلها الكاملة بعد ما تفتح اللعبة من جديد':''))}catch(e){}}
 /* ---- الصوت ---- */
 let VOICES=[];
 function loadVoices(){try{VOICES=speechSynthesis.getVoices()||[]}catch(e){VOICES=[]}}
@@ -57553,6 +57554,7 @@ function loadModels(onprog,timeoutMs){
   }).then(()=>{done++;onprog&&onprog(done,keys.length)});
   const fone=n=>new Promise(res=>{const to=setTimeout(res,15000);fetch('furn/'+n+'.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(buf=>{new GLTFLoader().parse(buf,'',gl=>{try{gl.scene.traverse(o=>{if(o.isMesh){const m=o.material;const nm=new THREE.MeshLambertMaterial({map:m.map||null,color:m.color?m.color.clone():0xffffff});if(nm.map)nm.map.encoding=THREE.sRGBEncoding;o.material=nm}});const b=new THREE.Box3().setFromObject(gl.scene);gl.bb=b;FURN[n]=gl}catch(e){}clearTimeout(to);res()},()=>{clearTimeout(to);res()})}).catch(()=>{clearTimeout(to);res()})});
   MLOADING=(async()=>{for(const k of keys){await one(k);await new Promise(r=>setTimeout(r,30))}for(const n of FFILES){await fone(n);await new Promise(r=>setTimeout(r,20))}})();
+  window.momoEnsureHD=()=>{try{if(SET.q===2&&!MODELS.ubh&&!window.__hdBusy){window.__hdBusy=1;one('ubh').finally(()=>{window.__hdBusy=0})}}catch(e){}};
   MLOADING.then(async()=>{for(const k of ['ubl','ubh']){if(!MODELS[k]&&!keys.includes(k)){await one(k);await new Promise(r=>setTimeout(r,200))}}});
   return MLOADING;
 }
@@ -58839,7 +58841,7 @@ function tMarket(){
     <div class="mut" style="margin-top:6px;font-size:12px">${hid?'مخفي '+hid+' لاعب أغلى من رصيد النادي أو راتبه أعلى من سقف الرواتب (اضغط 💰 لعرض الكل). ':''}${'عدد اللاعبين المعروضين: '+lsAll+(MK.aff==='0'?' (كل اللاعبين، الفلتر مقفول)':'')+'. '}${!lsAll&&MK.aff!=='0'?'مفيش لاعب بالفلتر ده يكفيه رصيد النادي. ':''}اضغط على اللاعب لكارته وأزرار الشراء والعرض والإعارة. كل المشتريات من ميزانية النادي. السوق بيتجدد كل 8 أسابيع. الحد الأقصى 32 لاعب.</div>`;
   }else{
     const sell=G.squad.slice().sort((a,b)=>b.ovr-a.ovr),lo=(G.loans||[]);
-    const rows=sell.map(p=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #1d2850"><div onclick="mkCard(${p.id})" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer">${mkBadge(p.ovr)}<div style="min-width:0"><div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${lo.includes(p.id)?' (معار)':''}</div><div class="mut" style="font-size:12px">${PN[p.pos]||p.pos} · ${p.age} سنة</div></div></div><button onclick="sellAsk(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:#8a3b1f;color:#fff;border:0;border-radius:8px;font-size:13px">بيع فوري ${money(pval(p)*.8)}</button><button onclick="listGo(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:${p.lst?'#2ec27e;color:#06240f':'#2b3558;color:#fff'};border:0;border-radius:8px;font-size:13px">${p.lst?'✔ معروض':'📢 اعرضه'}</button></div>`).join('');
+    const rows=sell.map(p=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #1d2850"><div onclick="mkCard(${p.id})" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer">${mkBadge(p.ovr)}<div style="min-width:0"><div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${lo.includes(p.id)?' (معار)':''}</div><div class="mut" style="font-size:12px">${PN[p.pos]||p.pos} · ${p.age} سنة</div></div></div>${p.loan?`<button onclick="buyLoanAsk(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:#1f6f3b;color:#fff;border:0;border-radius:8px;font-size:13px">✍ تثبيت بالشراء ${money(loanBuyPrice(p))}</button>`:`<button onclick="sellAsk(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:#8a3b1f;color:#fff;border:0;border-radius:8px;font-size:13px">بيع فوري ${money(pval(p)*.8)}</button><button onclick="listGo(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:${p.lst?'#2ec27e;color:#06240f':'#2b3558;color:#fff'};border:0;border-radius:8px;font-size:13px">${p.lst?'✔ معروض':'📢 اعرضه'}</button>`}</div>`).join('');
     inner=`<div class="mut" style="margin-bottom:6px;font-size:13px">لاعبينك (${G.squad.length}/32). بيع فوري 80% من القيمة، أو اضغط 📢 اعرضه عشان تيجيلك عروض بسعر أعلى. اللاعبين المعارين بيرجعوا لأنديتهم آخر الموسم.</div><div style="max-height:calc(100vh - 120px);min-height:150px;overflow-y:auto;background:#0f1733;border-radius:10px">${rows}</div>`;
   }
   body(budgetCard()+`<div class="card" style="padding:8px"><div style="display:flex;gap:4px;margin-bottom:8px">${tb('buy','🛒 شراء وإعارة')}${tb('sell','💰 بيع لاعبين')}</div>${inner}</div>`);
@@ -58848,7 +58850,7 @@ function bidFor(id,f){
   const p=G.market.find(x=>x.id===id);if(!p)return;const c=Math.round(buyPrice(p)*f);
   if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}
   const chance=f>=.85?.55:.25;
-  if(Math.random()<chance){G.budget-=c;G.market=G.market.filter(x=>x.id!==id);G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name+' بعرض مخفض');save();toast('✔ تم قبول العرض: '+money(c));hub('market')}
+  if(Math.random()<chance){G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name+' بعرض مخفض');save();toast('✔ تم قبول العرض: '+money(c));hub('market')}
   else{p.vm=Math.min(1.5,(p.vm||1)*1.04);toast('النادي رفض العرض، والسعر زاد شوية');hub('market')}
 }
 function loanIn(id){
@@ -58926,18 +58928,34 @@ function contract(o){
 }
 function signed(o){if(!offOK(o)){toast('مش معاك الرخصة المطلوبة للعرض ده');return}G.coachCash=(G.coachCash||0)+(o.fee||0);G.wage=o.wage||0;G.cy=2;
   if(G.offerKind==='season')moveClub(o);
-  else{const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,ck=coachKeep();newCareer('zero',o.club);Object.assign(G,ck);G.fired=false;if(o.cc){G.country=o.cc;G.tier=o.tier||4;G.income=INCOME[G.tier];G.squad=makeSquad(o.str);G.lineup=autoPick(G.squad,G.formation);G.league=makeLeague(G);setObjective();refreshMarket()}G.coach=co;G.coachIdx=ci;G.fans=fans;G.inbox=inbox;G.col=o.col;G.budget=o.budget;G.league.teams[0].col=o.col;
+  else{const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,ck=coachKeep(),oldSq=G.squad;newCareer('zero',o.club);Object.assign(G,ck);G.fired=false;if(o.cc){G.country=o.cc;G.tier=o.tier||4;G.income=INCOME[G.tier];G.squad=makeSquad(o.str);G.lineup=autoPick(G.squad,G.formation);G.league=makeLeague(G);setObjective();refreshMarket()}G.coach=co;G.coachIdx=ci;G.fans=fans;G.inbox=inbox;G.col=o.col;G.budget=o.budget;G.league.teams[0].col=o.col;
+    carryOver(oldSq);
     G.stage='intro';G.day=0;G.preDone=false;G.postPending=false;
     msgAdd('وكيل الأعمال سمير','مبروك! المؤتمر الصحفي التعريفي في قاعة المؤتمرات. الصحافة مستنياك.');}
   G.offers=[];G.offerKind=null;save();updWHud();
   speak('Congratulations coach.',{lang:'en',pitch:1});
   toast('تم التعاقد مع '+o.club);
 }
+
+/* v4.9.44: لو المدرب مشي لنادي جديد: لاعيبه الدايمين (مش المعارين) يفضلوا لو مدرب النادي الجديد عايزهم، والباقي يروح أندية تانية */
+function carryOver(old){
+  try{const keepable=(old||[]).filter(p=>!p.loan);if(!keepable.length||!G.squad.length)return;
+    const srt=G.squad.map(p=>p.ovr).sort((a,b)=>b-a),th=srt[Math.min(11,srt.length-1)]-1;
+    const want=keepable.filter(p=>p.ovr>=th).sort((a,b)=>b.ovr-a.ovr).slice(0,8),kept=[],gone=keepable.filter(p=>!want.includes(p));
+    want.forEach(p=>{const cand=G.squad.filter(x=>x.pos===p.pos&&!x.star&&!kept.includes(x.id)&&!want.includes(x)).sort((a,b)=>a.ovr-b.ovr)[0];
+      if(cand){G.squad=G.squad.filter(x=>x!==cand)}else if(G.squad.length>=32)return;
+      delete p.lst;G.squad.push(p);kept.push(p.id)});
+    G.lineup=autoPick(G.squad,G.formation);
+    G.carried=want.map(p=>p.name);G.carriedOut=gone.map(p=>p.name);
+    msgAdd('الإدارة',want.length?'مدرب النادي الجديد طلب يفضل معاك: '+want.slice(0,8).map(p=>p.name).join('، ')+(gone.length?'. والباقي ('+gone.length+' لاعب) اتباعوا لأندية تانية.':'.'):'مدرب النادي الجديد مأخدش حد من لاعيبك السابقين، وراحوا لأندية تانية.')}catch(e){}
+}
+
 function moveClub(o){
-  const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,season=G.season,hist=G.history,ck=coachKeep();
+  const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,season=G.season,hist=G.history,ck=coachKeep(),oldSq=G.squad;
   newCareer('zero',o.club);Object.assign(G,ck);G.fired=false;
   Object.assign(G,{coach:co,coachIdx:ci,fans:60,inbox,season,history:hist,tier:o.tier,country:o.cc||'eg',col:o.col,budget:o.budget,income:o.cc&&o.tier>1?INCOME[o.tier]:o.cc?Math.max(9000,Math.round(6000+(o.str-68)*900)):(o.tier===1&&o.str>72?INCOME[1]+Math.round((o.str-72)*400):INCOME[o.tier]),board:55,stage:'play',day:0,preDone:false,postPending:false});
   G.squad=makeSquad(o.cc||o.tier===1?Math.min(86,o.str+2):(BASE[o.tier][0]+BASE[o.tier][1])/2);G.lineup=autoPick(G.squad,G.formation);G.league=makeLeague(G);G.league.teams[0].col=o.col;setObjective();refreshMarket();
+  carryOver(oldSq);
   msgAdd('الإدارة','أهلاً بيك في '+o.club+'. الجماهير متحمسة لوصولك.');
 }
 /* ===== المؤتمرات الصحفية ===== */
@@ -59201,7 +59219,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=102,APP_VN='4.9.42';
+const APP_VC=104,APP_VN='4.9.44';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -59576,7 +59594,7 @@ function perfGuardStart(){
     requestAnimationFrame(tick);
     if(PG.last){const dt=Math.min(t-PG.last,200);PG.ema=PG.ema*.94+dt*.06;
       if(SET.fps){if(!PG.box){PG.box=document.createElement('div');PG.box.style.cssText='position:fixed;left:6px;top:46px;z-index:99998;background:#000a;color:#7f7;font:bold 12px monospace;padding:2px 6px;border-radius:6px;pointer-events:none;direction:ltr';document.body.appendChild(PG.box)}
-        if((PG.n=(PG.n||0)+1)%15===0)PG.box.textContent=Math.round(1000/PG.ema)+' FPS'+(R&&R.renderer?' · px '+R.renderer.getPixelRatio().toFixed(2):'')+(PG.lvl>=2?' · no-shadow':'')}
+        if((PG.n=(PG.n||0)+1)%15===0)PG.box.textContent=Math.round(1000/PG.ema)+' FPS'+(R&&R.renderer?' · px '+R.renderer.getPixelRatio().toFixed(2):'')+(PG.lvl>=2?' · no-shadow':'')+' · Q'+SET.q+' '+(SET.stad||'euro')+(SET.auto?' auto':'')+' dpr '+(window.devicePixelRatio||1).toFixed(2)+' '+(MODELS.ubh?'HD':'SD')+(R&&R.renderer&&R.renderer.shadowMap.enabled?'':' noSh')}
       else if(PG.box){PG.box.remove();PG.box=null}
       if(R&&R.renderer&&typeof M!=='undefined'&&M&&M.state==='play'&&!M.paused){
         const fps=1000/PG.ema;
@@ -61339,7 +61357,7 @@ function ctWeek(){
     const c=G.squad.filter(p=>!p.loan&&!p.lst&&!G.toffers.some(o=>o.id===p.id)&&p.ovr>=55);
     if(c.length)mkO(c[Math.floor(Math.random()*c.length)])}
 }
-function canSellP(p){if(G.squad.length<=16)return 'لازم تحتفظ بـ16 لاعب على الأقل';if(p.pos==='GK'&&G.squad.filter(x=>x.pos==='GK').length<=2)return 'محتاج حارسين على الأقل';return ''}
+function canSellP(p){if(p.loan)return 'لاعب معار: ما ينفعش تبيعه (الإعارة بتنتهي آخر الموسم) لكن تقدر تثبّته بالشراء';if(G.squad.length<=16)return 'لازم تحتفظ بـ16 لاعب على الأقل';if(p.pos==='GK'&&G.squad.filter(x=>x.pos==='GK').length<=2)return 'محتاج حارسين على الأقل';return ''}
 function acceptOffer(i){
   const o=(G.toffers||[])[i];if(!o)return;const p=G.squad.find(x=>x.id===o.id);if(!p){G.toffers.splice(i,1);hub('market');return}
   const e=canSellP(p);if(e){toast(e);return}
@@ -61851,8 +61869,17 @@ function restoreBox(){
 function restoreSave(k){try{const s=localStorage.getItem(k);if(!s)return;const cur=localStorage.getItem(SAVE);if(cur&&k!==SAVE)localStorage.setItem(SAVE+'_prev',cur);localStorage.setItem(SAVE,s);MEM=null}catch(e){}ovClose();toast('✔ تم الاسترجاع');titleNew()}
 function sellAsk(id){const p=G.squad.find(x=>x.id===id);if(!p)return;const e=canSellP(p);if(e){toast(e);return}
   ovBox(`<div style="direction:rtl;max-width:380px;text-align:center"><h3 style="color:#f5c542;margin:0 0 6px">بيع ${esc(p.name)}؟</h3><div style="margin-bottom:10px;line-height:1.7">بيع فوري بـ <b>${money(Math.round(pval(p)*.8))}</b> (80% من القيمة).<br><span style="font-size:12px;color:#9fb0d8">لو عايز سعر أحسن اعرضه للبيع وانتظر عروض.</span></div><button onclick="ovClose();sellGo(${id})" style="padding:12px 16px;margin:4px;background:#8a3b1f;color:#fff;font-weight:bold">أيوه، بيع</button><button onclick="ovClose();listGo(${id})" style="padding:12px 16px;margin:4px">📢 اعرضه للبيع</button><button onclick="ovClose()" style="padding:12px 16px;margin:4px">إلغاء</button></div>`,true)}
+
+/* v4.9.44: لاعب معار: تثبيت بالشراء (بيتخصم من فلوس النادي، مع خصم رسوم الإعارة اللي اتدفعت) */
+function loanBuyPrice(p){return Math.max(0,buyPrice(p)-loanFee(p))}
+function buyLoanAsk(id){const p=G.squad.find(x=>x.id===id);if(!p||!p.loan)return;const c=loanBuyPrice(p);
+  ovBox(`<div style="direction:rtl;max-width:380px;text-align:center"><h3 style="color:#f5c542;margin:0 0 6px">تثبيت ${esc(p.name)}؟</h3><div style="margin-bottom:10px;line-height:1.7">هيبقى لاعبك بعقد دائم بعد ما كان معار. السعر <b>${money(c)}</b> (بعد خصم رسوم الإعارة اللي دفعتها) من ميزانية النادي.</div><button onclick="ovClose();buyLoanGo(${id})" style="padding:12px 16px;margin:4px;background:#1f6f3b;color:#fff;border:0;border-radius:10px;font-weight:bold">✔ ثبّته</button><button onclick="ovClose()" style="padding:12px 16px;margin:4px;background:#2b3558;color:#fff;border:0;border-radius:10px">إلغاء</button></div>`)}
+function buyLoanGo(id){const p=G.squad.find(x=>x.id===id);if(!p||!p.loan)return;const c=loanBuyPrice(p);
+  if(G.budget<c){toast('ميزانية النادي لا تكفي');return}
+  G.budget-=c;p.loan=0;delete p.loan;G.loans=(G.loans||[]).filter(x=>x!==p.id);p.ct=4;p.rc=Math.round(pval(p)*2.4);
+  G.log.unshift('تم تثبيت '+p.name+' بعقد دائم');try{trRec('in',p.name+' (تثبيت من الإعارة)',c)}catch(e){}save();toast('✔ '+p.name+' بقى لاعبك بشكل دائم');try{hub('market')}catch(e){}}
 function sellGo(id){if(Date.now()-(window.__slk||0)<1500)return;if(!G.squad.find(x=>x.id===id))return;window.__slk=Date.now();(ACT.sell||sell)(id);try{hub('market')}catch(e){}}
-function listGo(id){const p=G.squad.find(x=>x.id===id);if(!p)return;p.lst=p.lst?0:1;save();toast(p.lst?'📢 '+p.name+' معروض للبيع. هتيجيلك عروض بسعر عادل خلال الأسابيع الجاية':'اتشال من العروض');try{hub('market')}catch(e){}}
+function listGo(id){const p=G.squad.find(x=>x.id===id);if(!p)return;if(p.loan){toast('لاعب معار: ما ينفعش يتعرض للبيع');return}p.lst=p.lst?0:1;save();toast(p.lst?'📢 '+p.name+' معروض للبيع. هتيجيلك عروض بسعر عادل خلال الأسابيع الجاية':'اتشال من العروض');try{hub('market')}catch(e){}}
 function pitchMul(){return 1+.2*((G.fac&&G.fac.pitch)||0)+((G.edu&&G.edu.fit)?.1:0)}
 /* courses + investments */
 const COURSES=[['abr','🌍 تجربة تدريب في الخارج','معسكر ومتابعة مع مدربين في أوروبا لمدة موسم','2400','فريقك أقوى شوية في المباريات (+0.5)',2400],
@@ -61911,8 +61938,8 @@ function directorTalk(n){
   const f=fac(),rk=rankNow();
   dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),text:`أهلاً يا كابتن. رصيد النادي <b>${money(G.budget)}</b> (ده نفس الرصيد للشراء والرواتب). ثقة الإدارة <b>${Math.round(G.board)}%</b>. إحنا في المركز ${rk}. ملعب العشب مستوى ${f.pitch||0} من 5.`,
    choices:[['🏟 المنشآت (استاد، عشب، مستشفى)',()=>menuTab('club')],['🤝 الرعاة والإدارة',()=>menuTab('board')],['🛒 سوق الانتقالات',()=>menuTab('market')],['شكراً',null]]})}
-Object.assign(window,{newStoryGo,restoreBox,restoreSave,sellAsk,sellGo,listGo,signSpons,directorTalk,openLicences,newStory});
-Object.assign(ACT,{newStoryGo,restoreBox,restoreSave,sellAsk,sellGo,listGo,signSpons,newStory});
+Object.assign(window,{buyLoanAsk,buyLoanGo,newStoryGo,restoreBox,restoreSave,sellAsk,sellGo,listGo,signSpons,directorTalk,openLicences,newStory});
+Object.assign(ACT,{buyLoanAsk,buyLoanGo,newStoryGo,restoreBox,restoreSave,sellAsk,sellGo,listGo,signSpons,newStory});
 FACN.pitch=['🌱 ملعب العشب والتدريب','pitch'];
 try{['touchend','click'].forEach(e=>document.addEventListener(e,()=>{try{SND.resume()}catch(_){}},{passive:true}))}catch(e){}
 Object.defineProperty(window,'G',{get:()=>G,set:v=>{G=v},configurable:true});
