@@ -78,8 +78,8 @@ body { background: var(--ds-page); }
 .momo .toast{position:absolute}
 @media(max-width:700px){.momo #ctrl{gap:4px;bottom:4px;left:4px;right:4px;transform:none}.momo #ctrl button{padding:5px 8px;font-size:12px;border-radius:8px}.momo #ticker{bottom:70px;font-size:15px}.momo #bSkip{font-size:11px}}
 
-#momo-root{position:fixed;inset:0;height:100%!important;border-radius:0!important}</style></head><body><div id="rot">📱↻<br>لف الموبايل بالعرض عشان تلعب</div>
-<div class="momo" id="momo-root" dir="rtl">
+#momo-root{position:fixed;inset:0;height:100%!important;border-radius:0!important}</style></head><body>
+<div id="rot">📱↻<br>لف الموبايل بالعرض عشان تلعب</div><div class="momo" id="momo-root" dir="rtl">
 <div id="app"></div>
 <div id="game">
   <canvas id="cv"></canvas>
@@ -50567,7 +50567,7 @@ function refreshMarket(){
   const base=G.league.teams[0].str||60,lo=Math.max(40,base-8),hi=Math.min(90,base+10);
   G.market=[];['GK','DF','DF','MF','MF','MF','FW','FW','FW'].forEach(pos=>{const p=genPlayer(pos,rnd(lo,hi));p.val=pval(p);G.market.push(p)});
 }
-const BUYK=1.5; // v4.9.40: أسعار الشراء أغلى (سعر البيع زي ما هو)
+const BUYK=3; // v4.9.40: أسعار الشراء أغلى (سعر البيع زي ما هو)
 const buyPrice=p=>Math.round(pval(p)*BUYK*(p.vm||1)*(1-.04*G.staff.sd));
 
 
@@ -50729,11 +50729,11 @@ function selSlot(i){SELSLOT=SELSLOT===i?-1:i;hub()}
 function benchPick(id){if(SELSLOT<0){toast('اختار لاعب من التشكيلة الأساسية الأول');return}{const q=G.squad.find(x=>x.id===id);if(q&&q.inj>0){toast('اللاعب مصاب '+q.inj+' أسبوع');return}}G.lineup[SELSLOT]=id;SELSLOT=-1;save();hub()}
 
 function tStaff(){
-  body(`<div class="grid g2">${STAFF.map(([k,n,d])=>{const l=G.staff[k];return `<div class="card"><h3>${n} <span class="gold">${'★'.repeat(l)}${'☆'.repeat(3-l)}</span></h3><div class="mut">${d}</div>
+  body(`<div class="grid g2">${STAFF.map(([k,n,d])=>{const l=clamp(G.staff[k]|0,0,3);G.staff[k]=l;return `<div class="card"><h3>${n} <span class="gold">${'★'.repeat(l)}${'☆'.repeat(3-l)}</span></h3><div class="mut">${d}</div>
    <div class="mut" style="margin:6px 0">الراتب الأسبوعي: ${staffWage(l)} ألف</div>
    <button class="${l<3?'pri':''}" ${l>=3?'disabled':''} onclick="upStaff('${k}')">${l<3?`${l?'ترقية':'تعيين'} (${money(staffCost(l+1))})`:'أعلى مستوى'}</button></div>`}).join('')}</div>`);
 }
-function upStaff(k){const l=G.staff[k],c=staffCost(l+1);if(G.budget<c){toast('الميزانية لا تكفي');return}G.budget-=c;G.staff[k]++;save();hub()}
+function upStaff(k){const l=G.staff[k],c=staffCost(l+1);if(l>=3)return;if(G.budget<c){toast('الميزانية لا تكفي');return}G.budget-=c;G.staff[k]++;save();hub()}
 
 function tBoard(){
   const hist=G.history.map(h=>`<tr><td>${h.season}</td><td>${h.rank}</td><td>${h.pts}</td><td class="l">${h.msg}${h.champ?`<br><span class="mut">البطل: ${h.champ}${h.top?' · الهداف: '+h.top:''}</span>`:''}</td></tr>`).join('');
@@ -50751,7 +50751,7 @@ function tMarket(){
    <div class="mut">يتجدد السوق كل 8 أسابيع. الحد الأقصى للفريق 32 لاعب.</div></div>
    <div class="card"><h3>بيع لاعبين</h3><table>${sell.map(p=>`<tr><td class="l">${p.name}</td><td><span class="pill ${p.pos}">${p.pos}</span></td><td>${p.ovr}</td><td><button onclick="sellAsk(${p.id})">${money(pval(p)*.8)}</button></td></tr>`).join('')}</table></div></div>`);
 }
-function buy(id){const p=G.market.find(x=>x.id===id),c=buyPrice(p);if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name);save();hub()}
+function buy(id){if(twBlock())return;const p=G.market.find(x=>x.id===id),c=buyPrice(p);if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name);save();hub()}
 function sell(id){const p=G.squad.find(x=>x.id===id);if(!p)return;if(p.loan){toast('لاعب معار: ما ينفعش تبيعه');return}if(G.squad.length<=16){toast('لازم تحتفظ بـ16 لاعب على الأقل');return}if(p.pos==='GK'&&G.squad.filter(x=>x.pos==='GK').length<=2){toast('محتاج حارسين على الأقل');return}
   G.budget+=pval(p)*.8;G.squad=G.squad.filter(x=>x.id!==id);G.lineup=G.lineup.map(i=>i===id?null:i);if(G.lineup.includes(null))G.lineup=autoPick(G.squad,G.formation);G.log.unshift('تم بيع '+p.name);save();hub()}
 function tTable(){
@@ -51062,6 +51062,38 @@ function tickStamina(){
     let r=.34*(T.press?1.35:1)*(T.ment>0?1.1:1)*(p.pos==='GK'?.3:1);
     p.stam=Math.max(5,p.stam-r);
   }));
+}
+
+/* v4.9.45: قرارات المدرب أثناء المباراة: المباراة بتقف في لحظات محددة وانت تقرر، والقرار بيغيّر العقلية/الضغط/الخط فعلاً (مش مجرد خطة قبل البداية) */
+const LDMIN=[17,31,50,64,78];
+function liveDecision(){
+  if(!M||!M.U||M.state!=='play'||M.paused||M.panel||M.xm||M.over)return;
+  if(!LDMIN.includes(M.min)||M.ldk===M.min+'/'+M.half||M.min>=88)return;
+  M.ldk=M.min+'/'+M.half;
+  const T=M.U,ui=M.U.home?0:1,d=M.score[ui]-M.score[1-ui],tired=T.pl.filter(p=>p.pos!=='GK'&&p.stam<48).sort((a,b)=>a.stam-b.stam)[0];
+  const opts=[];
+  const set=(m,pr,ln,tp,txt,stam)=>()=>{T.ment=m;T.press=pr;T.line=ln;T.tempo=tp;if(stam)T.pl.forEach(p=>p.stam=Math.max(5,p.stam-stam));toast('قرارك: '+txt);try{say('📣 '+txt)}catch(e){}};
+  let head,sub;
+  if(d<0){head='بنخسر '+M.score[ui]+'-'+M.score[1-ui];sub='لازم نغيّر حاجة. كل اختيار له تمن.';
+    opts.push(['🔥 هجوم كامل',set(1,true,1,1,'هجوم كامل وضغط عالي (التعب هيزيد)',6)]);
+    opts.push(['⚖ هجوم محسوب',set(1,false,0,0,'هجوم محسوب من غير ضغط عالي',0)]);
+    opts.push(['🧱 هنثبّت ونستنى فرصة',set(0,false,-1,0,'تثبيت واستعداد للمرتدات',0)])}
+  else if(d>0){head='متقدمين '+M.score[ui]+'-'+M.score[1-ui];sub='تحافظ على النتيجة ولا تقفل المباراة؟';
+    opts.push(['🛡 دفاع وتأمين النتيجة',set(-1,false,-1,-1,'دفاع وتأمين النتيجة وإيقاع هادي',0)]);
+    opts.push(['⚖ كمّل بنفس الشكل',set(0,T.press,0,0,'نكمل بنفس الأسلوب',0)]);
+    opts.push(['⚔ اضغط عشان هدف تاني',set(1,true,1,1,'ضغط عالي عشان هدف تاني (التعب هيزيد)',5)])}
+  else{head='تعادل '+M.score[ui]+'-'+M.score[1-ui];sub='المباراة مفتوحة. عايز تكسبها ولا تأمّن؟';
+    opts.push(['⚔ نهاجم ونكسبها',set(1,true,1,1,'هجوم وضغط عالي (التعب هيزيد)',5)]);
+    opts.push(['⚖ متوازن',set(0,false,0,0,'لعب متوازن',0)]);
+    opts.push(['🛡 نحافظ على التعادل',set(-1,false,-1,-1,'تحفّظ دفاعي',0)])}
+  if(tired&&T.subs<5&&T.bench.length){const nb=T.bench.filter(b=>b.pos===tired.pos).sort((a,b)=>b.ovr-a.ovr)[0]||T.bench.slice().sort((a,b)=>b.ovr-a.ovr)[0];
+    if(nb)opts.push(['🔄 بدّل '+tired.name+' (تعبان ⚡'+Math.round(tired.stam)+') بـ '+nb.name,()=>{doSub(T,tired,nb);toast('بدّلت '+tired.name+' بـ '+nb.name)}])}
+  M.paused=true;M.panel=true;const o=$('#ovl');o.style.display='flex';
+  $('#ovlBox').innerHTML=`<h2 class="gold">⏱ ${M.min}' · قرار المدرب</h2><div class="card"><b>${head}</b><div class="mut" style="margin:4px 0 8px">${sub}</div>${opts.map((x,i)=>`<button data-ld="${i}" style="display:block;width:100%;margin:6px 0;padding:12px;font-size:15px;font-weight:bold;border-radius:10px">${x[0]}</button>`).join('')}<button data-ld="x" style="display:block;width:100%;margin:6px 0;padding:10px;border-radius:10px;opacity:.8">سيبها زي ما هي</button><button data-ld="t" style="display:block;width:100%;margin:6px 0;padding:10px;border-radius:10px;opacity:.8">📋 التكتيك والتبديلات كاملة</button></div>`;
+  $('#ovlBox').querySelectorAll('[data-ld]').forEach(b=>b.onclick=()=>{const k=b.dataset.ld;
+    if(k==='t'){showTactics(false);return}
+    if(k!=='x')opts[+k][1]();
+    o.style.display='none';M.panel=false;M.paused=false;try{updHud()}catch(e){}});
 }
 function halfTime(){
   M.half=2;M.state='ht';M.min=45;M.sec=0;M.xm=0;
@@ -58819,6 +58851,15 @@ function mkAct(k,id,f){ovClose();const fn=ACT[k]||window[k];if(fn)fn(id,f);try{h
 function mkSet(k,v){MK[k]=v;if(k!=='n')MK.n=60;hub('market')}
 function mkPot(p){if(p.pot==null)p.pot=p.age<24?Math.min(94,p.ovr+Math.round(2+((p.id*7)%7))):p.ovr;return p.pot}
 function loanFee(p){return Math.round(buyPrice(p)*.28)}
+
+/* v4.9.45: مواسم الانتقالات: الشراء والإعارة والتثبيت بس وقت ما السوق مفتوح (أول 4 أسابيع من الموسم + نص الموسم) */
+function twInfo(){const N=(G.league&&G.league.rounds)?G.league.rounds.length:38,w=G.league?G.league.week:0,m=Math.floor(N/2);
+  const win=[[0,3,'الصيفي'],[m-1,m+2,'الشتوي']];
+  for(const [a,b,n] of win)if(w>=a&&w<=b)return {open:true,name:n,left:b-w+1};
+  const nx=win.find(x=>x[0]>w);return {open:false,next:nx?nx[0]-w:N-w,nm:nx?nx[2]:'الصيفي',nextWk:nx?nx[0]+1:1}}
+function twOpen(){try{return twInfo().open}catch(e){return true}}
+function twBlock(){if(twOpen())return false;const i=twInfo();toast('🔒 سوق الانتقالات مقفول. السوق '+i.nm+' يفتح كمان '+i.next+' أسبوع');return true}
+function twBanner(){try{const i=twInfo();return i.open?`<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#12301f;color:#9ff0b8;font-size:13px">🟢 سوق الانتقالات ${i.name} مفتوح: باقي ${i.left} أسبوع</div>`:`<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#3a1a1a;color:#ffb4b4;font-size:13px">🔒 سوق الانتقالات مقفول. السوق ${i.nm} يفتح كمان ${i.next} أسبوع. تقدر تبيع وتتفرج بس.</div>`}catch(e){return ''}}
 function mkTab(t){MK.tab=t;hub('market')}
 function mkBadge(o){const c=o>=85?'#f5c542':o>=75?'#46c37b':o>=65?'#4aa3ff':'#7d89a8';return `<div style="flex:none;width:40px;height:40px;border-radius:10px;background:${c};color:#10162b;font-weight:900;font-size:19px;display:flex;align-items:center;justify-content:center">${o}</div>`}
 function tMarket(){
@@ -58844,17 +58885,17 @@ function tMarket(){
     const rows=sell.map(p=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #1d2850"><div onclick="mkCard(${p.id})" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer">${mkBadge(p.ovr)}<div style="min-width:0"><div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${lo.includes(p.id)?' (معار)':''}</div><div class="mut" style="font-size:12px">${PN[p.pos]||p.pos} · ${p.age} سنة</div></div></div>${p.loan?`<button onclick="buyLoanAsk(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:#1f6f3b;color:#fff;border:0;border-radius:8px;font-size:13px">✍ تثبيت بالشراء ${money(loanBuyPrice(p))}</button>`:`<button onclick="sellAsk(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:#8a3b1f;color:#fff;border:0;border-radius:8px;font-size:13px">بيع فوري ${money(pval(p)*.8)}</button><button onclick="listGo(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:${p.lst?'#2ec27e;color:#06240f':'#2b3558;color:#fff'};border:0;border-radius:8px;font-size:13px">${p.lst?'✔ معروض':'📢 اعرضه'}</button>`}</div>`).join('');
     inner=`<div class="mut" style="margin-bottom:6px;font-size:13px">لاعبينك (${G.squad.length}/32). بيع فوري 80% من القيمة، أو اضغط 📢 اعرضه عشان تيجيلك عروض بسعر أعلى. اللاعبين المعارين بيرجعوا لأنديتهم آخر الموسم.</div><div style="max-height:calc(100vh - 120px);min-height:150px;overflow-y:auto;background:#0f1733;border-radius:10px">${rows}</div>`;
   }
-  body(budgetCard()+`<div class="card" style="padding:8px"><div style="display:flex;gap:4px;margin-bottom:8px">${tb('buy','🛒 شراء وإعارة')}${tb('sell','💰 بيع لاعبين')}</div>${inner}</div>`);
+  body(budgetCard()+`<div class="card" style="padding:8px">${twBanner()}<div style="display:flex;gap:4px;margin-bottom:8px">${tb('buy','🛒 شراء وإعارة')}${tb('sell','💰 بيع لاعبين')}</div>${inner}</div>`);
 }
 function bidFor(id,f){
-  const p=G.market.find(x=>x.id===id);if(!p)return;const c=Math.round(buyPrice(p)*f);
+  if(twBlock())return;const p=G.market.find(x=>x.id===id);if(!p)return;const c=Math.round(buyPrice(p)*f);
   if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}
   const chance=f>=.85?.55:.25;
   if(Math.random()<chance){G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name+' بعرض مخفض');save();toast('✔ تم قبول العرض: '+money(c));hub('market')}
   else{p.vm=Math.min(1.5,(p.vm||1)*1.04);toast('النادي رفض العرض، والسعر زاد شوية');hub('market')}
 }
 function loanIn(id){
-  const p=G.market.find(x=>x.id===id);if(!p)return;const c=loanFee(p);
+  if(twBlock())return;const p=G.market.find(x=>x.id===id);if(!p)return;const c=loanFee(p);
   if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}
   G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.loan=1;G.loans=(G.loans||[]).concat(p.id);G.squad.push(p);G.log.unshift('تم استعارة '+p.name+' لحد نهاية الموسم');save();toast('✔ تمت الإعارة');hub('market')
 }
@@ -59102,7 +59143,7 @@ function financeTalk(n){
 function gkTalk(n){
   const gk=G.squad.filter(p=>p.pos==='GK').sort((a,b)=>b.ovr-a.ovr)[0];
   dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),text:`حارسنا الأول ${gk.name} مستواه ${gk.ovr}. مدرب الحراس مستوى ${G.staff.gk}.`,
-   choices:[['تدريب إضافي للحراس (يكلف '+fmt(staffCost(G.staff.gk+1))+')',()=>{const c=staffCost(G.staff.gk+1);if(G.budget<c){dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),text:'الميزانية مش مكفية يا كابتن.',choices:[['تمام',null]]});return}G.budget-=c;G.staff.gk++;save();dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),text:'ممتاز! هنشتغل على الكرات العالية والانفرادات.',choices:[['شكراً',null]]})}],
+   choices:[['تدريب إضافي للحراس (يكلف '+fmt(staffCost(G.staff.gk+1))+')',()=>{const c=staffCost(G.staff.gk+1);if(G.budget<c){dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),text:'الميزانية مش مكفية يا كابتن.',choices:[['تمام',null]]});return}if(G.staff.gk>=3){toast('مدرب الحراس على أعلى مستوى');return}G.budget-=c;G.staff.gk++;save();dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),text:'ممتاز! هنشتغل على الكرات العالية والانفرادات.',choices:[['شكراً',null]]})}],
     ['الحارس محتاج راحة',()=>{gk.stam=Math.min(100,gk.stam+15);dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),text:'تمام، هديله راحة وتأهيل.',choices:[['شكراً',null]]})}],['شكراً',null]]});
 }
 function fitTalk(n){
@@ -59116,7 +59157,7 @@ function analystTalk(n){
   dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),
    text:`المنافس القادم: <b>${opp.name}</b> ${fx.userHome?'(في ملعبنا)':'(بره ملعبنا)'}. الماتش ${DAYS[5]||'يوم المباراة'} الساعة ${hourStr(kickHour())}. قوتهم ${Math.round(opp.str)} مقابل ${Math.round(me.str)} لنا. ${d>3?'احنا الأقوى، لكن متستهترش.':d<-3?'هما أقوى، محتاجين تنظيم دفاعي.':'مباراة متكافئة.'}`,
    choices:[['حلل لي آخر ماتش 🔎',()=>menuTab('analyst')],['نصيحتك التكتيكية',()=>{const adv=d>3?'اضغط عالي واعتمد على الاستحواذ.':d<-3?'لعب دفاعي منظم وهجمات مرتدة سريعة.':'توازن في الوسط وتسديد من بره.';dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),text:adv,choices:[['تمام',null]]})}],
-    ['ارفع مستوى التحليل ('+fmt(staffCost(G.staff.an+1))+')',()=>{const c=staffCost(G.staff.an+1);if(G.budget<c){toast('الميزانية لا تكفي');return}G.budget-=c;G.staff.an++;save();dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),text:'هنجيب أدوات تحليل أحسن.',choices:[['تمام',null]]})}],['شكراً',null]]});
+    ['ارفع مستوى التحليل ('+fmt(staffCost(G.staff.an+1))+')',()=>{const c=staffCost(G.staff.an+1);if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.staff.an>=3){toast('المحلل على أعلى مستوى');return}G.budget-=c;G.staff.an++;save();dlg({npc:n,who:n.name,role:n.role,voice:vOf(n),text:'هنجيب أدوات تحليل أحسن.',choices:[['تمام',null]]})}],['شكراً',null]]});
 }
 const PRESP={cheer:['شكراً يا كابتن!','هنموت في الملعب عشانك!','واثق فيك!'],crit:['حاضر يا كابتن، هصلح غلطي.','أنا بحاول والله.','هثبتلك العكس.'],fine:['أنا جاهز يا كابتن.','تمام الحمد لله.','متحمس للمباراة.']};
 function playerTalk(p,n){
@@ -59219,7 +59260,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=104,APP_VN='4.9.44';
+const APP_VC=105,APP_VN='4.9.45';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -60670,7 +60711,7 @@ function lvTick(h){
   L.sinceShot=(L.sinceShot||0)+h;M.sec+=h*12;M.stats[ID(L.owner?L.owner.team:(L.lastTeam||M.teams[0]))].poss+=h;
   comAmbient(h);
   if(L.dead>0)M.lostS=(M.lostS||0)+h*12*.65;
-  if(M.sec>=60){M.sec-=60;if((M.half===1&&M.min>=45)||(M.half===2&&M.min>=90))M.xm=(M.xm||0)+1;else M.min++;tickStamina();aiLogic();updHud()}
+  if(M.sec>=60){M.sec-=60;if((M.half===1&&M.min>=45)||(M.half===2&&M.min>=90))M.xm=(M.xm||0)+1;else M.min++;tickStamina();aiLogic();updHud();try{liveDecision()}catch(e){}}
   if(M.min>=45&&M.half===1){if(M.ex1==null){M.ex1=clamp(Math.round((M.lostS||0)/60),1,6);M.lostS=0;try{say('⏱ الحكم بيضيف '+M.ex1+' دقايق وقت بدل ضايع')}catch(e){}}if((M.xm||0)>=M.ex1){halfTime();return}}
   if(M.min>=90){if(M.ex2==null){M.ex2=clamp(Math.round((M.lostS||0)/60),1,7);try{say('⏱ الحكم بيضيف '+M.ex2+' دقايق وقت بدل ضايع')}catch(e){}}if((M.xm||0)>=M.ex2){fullTime();return}}
   if(L.dead>0){L.dead-=h;lvAI(h,true);try{cornerBox()}catch(e){}lvMove(h);try{pinTaker()}catch(e){}if(L.dead<=0)lvDoRestart();return}
@@ -60830,6 +60871,7 @@ function rivalSeason(){
 }
 function migrate(d){
   if(!d||!d.league)return d;
+  if(d.staff)for(const k in d.staff)d.staff[k]=Math.max(0,Math.min(3,d.staff[k]|0));
   if(!d.coachV){d.coachIdx=Math.max(0,(d.coachIdx||0)-1);d.coachV=2}
   const keep=G;G=d;
   try{
@@ -61152,7 +61194,7 @@ const ATB={GK:{sh:-25,pa:-5,df:8,ph:0,sp:-5},DF:{sh:-10,pa:-2,df:6,ph:3,sp:0},MF
 function attrs(p){const o={};ATL.forEach(([k],i)=>{const h=(((p.id*2654435761)+(i+1)*40503)>>>0)%17-8;o[k]=clamp(Math.round(p.ovr+(ATB[p.pos]||ATB.MF)[k]+h+((p.tb&&p.tb[k])||0)),20,99)});return o}
 function strWeak(p){const a=attrs(p),l=ATL.map(([k,n])=>[n,a[k]]).sort((x,y)=>y[1]-x[1]);return {s:l.slice(0,2),w:l[l.length-1]}}
 const isInj=p=>(p.inj||0)>0;
-function condBonus(p){return clamp(((p.mor==null?70:p.mor)-70),-30,30)/15+clamp(((G&&G.chem==null)?50:(G?G.chem:50))-50,-50,50)/50*.7-((p.tr!=null&&p.tr<25)?.7:0)}
+function condBonus(p){return clamp(((p.mor==null?70:p.mor)-70),-30,30)/15+clamp(((p.tr==null?60:p.tr)-60),-40,40)/70+clamp(((G&&G.chem==null)?50:(G?G.chem:50))-50,-50,50)/50*.7-((p.tr!=null&&p.tr<25)?.7:0)}
 const INJN=['شد عضلي','التواء في الكاحل','ضربة في الركبة','إجهاد','كدمة قوية','تمزق في العضلة','كسر'];
 function injWeeks(){const r=Math.random();return r<.45?1:r<.62?2:r<.77?3:r<.88?ri(4,6):r<.97?ri(7,10):ri(11,16)}
 function rollInj(mr){
@@ -61216,6 +61258,7 @@ function postCond(mr){
       p.mor=clamp(p.mor-(top?2:1),5,100);p.tr=clamp(p.tr-(top&&!isInj(p)?1.5:.3),0,100);
     }
   });
+  try{playerReact(mr,win,loss)}catch(e){}
   const prev=new Set(G.prevXI||[]);let same=0;starters.forEach(id=>{if(prev.has(id))same++});
   if(!G.prevXI)same=9;
   if(G.chem==null)G.chem=50;
@@ -61244,7 +61287,7 @@ function tPlayers2(){
   if(sp){const lr=(typeof sp.lr==='string'&&sp.lr)?sp.lr.split(',').join(' · '):'-',a=attrs(sp),sw=strWeak(sp);
     det=`<div class="card"><h3>${sp.name} <span class="pill ${sp.pos}">${sp.pos}</span></h3>
     <p>العمر ${sp.age} · التقييم <b>${sp.ovr}</b> · القيمة ${money(pval(sp))} · الراتب ${money(pwage(sp))}/أسبوع · ${inL.has(sp.id)?'أساسي':'على الدكة'}</p>
-    ${ctBlock(sp)}${trainBlock(sp)}<p>اللياقة ⚡${Math.round(sp.stam)} · الحالة ${condPill(sp)} · المعنويات <b>${Math.round(sp.mor==null?70:sp.mor)}</b> · الثقة فيك <b>${Math.round(sp.tr==null?60:sp.tr)}</b></p>
+    ${ctBlock(sp)}${trainBlock(sp)}<p>اللياقة ⚡${Math.round(sp.stam)} · الحالة ${condPill(sp)} · المعنويات <b>${Math.round(sp.mor==null?70:sp.mor)}</b> · حبه للمدرب <b>${loveTxt(sp)}</b> · الثقة فيك <b>${Math.round(sp.tr==null?60:sp.tr)}</b></p>
     <p>${ATL.map(([k,n])=>`${n} <b>${a[k]}</b>`).join(' · ')}</p>
     <p><span class="good">نقاط القوة: ${sw.s.map(x=>x[0]).join(' و ')}</span> · <span class="bad">نقطة الضعف: ${sw.w[0]}</span></p>
     <p>الموسم: ${sp.ap||0} مباراة · ${sp.goals||0} هدف دوري${sp.cup?` + ${sp.cup} كأس`:''} · ${sp.ast||0} صناعة · متوسط ${avgR(sp)} · أفضل لاعب ${sp.mm||0} مرة · 🟨${sp.yc||0} 🟥${sp.rc||0}</p>
@@ -61333,6 +61376,26 @@ function contractTick(){
   G.expiredLast=gone.map(p=>p.name);
   G.squad.forEach(p=>{if(p.ct<=0)p.ct=1});
   G.toffers=[];G.tbud=Math.max(0,Math.round((G.tbud||0)*.5+G.budget*.25));
+}
+
+/* v4.9.45: ردود أفعال اللاعيبة: مزاج + حب/كره المدرب + إصابات، بتظهر في الرسايل وبتأثر على الأداء والعقود */
+function loveTxt(p){const t=p.tr==null?60:p.tr;return (t>=80?'بيحبك جداً 😍 ':t>=60?'مرتاح معاك 🙂 ':t>=40?'محايد 😐 ':t>=25?'مش مرتاح 😒 ':'بيكرهك 😡 ')+Math.round(t)}
+function playerReact(mr,win,loss){
+  const wk=G.league?G.league.week:0,out=[],cool=p=>p.rw!=null&&wk-p.rw<4&&wk>=p.rw;
+  const said=p=>{p.rw=wk};
+  const lineup=new Set(G.lineup),playedIds=new Set(mr.rows.filter(r=>r.t===mr.u).map(r=>r.id));
+  const mm=mr.rows[mr.motm]&&mr.rows[mr.motm].t===mr.u?G.squad.find(p=>p.id===mr.rows[mr.motm].id):null;
+  if(mm&&!cool(mm)&&Math.random()<.6){said(mm);out.push([mm.name,(mm.tr||60)>=60?'الحمد لله على الفوز والأداء. الفضل للجهاز الفني وليك يا كابتن 🙏':'عملت اللي عليا في الملعب. أتمنى ألاقي تقدير.']);if(mm.tr!=null)mm.tr=Math.min(100,mm.tr+1)}
+  G.squad.forEach(p=>{if(out.length>=3||cool(p)||p.loan&&false)return;
+    const mor=p.mor==null?70:p.mor,tr=p.tr==null?60:p.tr,r=Math.random();
+    if(p.inj>0&&!p.irc&&r<.5){p.irc=1;said(p);out.push([p.name,'اتصبت يا كابتن وزعلان جداً. هرجع أقوى، ومحتاج أسبوعين راحة على الأقل.']);return}
+    if(!p.inj)p.irc=0;
+    if(!lineup.has(p.id)&&!playedIds.has(p.id)&&p.ovr>=62&&mor<55&&r<.4){said(p);p.tr=Math.max(0,tr-2);out.push([p.name,'مش بلعب كتير وده مضايقني. عايز أفهم ليه قاعد على الدكة؟']);return}
+    if(tr<=22&&r<.35){said(p);p.mor=Math.max(5,mor-3);G.squad.forEach(q=>{if(q!==p&&q.mor!=null)q.mor=Math.max(5,q.mor-.4)});out.push([p.name,'بصراحة مش مرتاح مع المدرب ولا مع طريقة اللعب. وده بيأثر على الغرفة.']);return}
+    if(tr>=85&&mor>=75&&r<.2){said(p);out.push([p.name,'مبسوط جداً معاك يا كابتن. أي وقت تحب تجدد معايا أنا جاهز.']);return}
+    if(loss&&mor<45&&playedIds.has(p.id)&&r<.2){said(p);out.push([p.name,'الخسارة وجعتني. محتاجين نصلح الفريق.']);return}
+  });
+  out.slice(0,3).forEach(([n,t])=>{try{msgAdd(n,t)}catch(e){}});
 }
 function ctWeek(){
   ensureCt();try{weeklyExtras()}catch(e){}
@@ -61874,7 +61937,7 @@ function sellAsk(id){const p=G.squad.find(x=>x.id===id);if(!p)return;const e=can
 function loanBuyPrice(p){return Math.max(0,buyPrice(p)-loanFee(p))}
 function buyLoanAsk(id){const p=G.squad.find(x=>x.id===id);if(!p||!p.loan)return;const c=loanBuyPrice(p);
   ovBox(`<div style="direction:rtl;max-width:380px;text-align:center"><h3 style="color:#f5c542;margin:0 0 6px">تثبيت ${esc(p.name)}؟</h3><div style="margin-bottom:10px;line-height:1.7">هيبقى لاعبك بعقد دائم بعد ما كان معار. السعر <b>${money(c)}</b> (بعد خصم رسوم الإعارة اللي دفعتها) من ميزانية النادي.</div><button onclick="ovClose();buyLoanGo(${id})" style="padding:12px 16px;margin:4px;background:#1f6f3b;color:#fff;border:0;border-radius:10px;font-weight:bold">✔ ثبّته</button><button onclick="ovClose()" style="padding:12px 16px;margin:4px;background:#2b3558;color:#fff;border:0;border-radius:10px">إلغاء</button></div>`)}
-function buyLoanGo(id){const p=G.squad.find(x=>x.id===id);if(!p||!p.loan)return;const c=loanBuyPrice(p);
+function buyLoanGo(id){if(twBlock())return;const p=G.squad.find(x=>x.id===id);if(!p||!p.loan)return;const c=loanBuyPrice(p);
   if(G.budget<c){toast('ميزانية النادي لا تكفي');return}
   G.budget-=c;p.loan=0;delete p.loan;G.loans=(G.loans||[]).filter(x=>x!==p.id);p.ct=4;p.rc=Math.round(pval(p)*2.4);
   G.log.unshift('تم تثبيت '+p.name+' بعقد دائم');try{trRec('in',p.name+' (تثبيت من الإعارة)',c)}catch(e){}save();toast('✔ '+p.name+' بقى لاعبك بشكل دائم');try{hub('market')}catch(e){}}
