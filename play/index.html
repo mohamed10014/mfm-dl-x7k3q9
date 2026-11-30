@@ -59350,6 +59350,11 @@ function mkBack(p){
   if(!p||!p.cl)return;const c=clubsList().find(x=>x.name===p.cl);if(!c)return;
   if(c.sq.some(x=>x.id===p.id))return;delete p.loan;p.dv=c.tier;c.sq.push(p);
 }
+function clubSelLg(){
+  const cs=[...new Set(mkAll().filter(p=>p.lg===MK.lg&&p.cl).map(p=>p.cl))].sort((a,b)=>a.localeCompare(b,'ar'));
+  if(cs.length<2)return '';
+  return `<div style="display:flex;gap:6px;align-items:center;padding-bottom:5px"><span style="color:#9fb0d8;font-size:12px">النادي:</span><select onchange="mkSet('cb',this.value)" style="flex:1;min-width:0;padding:7px;border-radius:8px"><option value="ALL"${MK.cb==='ALL'||!MK.cb?' selected':''}>كل أندية الدوري (${cs.length})</option>${cs.map(n=>`<option value="${esc(n)}"${MK.cb===n?' selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+}
 function clubSel(){
   const dd=MK.dv==='MY'?(G.tier||1):+MK.dv;
   const cs=clubsList().filter(c=>c.tier===dd).map(c=>c.name).sort((a,b)=>a.localeCompare(b,'ar'));
@@ -59379,6 +59384,7 @@ function ensureStars(){
   const bn={};STAR_DB.forEach(s=>bn[s[0]]=s);G.squad.concat(G.market).forEach(p=>{const s=bn[p.name];if(s&&!p.cl){p.cl=s[4];p.lg=s[5];p.al=s[6]+' '+s[4]+' '+(LGN[s[5]]||'');p.star=1}});
 }
 function mkFind(){const el=document.getElementById('mkQ');MK.q=el?el.value.trim():'';MK.n=60;hub('market')}
+function mkReset(){MK.q='';MK.dv='ALL';MK.cb='ALL';MK.lg='ALL';MK.pos='ALL';MK.aff='0';MK.n=60;hub('market')}
 function mkClear(){MK.q='';hub('market')}
 function mkEst(p){const r=((p.id*37)%11)/10,ap=22+(p.id%13);let g=0,a=0;
   if(p.pos==='FW'){g=Math.round((p.ovr-48)/2.6*(.7+r*.5));a=Math.round(g*.45)}else if(p.pos==='MF'){g=Math.round((p.ovr-50)/7*(.6+r*.6));a=Math.round((p.ovr-48)/5*(.6+r*.5))}else if(p.pos==='DF'){g=Math.round((p.ovr-50)/18*(.4+r));a=Math.round((p.ovr-50)/14*(.4+r))}
@@ -59401,7 +59407,7 @@ function mkCard(id){
   <div style="margin-top:10px">${btn}<button onclick="ovClose()" style="padding:10px 16px;margin:3px">إغلاق</button></div></div>`);
 }
 function mkAct(k,id,f){ovClose();const fn=ACT[k]||window[k];if(fn)fn(id,f);try{hub('market')}catch(e){}}
-function mkSet(k,v){MK[k]=v;if(k==='dv')MK.cb='ALL';if(k!=='n')MK.n=60;hub('market')}
+function mkSet(k,v){MK[k]=v;if(k==='dv'){MK.cb='ALL';if(v!=='ALL')MK.lg='ALL'}if(k==='lg'){MK.cb='ALL';if(v!=='ALL')MK.dv='ALL'}if(k!=='n')MK.n=60;hub('market')}
 function mkPot(p){if(p.pot==null)p.pot=p.age<24?Math.min(94,p.ovr+Math.round(2+((p.id*7)%7))):p.ovr;return p.pot}
 function loanFee(p){return Math.round(buyPrice(p)*.28)}
 
@@ -59425,13 +59431,14 @@ function tMarket(){
   if(tab==='buy'){
     let ls=mkAll();if(MK.pos!=='ALL')ls=ls.filter(p=>p.pos===MK.pos);
     if(MK.dv!=='ALL'){const dd=MK.dv==='MY'?(G.tier||1):+MK.dv;ls=ls.filter(p=>divOf(p)===dd);if(MK.cb&&MK.cb!=='ALL')ls=ls.filter(p=>p.cl===MK.cb)}
-    if(MK.lg!=='ALL')ls=ls.filter(p=>MK.lg==='STAR'?p.star:p.lg===MK.lg);
+    if(MK.lg!=='ALL')ls=ls.filter(p=>MK.lg==='STAR'?p.star:p.lg===MK.lg);if(MK.dv==='ALL'&&MK.lg!=='ALL'&&MK.lg!=='STAR'&&MK.cb&&MK.cb!=='ALL')ls=ls.filter(p=>p.cl===MK.cb);
     if(MK.q){const q=nrm(MK.q);ls=ls.filter(p=>nrm(p.name+' '+(p.al||'')).includes(q))}
     ls.sort((a,b)=>MK.sort==='price'?buyPrice(a)-buyPrice(b):MK.sort==='age'?a.age-b.age:b.ovr-a.ovr);
     let hid=0;if(MK.aff!=='0'){const n0=ls.length;try{ensureCt()}catch(e){}const cap=G.budget,wr=wageRoom();ls=ls.filter(p=>buyPrice(p)<=cap&&pwage(p)<=wr&&!marketEligibility(p));hid=n0-ls.length}const lsAll=ls.length;ls=ls.slice(0,MK.n||60);
-    const rows=ls.map(p=>{const pr=buyPrice(p);return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #1d2850"><div onclick="mkCard(${p.id})" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer">${mkBadge(p.ovr)}<div style="min-width:0"><div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.star?'⭐ ':''}${esc(p.name)}</div><div class="mut" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${PN[p.pos]||p.pos} · ${p.age} سنة${p.cl?' · '+esc(p.cl):''}</div></div></div><div class="mut" style="flex:none;font-size:12px;text-align:center">راتب<br>${money(Math.round(pwage(p)))}</div><button onclick="mkCard(${p.id})" style="flex:none;padding:8px 14px;font-weight:bold;background:#1f7a46;color:#fff;border:0;border-radius:8px">${money(pr)}</button></div>`}).join('')||'<div style="padding:18px;text-align:center" class="mut">مفيش نتايج. جرّب فلتر تاني أو بحث تاني.</div>';
+    const rows=ls.map(p=>{const pr=buyPrice(p);return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #1d2850"><div onclick="mkCard(${p.id})" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer">${mkBadge(p.ovr)}<div style="min-width:0"><div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.star?'⭐ ':''}${esc(p.name)}</div><div class="mut" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${PN[p.pos]||p.pos} · ${p.age} سنة${p.cl?' · '+esc(p.cl):''}</div></div></div><div class="mut" style="flex:none;font-size:12px;text-align:center">راتب<br>${money(Math.round(pwage(p)))}</div><button onclick="mkCard(${p.id})" style="flex:none;padding:8px 14px;font-weight:bold;background:#1f7a46;color:#fff;border:0;border-radius:8px">${money(pr)}</button></div>`}).join('')||'<div style="padding:18px;text-align:center" class="mut">مفيش لاعبين بالفلاتر دي.<br><button onclick="mkReset()" style="margin-top:10px;padding:10px 18px;font-weight:bold;background:#f5c542;color:#10162b;border:0;border-radius:8px">عرض كل اللاعبين</button></div>';
     inner=`<div style="display:flex;gap:6px;margin-bottom:6px"><input id="mkQ" value="${esc(MK.q||'')}" placeholder="🔍 ابحث باسم لاعب (مثلاً مبابي)" style="flex:1;min-width:0;padding:8px;border-radius:8px" onkeydown="if(event.key==='Enter')mkFind()"><button onclick="mkFind()" style="padding:8px 16px">بحث</button>${MK.q?'<button onclick="mkClear()" style="padding:8px">مسح</button>':''}</div>
     <div style="display:flex;overflow-x:auto;padding-bottom:5px"><span style="flex:none;align-self:center;margin:0 0 0 6px;color:#9fb0d8;font-size:12px">الدرجة:</span>${[['ALL','كل الدرجات'],['MY','درجتي ('+DVN[G.tier||1]+')'],['1',DVN[1]],['2',DVN[2]],['3',DVN[3]],['4',DVN[4]]].map(([k,l])=>fb('dv',k,l,MK.dv)).join('')}</div>${MK.dv!=='ALL'?clubSel():''}
+    ${MK.dv==='ALL'&&MK.lg!=='ALL'&&MK.lg!=='STAR'?clubSelLg():''}
     <div style="display:flex;overflow-x:auto;padding-bottom:5px">${[['ALL','كل اللاعبين'],['STAR','⭐ النجوم'],...Object.keys(LGN).map(k=>[k,LGN[k]])].map(([k,l])=>fb('lg',k,l,MK.lg)).join('')}</div>
     <div style="display:flex;overflow-x:auto;padding-bottom:6px"><button onclick="mkSet('aff','${MK.aff==='0'?'1':'0'}')" style="flex:none;white-space:nowrap;padding:6px 11px;margin:0 3px 0 0;border-radius:16px;border:1px solid #2c3a66;${MK.aff==='0'?'background:#141c3a;color:#dbe4ff':'background:#2ec27e;color:#06240f;font-weight:bold'}">💰 اللي أقدر أشتريه${MK.aff==='0'?'':' ✓'}</button>${['ALL','GK','DF','MF','FW'].map(x=>fb('pos',x,x==='ALL'?'كل المراكز':PN[x],MK.pos)).join('')}<span style="flex:none;width:10px"></span>${fb('sort','ovr','الأعلى تقييم',MK.sort)}${fb('sort','price','الأرخص',MK.sort)}${fb('sort','age','الأصغر',MK.sort)}</div>
     <div style="max-height:calc(100vh - 185px);min-height:150px;overflow-y:auto;background:#0f1733;border-radius:10px">${rows}${lsAll>(MK.n||60)?`<button onclick="mkSet('n',${(MK.n||60)+60})" style="width:100%;padding:12px;font-weight:bold;background:#1a2448;color:#f5c542;border:0">عرض ${Math.min(60,lsAll-(MK.n||60))} لاعب كمان (من ${lsAll})</button>`:''}</div>
@@ -59473,7 +59480,7 @@ function tBoard(){
    <p class="mut">اجتماعات الإدارة تحصل في الأسابيع 6 و12 و18 من كل موسم.</p></div>
    <div class="card"><h3>تاريخ المسيرة</h3>${hist?`<table><tr><th>موسم</th><th>مركز</th><th>نقاط</th><th class="l">النتيجة</th></tr>${hist}</table>`:'<div class="mut">لسه مفيش مواسم منتهية</div>'}</div></div>`);
 }
-Object.assign(window,{mkTab});Object.assign(ACT,{mkTab,mkSet});Object.assign(window,{mkSet,bidFor,loanIn,signSpons,mkFind,mkClear,mkCard,mkAct});Object.assign(ACT,{mkFind,mkClear,mkCard,mkAct});
+Object.assign(window,{mkTab});Object.assign(ACT,{mkTab,mkSet});Object.assign(window,{mkReset,mkSet,bidFor,loanIn,signSpons,mkFind,mkClear,mkCard,mkAct});Object.assign(ACT,{mkFind,mkClear,mkCard,mkAct});
 /* ===== رخص التدريب ===== */
 const LIC_NAMES=['رخصة مبتدئ','رخصة C','رخصة B','رخصة A','رخصة المحترفين (دوري الأبطال)'];
 const LIC_COST=[0,200,600,1500,4000];
@@ -59821,7 +59828,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=123,APP_VN='4.9.63';
+const APP_VC=124,APP_VN='4.9.64';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
