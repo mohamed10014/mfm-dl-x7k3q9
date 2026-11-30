@@ -50514,6 +50514,8 @@ function playWeek(userRes){ // userRes=[homeGoals,awayGoals] لمباراة ال
 function applyUserMatch(res,m){ // res من منظور المستخدم، m = بيانات المباراة (اختياري)
   const [us,them]=res;
   if(us>them&&us>=3){G.tickets=(G.tickets||0)+1;setTimeout(()=>{try{toast('🎫 +1 تذكرة سحب ذهبي (عندك '+G.tickets+')')}catch(e){}},1200)}
+  try{G.cvSM=(G.cvSM||0)+1;if(us<them)G.cvSL=(G.cvSL||0)+1;
+    if(us>them){G.cvStreak=(G.cvStreak||0)+1;if(G.cvStreak>(G.cvBest||0))G.cvBest=G.cvStreak;if(us-them>((G.cvBig&&G.cvBig.d)||0))G.cvBig={d:us-them,s:us+'-'+them}}else G.cvStreak=0}catch(e){}
   if(us>them)G.mw=(G.mw||0)+1;else if(us===them)G.md=(G.md||0)+1;else G.ml=(G.ml||0)+1;
   if(us>them){G.morale=clamp(G.morale+4,0,100);G.board=clamp(G.board+(G.staff.fd?2:1.5),0,100);G.budget+=250*(5-G.tier)}
   else if(us<them){G.morale=clamp(G.morale-5,0,100);G.board=clamp(G.board-(G.staff.fd?1.5:2.5),0,100)}
@@ -50547,6 +50549,8 @@ function seasonEnd(){try{loanReturn()}catch(e){}try{contractTick()}catch(e){}
   else if(G.tier<4&&rank>=G.league.teams.length-1&&!special){G.tier++;moved=-1;G.income=INCOME[G.tier];msg+='هبوط للدرجة الأدنى.'}
   else if(rank===1&&G.tier===1)msg+='بطل الدوري! 🏆';
   try{const tb=moved===1?G.tier+1:moved===-1?G.tier-1:G.tier,base={1:20000,2:9000,3:4000,4:2200}[tb]||2000,n=G.league.teams.length,share=rank===1?1:rank===2?.6:rank===3?.4:rank<=Math.ceil(n/3)?.25:.1,prize=Math.round(base*share*(d>=0?1.25:1)),pb=Math.round(coachWage()*(rank===1?12:rank<=3?6:2)*(d>=0?1.5:1));G.budget+=prize;G.coachCash=(G.coachCash||0)+pb;G.coachPaid=(G.coachPaid||0)+pb;msg+=' 💰 مكافأة الدوري للنادي: '+fmt(prize)+' ألف، ومكافأتك الشخصية: '+fmt(pb)+' ألف.';G.lastPrize={prize,pb};setTimeout(()=>{try{toast('🏆 مكافأة الدوري: النادي +'+fmt(prize)+' ألف · أنت +'+fmt(pb)+' ألف')}catch(e){}},600)}catch(e){}
+  if(rank===1)trophyAdd('league');
+  try{if((G.cvSM||0)>=10&&!(G.cvSL||0))G.cvUnb=(G.cvUnb||0)+1;G.cvSM=0;G.cvSL=0}catch(e){}
   G.history.push({season:G.season,rank,tier:G.tier,pts:ts.find(t=>t.user).pts,msg,champ:ts[0].name,top:(function(){try{return topScorerTxt()}catch(e){return ''}})()});
   G.squad.forEach(p=>{p.age++;if(!p.leg)p.ovr=clamp(p.ovr+(p.age<=24?ri(0,3):p.age<=29?ri(-1,1):-ri(0,3)),35,95);p.stam=100;archP(p)});
   G.squad=G.squad.filter(p=>p.age<37);
@@ -59430,7 +59434,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=114,APP_VN='4.9.54';
+const APP_VC=116,APP_VN='4.9.56';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -59943,7 +59947,7 @@ function cupFinish(ha,us,m,fx){
   if(uw){s.cupW++;G.budget+=2000*t5}
   let msg;
   if(!uw){C.alive=false;while(C.cur.length>1){const n2=[];for(let k=0;k<C.cur.length;k+=2)n2.push(cupSimTie(C.teams[C.cur[k]],C.teams[C.cur[k+1]])?C.cur[k+1]:C.cur[k]);C.cur=n2;C.round++}C.champ=C.cur[0];msg='خرجت من '+cupName()+'.'+pen}
-  else if(C.cur.length===1){C.alive=false;C.champ=0;s.cups++;G.budget+=20000*t5;msg='🏆 بطل '+cupName()+'! مكافأة '+fmt(20000*t5)+' ألف'}
+  else if(C.cur.length===1){C.alive=false;C.champ=0;s.cups++;trophyAdd('cup');G.budget+=20000*t5;msg='🏆 بطل '+cupName()+'! مكافأة '+fmt(20000*t5)+' ألف'}
   else msg='عبرت لـ'+CUPR[C.round]+' في '+cupName()+'!'+pen;
   G.cup.last=msg;achCheck();save();
   toast(`${cupName()}: ${fx.home.name} ${ha[0]} - ${ha[1]} ${fx.away.name}`);
@@ -60009,7 +60013,7 @@ function contFinish(ha,us,m,fx){
   const t5=5-G.tier,s=stInit();let msg;
   if(uw)G.budget+=3000*t5*(C.round);
   if(!uw){C.alive=false;while(C.cur.length>1){const n2=[];for(let k=0;k<C.cur.length;k+=2)n2.push(cupSimTie(C.teams[C.cur[k]],C.teams[C.cur[k+1]])?C.cur[k+1]:C.cur[k]);C.cur=n2;C.round++}C.champ=C.cur[0];msg='خرجت من '+nm+' بمجموع '+ag[0]+'-'+ag[1]+pen}
-  else if(C.cur.length===1){C.alive=false;C.champ=0;try{s.cups++}catch(e){}G.budget+=40000*t5;msg='🏆 بطل '+nm+'! مكافأة '+fmt(40000*t5)+' ألف'}
+  else if(C.cur.length===1){C.alive=false;C.champ=0;trophyAdd('cont');try{s.cups++}catch(e){}G.budget+=40000*t5;msg='🏆 بطل '+nm+'! مكافأة '+fmt(40000*t5)+' ألف'}
   else msg='عبرت لـ'+CUPR[C.round]+' في '+nm+' بمجموع '+ag[0]+'-'+ag[1]+pen;
   C.last=msg;try{achCheck()}catch(e){}save();
   toast(`${nm}: ${fx.home.name} ${ha[0]} - ${ha[1]} ${fx.away.name}`);
@@ -61985,15 +61989,81 @@ function genWorldNews(){
 const MGR=[['بيب غوارديولا',1000],['هانزي فليك',968],['كارلو أنشيلوتي',962],['ميكيل أرتيتا',955],['لويس إنريكي',950],['دييغو سيميوني',938],['أرني سلوت',930],['سيموني إنزاغي',924],['خوسيه مورينيو',905],['يورغن كلوب',900],['تشافي ألونسو',896],['أوناي إيمري',890],['ماوريتسيو ساري',862],['أنطونيو كونتي',868],['لوتشيانو سباليتي',860],['توماس توخل',878],['ماوريسيو بوتشيتينو',850],['فينسنت كومباني',872],['روبرتو دي زيربي',840],['ماركو سيلفا',820],['إدين تيرزيتش',815],['كارلو...',0],['أنجي بوستيكوغلو',800],['ديفيد مويس',780],['إريك تين هاغ',760],['باولو فونسيكا',770],['جوزيه بيسيرو',720],['حسام حسن',650],['فيتور بيريرا',700],['كريستوف غالتييه',690]].filter(x=>x[1]>0);
 function mgrPts(){return Math.max(G.mgrPeak||0,mgrPts0())}
 function mgrPts0(){return Math.round((G.mw||0)*3+(G.md||0)*1+licLvl()*60+(5-(G.tier||4))*25+Math.max(0,((G.fans||60)-50))/2+(G.mgrCarry||0))}
-function tCV(){
-  const w=G.mw||0,d=G.md||0,l=G.ml||0,n=w+d+l,pc=n?Math.round(w*100/n):0,lv=licLvl();
+function cvSeed(){if(!G.trophies)G.trophies=(G.history||[]).filter(h=>h.champ===G.club).map(h=>({s:h.season,c:G.club,k:'league'}))}
+function trophyAdd(k){try{cvSeed();if(!G.trophies.some(t=>t.s===G.season&&t.c===G.club&&t.k===k))G.trophies.push({s:G.season,c:G.club,k})}catch(e){}}
+const CV_K={league:'الدوري',cup:'الكأس',cont:'البطولة القارية'};
+function cvPhotoGet(){try{return localStorage.getItem('momo_cvphoto')||''}catch(e){return ''}}
+let CV_IMG=null,CV_IMGSRC='';
+function cvData(){cvSeed();const w=G.mw||0,d=G.md||0,l=G.ml||0,n=w+d+l,tr=G.trophies||[],cnt={league:0,cup:0,cont:0};tr.forEach(t=>{if(cnt[t.k]!=null)cnt[t.k]++});
   const cl=(G.cvClubs||[]).concat([{c:G.club,s0:G.cvSince||1,s1:G.season||1,t:G.tier,now:1}]);
-  const titles=(G.history||[]).filter(h=>h.champ===G.club).length;
+  const bd=[];if(tr.length)bd.push('أول بطولة');if(G.cvUnb)bd.push('موسم بدون هزيمة'+(G.cvUnb>1?' ×'+G.cvUnb:''));if(G.cvBig&&G.cvBig.d>=4)bd.push('فوز كاسح '+G.cvBig.s);if((G.cvBest||0)>=5)bd.push(G.cvBest+' انتصارات متتالية');if(tr.length>=3)bd.push('صائد بطولات');
+  return {w,d,l,n,pc:n?Math.round(w*100/n):0,tr,cnt,cl,lv:licLvl(),bd}}
+function mgrRank(){const me=mgrPts(),sd=G.season||1;
+  const L=MGR.map(([n,p])=>({p:p+((hsh(n+sd,9)%24)-12),me:0})).concat([{p:me,me:1}]).sort((a,b)=>b.p-a.p);
+  const r=L.findIndex(x=>x.me)+1,min=MGR.reduce((m,x)=>Math.min(m,x[1]),9999);
+  return r>=L.length?{r:Math.min(5000,L.length+Math.round((min-me)/1.5)),n:0}:{r,n:L.length}}
+function cvDraw(cv){
+  const D=cvData(),W=cv.width,H=cv.height,g=cv.getContext('2d');
+  const gr=g.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#0b1330');gr.addColorStop(1,'#1d2a5c');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.strokeStyle='#f5c542';g.lineWidth=6;g.strokeRect(10,10,W-20,H-20);g.lineWidth=1.5;g.strokeRect(20,20,W-40,H-40);
+  g.direction='rtl';g.textAlign='right';g.textBaseline='alphabetic';
+  const F=(sz,wt)=>g.font=(wt||'700')+' '+sz+'px sans-serif';
+  g.fillStyle='#f5c542';F(20);g.textAlign='left';g.direction='ltr';g.fillText('MOMO FOOTBALL MANAGER',44,56);g.textAlign='right';g.direction='rtl';
+  const R=W-44;
+  g.fillStyle='#fff';F(48,'900');g.fillText(coachNm(),R,112);
+  g.fillStyle='#c9d4ff';F(24);g.fillText('السن '+(G.coachAge||'-')+' · '+(G.coachNat||'-'),R,150);
+  g.fillText(LIC_NAMES[D.lv]+' · '+G.club,R,184);const mr=mgrRank();g.fillStyle='#ffd84a';F(26,'900');g.fillText(mr.n?'ترتيبك بين المدربين: #'+mr.r+' من '+mr.n:'ترتيبك العالمي التقريبي: #'+mr.r,R,222);
+  /* photo */
+  const px=150,py=110,pr=80;
+  g.save();g.beginPath();g.arc(px,py+30,pr,0,7);g.closePath();g.clip();
+  g.fillStyle='#24396b';g.fillRect(px-pr,py+30-pr,pr*2,pr*2);
+  if(CV_IMG&&CV_IMG.width){g.drawImage(CV_IMG,px-pr,py+30-pr,pr*2,pr*2)}
+  else{g.fillStyle='#8aa0d8';g.beginPath();g.arc(px,py+10,34,0,7);g.fill();g.beginPath();g.ellipse(px,py+110,64,50,0,0,7);g.fill()}
+  g.restore();g.strokeStyle='#f5c542';g.lineWidth=5;g.beginPath();g.arc(px,py+30,pr,0,7);g.stroke();
+  /* stats */
+  const box=(x,y,w,h,lab,val,col,sub)=>{g.fillStyle='#0008';g.fillRect(x,y,w,h);g.strokeStyle='#f5c54288';g.lineWidth=1.5;g.strokeRect(x,y,w,h);g.textAlign='center';g.direction='rtl';g.fillStyle=col||'#ffe08a';F(32,'900');g.fillText(String(val),x+w/2,y+h*(sub?.42:.52));g.fillStyle='#c9d4ff';F(16);g.fillText(lab,x+w/2,y+h-(sub?26:11));if(sub){g.direction='ltr';g.fillStyle='#ffe08a';F(17,'900');g.fillText(sub,x+w/2,y+h-8);g.direction='rtl'}g.textAlign='right'};
+  const pcs=v=>D.n?Math.round(v*100/D.n):0;
+  const sx=44,sw=(W-88-4*10)/5;
+  [['ماتشات',D.n],['فوز',D.w,pcs(D.w)+'%'],['تعادل',D.d,pcs(D.d)+'%'],['خسارة',D.l,pcs(D.l)+'%'],['نقاط الترتيب',mgrPts()]].forEach((a,i)=>box(W-44-sw-(i*(sw+10)),250,sw,84,a[0],a[1],null,a[2]));
+  g.fillStyle='#f5c542';F(22);g.fillText('البطولات',R,362);
+  const tw=(W-88-2*12)/3;
+  [['league'],['cup'],['cont']].forEach((a,i)=>box(W-44-tw-(i*(tw+12)),374,tw,62,CV_K[a[0]],D.cnt[a[0]],D.cnt[a[0]]?'#ffd84a':'#7d86a8'));
+  g.fillStyle='#c9d4ff';F(19);g.textAlign='right';g.direction='rtl';
+  g.fillText('أكبر فوز: '+(G.cvBig?G.cvBig.s:'-')+'   ·   أطول سلسلة انتصارات: '+(G.cvBest||0),R,468);
+  let bx=R;F(16);D.bd.forEach(t=>{const tw2=g.measureText(t).width+26;if(bx-tw2<44)return;g.fillStyle='#f5c54233';g.fillRect(bx-tw2,482,tw2,32);g.strokeStyle='#f5c542';g.lineWidth=1.2;g.strokeRect(bx-tw2,482,tw2,32);g.fillStyle='#ffe08a';g.textAlign='center';g.fillText(t,bx-tw2/2,504);g.textAlign='right';bx-=tw2+8});
+  if(!D.bd.length){g.fillStyle='#7d86a8';g.fillText('لسه مفيش شارات. الفوز والبطولات بيفتحوها.',R,504)}
+  g.fillStyle='#c9d4ff';F(18);g.textAlign='right';
+  const names=D.cl.slice(-4).reverse().map(x=>x.c).join(' ← ');g.fillText('الأندية: '+names,R,H-26);
+}
+function cvLoadPhoto(cb){const src=cvPhotoGet();if(!src){CV_IMG=null;CV_IMGSRC='';cb();return}if(CV_IMGSRC===src&&CV_IMG){cb();return}const im=new Image();im.onload=()=>{CV_IMG=im;CV_IMGSRC=src;cb()};im.onerror=()=>{CV_IMG=null;cb()};im.src=src}
+function cvRedraw(){const cv=document.getElementById('cvCanvas');if(!cv)return;cvLoadPhoto(()=>{try{cvDraw(cv)}catch(e){}})}
+function cvPick(){const f=document.getElementById('cvFile');if(f){f.value='';f.click()}}
+function cvFileChosen(inp){const f=inp.files&&inp.files[0];if(!f)return;
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{try{const S=300,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),m=Math.min(im.width,im.height);x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,S,S);
+    localStorage.setItem('momo_cvphoto',c.toDataURL('image/jpeg',.85));toast('✔ تمت إضافة صورتك')}catch(e){toast('الصورة مش اتحفظت، جرّب صورة تانية')}
+    try{URL.revokeObjectURL(u)}catch(e){}cvRedraw()};
+  im.onerror=()=>{toast('مقدرتش أفتح الصورة دي');try{URL.revokeObjectURL(u)}catch(e){}};im.src=u}
+function cvClear(){try{localStorage.removeItem('momo_cvphoto')}catch(e){}CV_IMG=null;CV_IMGSRC='';cvRedraw();toast('اتشالت الصورة')}
+window.__cvSaved=(ok,sh)=>toast(ok?(sh?'✔ اتحفظت في المعرض وفتحت المشاركة':'✔ اتحفظت في المعرض (Pictures/MOMO)'):'مقدرتش أحفظ الصورة (اسمح للتخزين وجرّب تاني)');
+function cvSave(share){const cv=document.getElementById('cvCanvas');if(!cv)return;cvRedraw();
+  setTimeout(()=>{try{
+    if(window.AndroidApp&&AndroidApp.saveCard){AndroidApp.saveCard(cv.toDataURL('image/png').split(',')[1],!!share);return}
+    cv.toBlob(b=>{try{const file=new File([b],'momo-coach-card.png',{type:'image/png'});
+      if(share&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'MOMO'}).catch(()=>{});return}
+      const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='momo-coach-card.png';document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},2000);toast('✔ اتحمّلت الصورة')}catch(e){toast('مقدرتش أحفظ الصورة')}},'image/png')}catch(e){toast('مقدرتش أحفظ الصورة')}},150)}
+Object.assign(window,{cvPick,cvClear,cvSave,cvFileChosen});
+function tCV(){
+  const D=cvData();
   body(`<div class="card"><h3>📄 السيرة الذاتية للمدرب</h3>
-  <div class="row"><span>الاسم: <b class="gold">${esc(coachNm())}</b></span><span>السن: <b>${G.coachAge||'-'}</b></span><span>الجنسية: <b>${esc(G.coachNat||'-')}</b></span></div>
-  <div class="row"><span>الرخصة: <b>${LIC_NAMES[lv]}</b></span><span>نقاط ترتيب المدربين: <b>${fmt(mgrPts())}</b></span><span>رصيدك الشخصي: <b>${fmt(G.coachCash||0)}</b> ألف</span><span>الراتب: <b>${fmt(G.wage||0)}</b></span></div></div>
-  <div class="card"><h3>📊 السجل</h3><div class="row"><span>ماتشات: <b>${n}</b></span><span>فوز: <b>${w}</b></span><span>تعادل: <b>${d}</b></span><span>خسارة: <b>${l}</b></span><span>نسبة الفوز: <b>${pc}%</b></span><span>بطولات دوري في ناديك الحالي: <b>${titles}</b></span></div></div>
-  <div class="card"><h3>🏟 الأندية اللي دربتها</h3>${cl.map(x=>`<div>${x.now?'🟢':'⚪'} <b>${esc(x.c)}</b> <span class="mut">(من موسم ${x.s0} ${x.now?'لحد دلوقتي':'لموسم '+x.s1})</span></div>`).join('')}</div>`)}
+  <canvas id="cvCanvas" width="800" height="580" style="width:100%;max-width:640px;border-radius:12px;display:block;margin:0 auto 8px"></canvas>
+  <input type="file" id="cvFile" accept="image/*" style="display:none" onchange="cvFileChosen(this)">
+  <div class="row" style="justify-content:center"><button onclick="cvPick()">📷 حط صورتك</button><button onclick="cvClear()">🗑 شيل الصورة</button><button onclick="cvSave(0)">💾 احفظ كصورة</button><button onclick="cvSave(1)">📤 شارك</button></div>
+  <div class="mut" style="margin-top:6px;font-size:12px">صورتك بتتحفظ على موبايلك بس ومش بتتبعت لأي مكان.</div>
+  <div class="row" style="margin-top:8px"><span>رصيدك الشخصي: <b>${fmt(G.coachCash||0)}</b> ألف</span><span>الراتب: <b>${fmt(G.wage||0)}</b></span></div></div>
+  <div class="card"><h3>🏆 البطولات</h3>${D.tr.length?D.tr.slice().reverse().map(t=>`<div>🏆 <b>${CV_K[t.k]||t.k}</b> · ${esc(t.c)} <span class="mut">(موسم ${t.s})</span></div>`).join(''):'<div class="mut">لسه مفيش بطولات. أول كأس أو دوري هتلاقيه هنا.</div>'}<div class="mut" style="font-size:12px;margin-top:4px">البطولات قبل الإصدار ده: بنحسب بس ألقاب الدوري في ناديك الحالي.</div></div>
+  <div class="card"><h3>🏟 الأندية اللي دربتها</h3>${D.cl.map(x=>`<div>${x.now?'🟢':'⚪'} <b>${esc(x.c)}</b> <span class="mut">(من موسم ${x.s0} ${x.now?'لحد دلوقتي':'لموسم '+x.s1})</span></div>`).join('')}</div>`);
+  cvRedraw()}
 function tMgr(){
   const me=mgrPts(),sd=G.season||1;
   const L=MGR.map(([n,p])=>({n,p:p+((hsh(n+sd,9)%24)-12),me:0})).concat([{n:coachNm()+' (أنت)',p:me,me:1}]).sort((a,b)=>b.p-a.p);
@@ -62292,7 +62362,7 @@ function mkDoor(a,b,z,s,hingeRight,fm,lm,hm,dh){
 
 Object.assign(window,{splashGo,newStory,openSet0,goLoc,W,SET,selectCoach,startCareerFromCoach,openPhone,signed,startPress,bedMenu,gotoStadium,afterSeason,toWorld,codeBox,autoLineup,setTrain,startClub,startZero,menuBack,hub,newMenu,about,title,newCareer,save,setForm,selSlot,benchPick,upStaff,buy,sell,doSeasonEnd,startMatch,quickSim,autoPick,toast,continueSave,loadSave,$});
 /* ================= v4.9.23 ================= */
-function coachKeep(){return {tickets:G.tickets||0,gpity:G.gpity||0,cy:G.cy,coachCash:G.coachCash,lic:G.lic,sty:G.sty,wage:G.wage,coachPaid:G.coachPaid,coachAge:G.coachAge,coachNat:G.coachNat,edu:G.edu,inv:G.inv,mgrPeak:mgrPts(),mw:G.mw||0,md:G.md||0,ml:G.ml||0,mgrCarry:(G.mgrCarry||0)+Math.max(0,((G.fans||60)-50))/2,cvClubs:(G.cvClubs||[]).concat([{c:G.club,s0:G.cvSince||1,s1:G.season||1,t:G.tier}])}}
+function coachKeep(){return {tickets:G.tickets||0,gpity:G.gpity||0,cy:G.cy,coachCash:G.coachCash,lic:G.lic,sty:G.sty,wage:G.wage,coachPaid:G.coachPaid,coachAge:G.coachAge,coachNat:G.coachNat,edu:G.edu,inv:G.inv,trophies:(cvSeed(),G.trophies),cvStreak:G.cvStreak||0,cvBest:G.cvBest||0,cvBig:G.cvBig||null,cvUnb:G.cvUnb||0,cvSM:G.cvSM||0,cvSL:G.cvSL||0,mgrPeak:mgrPts(),mw:G.mw||0,md:G.md||0,ml:G.ml||0,mgrCarry:(G.mgrCarry||0)+Math.max(0,((G.fans||60)-50))/2,cvClubs:(G.cvClubs||[]).concat([{c:G.club,s0:G.cvSince||1,s1:G.season||1,t:G.tier}])}}
 function newStory(){let has=false;try{has=!!localStorage.getItem(SAVE)}catch(e){}
   if(!has){newStoryGo();return}
   ovBox(`<div style="direction:rtl;max-width:420px;text-align:center"><h3 style="color:#f5c542;margin:0 0 8px">⚠ مسيرة جديدة؟</h3><div style="margin-bottom:12px;line-height:1.7">ده هيبدأ مسيرة جديدة من الأول. مسيرتك الحالية هتتحفظ كنسخة احتياطية وتقدر ترجعلها من زرار "نسخ احتياطية" في شاشة البداية.</div><button onclick="ovClose();newStoryGo()" style="padding:12px 16px;margin:4px;background:#8a1f2b;color:#fff;font-weight:bold">أيوه، ابدأ مسيرة جديدة</button><button onclick="ovClose()" style="padding:12px 16px;margin:4px;font-weight:bold">لا، رجوع</button></div>`,true)}
