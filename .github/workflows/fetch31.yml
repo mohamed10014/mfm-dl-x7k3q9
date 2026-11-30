@@ -1,0 +1,46 @@
+name: add-pc-1
+on:
+  push:
+    paths:
+      - '.github/workflows/fetch31.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  add:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify
+        run: |
+          B=https://mfm-dl-x7k3q9.pages.dev
+          cat > pc.md5 <<'LIST'
+          b963769a7dedfdb9161ca1fb09b8112f  pc/index.html
+          dfdc183637ac0e3cb7d2af5df7fb4053  pc/momo-player-career-0.1.0.apk
+          aa422c73993f9a7a8388689303feb3bf  pc/play/icon-180.png
+          84b45806ed34f23260caa83504a8a834  pc/play/icon-192.png
+          ae1b22b4c73bb66022a166f97e3950af  pc/play/icon-512.png
+          a4b15ece52d6e2a2f9f6e1cb4428228f  pc/play/index.html
+          550a4dc35e0182fd6df0b349948fc60d  pc/play/manifest.webmanifest
+          e7c88c8ef7e80104dab87ad1184f36a5  pc/play/models/ubm_hi.glb
+          07e6dbc6e2f6efea0b7e10695f0bd7ed  pc/play/models/ubm_lo.glb
+          ab72952e4057a75047d466d82866fc83  pc/play/snd/cheer.mp3
+          0f0c45fe6b044004de51221cbeac0ef8  pc/play/snd/crowd.mp3
+          692feab8d96825dced0368f2827859c0  pc/play/snd/kick.mp3
+          76e770de3627552875dcac9a828424f5  pc/play/snd/net.mp3
+          41b7a9bfc4d53cd8851d2863fdb71e32  pc/play/snd/ooh.mp3
+          955abcddcda8df6138f29ceae7c8ec3b  pc/play/snd/post.mp3
+          664074ba46d86323f6b4a048acb9e53c  pc/play/snd/whistle.mp3
+          2eab454dfd627e5a5312e9b0aaf013ae  pc/play/snd/whoosh.mp3
+          c261692424b6d1a0a3faddc1009a40d5  pc/play/sw.js
+          LIST
+          while read h p; do curl -fsSL --create-dirs -o "$p" "$B/$p"; done < pc.md5
+          md5sum -c --quiet pc.md5
+          rm pc.md5
+      - name: Commit
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add pc
+          git commit -m "Add MOMO Player Career 0.1.0 test page"
+          git push
