@@ -58991,8 +58991,10 @@ function wframe(now){
   }
   {const as=innerWidth/innerHeight;if(W.cam.aspect!==as||W.camFov!==W.cam.fov){W.cam.aspect=as;W.camFov=W.cam.fov;W.cam.updateProjectionMatrix()}}
   // شخصيات
+  if(!W.__fr){W.__fr=new THREE.Frustum();W.__pm=new THREE.Matrix4();W.__sp=new THREE.Sphere()}
+  try{W.cam.updateMatrixWorld();W.__pm.multiplyMatrices(W.cam.projectionMatrix,W.cam.matrixWorldInverse);W.__fr.setFromProjectionMatrix(W.__pm)}catch(e){}
   L.npcs.forEach(n=>{
-    {const dd=Math.hypot(n.x-W.pos.x,n.z-W.pos.z);const vis=W.fixed||dd<(L.name==='training'&&(n.gk||n.dr&&n.dr.t==='gkdrill'||n.role==='مدرب الحراس')?55:13);if(n.mesh.visible!==vis)n.mesh.visible=vis;if(!vis||(dd>8&&!W.fixed)){n.sp.visible=false;return}}
+        {const dd=Math.hypot(n.x-W.pos.x,n.z-W.pos.z);let vis=W.fixed||dd<(L.name==='training'&&(n.gk||n.dr&&n.dr.t==='gkdrill'||n.role==='مدرب الحراس')?55:13);if(vis&&!W.fixed&&dd>2.5){W.__sp.center.set(n.x,1,n.z);W.__sp.radius=2.2;if(!W.__fr.intersectsSphere(W.__sp))vis=false;}if(n.mesh.visible!==vis)n.mesh.visible=vis;if(!vis||(dd>8&&!W.fixed)){n.sp.visible=false;return}}
     if(!n.orbit){const talking=W.talk&&W.talk.npc===n;animHuman(n.mesh,0,W.t,talking);if(n.sit){const st=!!(W.talk&&W.talk.npc===n);n.sk=(n.sk||0)+((st?1:0)-(n.sk||0))*Math.min(1,dt*4);sitPose(n.mesh,1-n.sk,st);n.mesh.position.y=-.36+.41*n.sk;{const want=st?Math.atan2(W.pos.x-n.x,W.pos.z-n.z)+(window.__JF||0):0;let df=want-n.mesh.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));n.mesh.rotation.y+=df*Math.min(1,dt*4)}}
       // التفات للاعب
       const d=Math.hypot(n.x-W.pos.x,n.z-W.pos.z);if(d<4&&!W.fixed){const want=Math.atan2(W.pos.x-n.x,W.pos.z-n.z);let df=want-n.mesh.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));n.mesh.rotation.y+=df*Math.min(1,dt*3)}}
@@ -59065,7 +59067,7 @@ function injectUI(){
   const h=document.createElement('div');h.id='whud';
   h.innerHTML=`<div id="wLoc" class="wui"></div><div id="wObj" class="wui"></div>
   <div id="wBtns" class="wui"><button id="wPhone">📱<span id="wBadge"></span></button><button id="wMenu">📋</button><button id="wSet">⚙</button></div>
-  <button id="wAct" class="wui"></button><button id="wBack" class="wui" style="display:none;position:absolute;left:216px;top:10px;z-index:7;background:#10204aee;color:#fff;border:1px solid #f5c542;border-radius:12px;padding:6px 10px;font:bold 13px Tahoma;min-height:48px;max-width:96px;line-height:1.2">⬅ القائمة الرئيسية</button><button id="wExit" class="wui" style="display:none;position:absolute;left:10px;top:70px;z-index:9;background:#c1121f;color:#fff;border:2px solid #fff;border-radius:12px;padding:12px 16px;font:bold 16px Tahoma;min-height:48px">🏠 خروج من التدريب</button><div id="joyB"></div><div id="joyK"></div><div id="wPanel" class="wui"></div><div id="wFade"></div>`;
+  <button id="wAct" class="wui"></button><button id="wBack" class="wui" style="display:none;position:absolute;left:12px;top:70px;z-index:7;background:#10204aee;color:#fff;border:1px solid #f5c542;border-radius:12px;padding:6px 12px;font:bold 13px Tahoma;min-height:44px;max-width:170px;line-height:1.2">⬅ القائمة الرئيسية</button><button id="wExit" class="wui" style="display:none;position:absolute;left:10px;top:70px;z-index:9;background:#c1121f;color:#fff;border:2px solid #fff;border-radius:12px;padding:12px 16px;font:bold 16px Tahoma;min-height:48px">🏠 خروج من التدريب</button><div id="joyB"></div><div id="joyK"></div><div id="wPanel" class="wui"></div><div id="wFade"></div>`;
   $('#game').appendChild(h);
   $('#wAct').onclick=doInteract;try{tutorialMaybe();perfGuardStart()}catch(e){}
   $('#wPhone').onclick=()=>{if(!W.talk)openPhone()};
@@ -59730,7 +59732,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=120,APP_VN='4.9.60';
+const APP_VC=121,APP_VN='4.9.61';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
