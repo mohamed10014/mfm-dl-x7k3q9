@@ -50369,7 +50369,7 @@ function makeLeague(G){
   names.slice(0,lgN(G)-1).forEach(n=>teams.push({name:n,str:(LG[G.country]?LGS(G.country,n)+rnd(-2,2):G.country==='fr'?rnd(70,82):(tier===1&&EGSTR[n]?EGSTR[n]+rnd(-2,2):rnd(lo,hi)))}));
   teams.forEach(t=>Object.assign(t,{p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}));
   teams.forEach(t=>t.col=pick(COL));teams.forEach(t=>{const k=KITDB[t.name];if(k){t.col=k[0];t.sh=k[1];t.pat=k[2]}});
-  teams.forEach(t=>{if(!t.user)try{ensureSq(t)}catch(e){}});
+  teams.forEach(t=>{if(t.user){t.col=G.col;if(G.ownClub){t.sh=G.ownClub.secondary;t.pat=0}}else try{ensureSq(t)}catch(e){}});
   // الجدول: خوارزمية الدائرة
   const n=teams.length%2?teams.length+1:teams.length,idx=[...Array(n).keys()],rounds=[];
   let arr=idx.slice();
@@ -50466,7 +50466,7 @@ function userTeamData(){
   const f=FORM[G.formation],ps=lineupPlayers();
   const pl=ps.map((p,i)=>({id:p.id,name:p.name,pos:f[i][0],ovr:(p.pos!==f[i][0]?p.ovr-8:p.ovr)+Math.round(condBonus(p)+(p.form||0)*1.5),yw:p.yw||0,tb:p.tb,at:p.at,stam:p.stam,fx:f[i][1],fz:f[i][2],user:true,card:0,role:(G.roles&&G.roles[p.id])||''}));
   const bench=G.squad.filter(p=>!G.lineup.includes(p.id)&&!(p.inj>0)&&!(p.ban>0)).sort((a,b)=>b.ovr-a.ovr).slice(0,7).map(p=>({id:p.id,name:p.name,pos:p.pos,ovr:p.ovr,at:p.at,tb:p.tb,stam:p.stam,user:true,card:0}));
-  return {name:G.club,sp:(G.spons&&G.spons.left>0)?G.spons.name:'',col:G.col,sh:(KITDB[G.club]||[])[1],pat:(KITDB[G.club]||[])[2],pl,bench,formation:G.formation,bonus:G.staff.an,gkb:G.staff.gk*2,ment:G.ment||0,press:!!G.pressOn,tempo:G.tempo||0,line:G.line||0,shoot:G.shoot||0,mark:(G.tac&&G.tac.mark)||0,trap:(G.tac&&G.tac.trap)||0,cpress:(G.tac&&G.tac.cpress)||0,build:(G.tac&&G.tac.build)||0,wing:(G.tac&&G.tac.wing)||0,waste:(G.tac&&G.tac.waste)||0,user:true,subs:0};
+  return {name:G.club,sp:(G.spons&&G.spons.left>0)?G.spons.name:'',col:G.col,sh:G.ownClub?G.ownClub.secondary:(KITDB[G.club]||[])[1],pat:G.ownClub?0:(KITDB[G.club]||[])[2],pl,bench,formation:G.formation,bonus:G.staff.an,gkb:G.staff.gk*2,ment:G.ment||0,press:!!G.pressOn,tempo:G.tempo||0,line:G.line||0,shoot:G.shoot||0,mark:(G.tac&&G.tac.mark)||0,trap:(G.tac&&G.tac.trap)||0,cpress:(G.tac&&G.tac.cpress)||0,build:(G.tac&&G.tac.build)||0,wing:(G.tac&&G.tac.wing)||0,waste:(G.tac&&G.tac.waste)||0,user:true,subs:0};
 }
 function aiTeamData(t){
   const sq=squadOf(t),fn=rivalForm(t),f=FORM[fn];
@@ -50575,7 +50575,9 @@ function refreshMarket(){
   const base=G.league.teams[0].str||60,lo=Math.max(40,base-8),hi=Math.min(90,base+10);
   G.market=[];['GK','DF','DF','MF','MF','MF','FW','FW','FW'].forEach(pos=>{const p=genPlayer(pos,rnd(lo,hi));p.val=pval(p);G.market.push(p)});
 }
-const BUYK=3; // v4.9.40: أسعار الشراء أغلى (سعر البيع زي ما هو)
+const BUYK=1.4; // v4.9.40: أسعار الشراء أغلى (سعر البيع زي ما هو)
+function divisionTransferLimit(){return ({4:4000,3:10000,2:25000})[G.tier]||Infinity}
+function marketEligibility(p){const c=buyPrice(p),limit=divisionTransferLimit();return c>limit?'سقف الصفقة في درجتك '+money(limit)+'. اصعد لدرجة أعلى للتعاقد مع النجوم.':''}
 const buyPrice=p=>Math.round(pval(p)*BUYK*(p.vm||1)*(1-.04*G.staff.sd));
 
 
@@ -50667,7 +50669,7 @@ function hub0(tab){
   if(tab)TAB=tab;
   if(G.over){show(`<div class="card" style="text-align:center"><h1 class="bad">انتهت المسيرة</h1><p>${G.log[0]}</p><button class="pri" onclick="newMenu()">مسيرة جديدة</button></div>`);return}
   const tabs=[['home','🏠 الرئيسية'],['squad','👥 التشكيلة'],['staff','🧑‍💼 الجهاز'],['board','🏛 الإدارة'],['market','💸 الانتقالات'],['table','📊 الجدول'],['cup','🏆 الكأس'],['cont','🌍 دوري الأبطال'],['draw','🎫 السحب الذهبي'],['ach','🏅 الإنجازات'],['academy','🌱 الأكاديمية'],['players','👤 اللاعبين'],['scorers','🥇 الهدافين'],['lastm','📈 آخر مباراة'],['analyst','🔎 المحلل'],['news','📰 الأخبار'],['mgr','🌍 المدربين'],['cv','📄 السيرة الذاتية'],['fr','🤝 مباراة ودية'],['club','🏟 النادي والمنشآت'],['friends','💬 الأصدقاء'+(frUnread()?' 🔴':'')]];
-  show(`<div class="top"><div><div class="big gold" onclick="ownerTap()">MOMO · ${G.club}</div><div class="mut">الموسم ${G.season} · ${tierName()} · الأسبوع ${Math.min(G.league.week+1,G.league.rounds.length)}/${G.league.rounds.length}</div></div>
+  show(`<div class="top"><div><div class="big gold" onclick="ownerTap()">MOMO · ${esc(G.club)}</div><div class="mut">الموسم ${G.season} · ${tierName()} · الأسبوع ${Math.min(G.league.week+1,G.league.rounds.length)}/${G.league.rounds.length}</div></div>
    <div class="row"><span class="pill" style="background:#2ec27e">${money(G.budget)}</span><span class="pill" style="background:#7a5af8" title="رصيدك الشخصي">👤 ${fmt(G.coachCash||0)}</span><button onclick="redeemOpen()">🎁</button><button onclick="codeBox()">💾 حفظ</button>${G.stage?'<button onclick="toWorld()">🏢 المبنى</button>':''}<button onclick="menuBack()">القائمة</button></div></div>
    <div class="tabs">${tabs.map(([k,v])=>`<button class="${TAB===k?'on':''}" onclick="hub('${k}')">${v}</button>`).join('')}</div>
    <div id="tabbody"></div>`);
@@ -50759,7 +50761,7 @@ function tMarket(){
    <div class="mut">يتجدد السوق كل 8 أسابيع. الحد الأقصى للفريق 32 لاعب.</div></div>
    <div class="card"><h3>بيع لاعبين</h3><table>${sell.map(p=>`<tr><td class="l">${p.name}</td><td><span class="pill ${p.pos}">${p.pos}</span></td><td>${p.ovr}</td><td><button onclick="sellAsk(${p.id})">${money(pval(p)*.8)}</button></td></tr>`).join('')}</table></div></div>`);
 }
-function buy(id){if(twBlock())return;const p=G.market.find(x=>x.id===id),c=buyPrice(p);if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name);save();hub()}
+function buy(id){if(twBlock())return;const p=G.market.find(x=>x.id===id);if(!p)return;const denied=marketEligibility(p);if(denied){toast(denied);return}const c=buyPrice(p);if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name);save();hub()}
 function sell(id){const p=G.squad.find(x=>x.id===id);if(!p)return;if(p.loan){toast('لاعب معار: ما ينفعش تبيعه');return}if(G.squad.length<=16){toast('لازم تحتفظ بـ16 لاعب على الأقل');return}if(p.pos==='GK'&&G.squad.filter(x=>x.pos==='GK').length<=2){toast('محتاج حارسين على الأقل');return}
   G.budget+=pval(p)*.8;G.squad=G.squad.filter(x=>x.id!==id);G.lineup=G.lineup.map(i=>i===id?null:i);if(G.lineup.includes(null))G.lineup=autoPick(G.squad,G.formation);G.log.unshift('تم بيع '+p.name);save();hub()}
 function tTable(){
@@ -59312,7 +59314,7 @@ function tMarket(){
     if(MK.lg!=='ALL')ls=ls.filter(p=>MK.lg==='STAR'?p.star:p.lg===MK.lg);
     if(MK.q){const q=nrm(MK.q);ls=ls.filter(p=>nrm(p.name+' '+(p.al||'')).includes(q))}
     ls.sort((a,b)=>MK.sort==='price'?buyPrice(a)-buyPrice(b):MK.sort==='age'?a.age-b.age:b.ovr-a.ovr);
-    let hid=0;if(MK.aff!=='0'){const n0=ls.length;try{ensureCt()}catch(e){}const cap=G.budget,wr=wageRoom();ls=ls.filter(p=>buyPrice(p)<=cap&&pwage(p)<=wr);hid=n0-ls.length}const lsAll=ls.length;ls=ls.slice(0,MK.n||60);
+    let hid=0;if(MK.aff!=='0'){const n0=ls.length;try{ensureCt()}catch(e){}const cap=G.budget,wr=wageRoom();ls=ls.filter(p=>buyPrice(p)<=cap&&pwage(p)<=wr&&!marketEligibility(p));hid=n0-ls.length}const lsAll=ls.length;ls=ls.slice(0,MK.n||60);
     const rows=ls.map(p=>{const pr=buyPrice(p);return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #1d2850"><div onclick="mkCard(${p.id})" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer">${mkBadge(p.ovr)}<div style="min-width:0"><div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.star?'⭐ ':''}${esc(p.name)}</div><div class="mut" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${PN[p.pos]||p.pos} · ${p.age} سنة${p.cl?' · '+esc(p.cl):''}</div></div></div><div class="mut" style="flex:none;font-size:12px;text-align:center">راتب<br>${money(Math.round(pwage(p)))}</div><button onclick="mkCard(${p.id})" style="flex:none;padding:8px 14px;font-weight:bold;background:#1f7a46;color:#fff;border:0;border-radius:8px">${money(pr)}</button></div>`}).join('')||'<div style="padding:18px;text-align:center" class="mut">مفيش نتايج. جرّب فلتر تاني أو بحث تاني.</div>';
     inner=`<div style="display:flex;gap:6px;margin-bottom:6px"><input id="mkQ" value="${esc(MK.q||'')}" placeholder="🔍 ابحث باسم لاعب (مثلاً مبابي)" style="flex:1;min-width:0;padding:8px;border-radius:8px" onkeydown="if(event.key==='Enter')mkFind()"><button onclick="mkFind()" style="padding:8px 16px">بحث</button>${MK.q?'<button onclick="mkClear()" style="padding:8px">مسح</button>':''}</div>
     <div style="display:flex;overflow-x:auto;padding-bottom:5px">${[['ALL','كل اللاعبين'],['STAR','⭐ النجوم'],...Object.keys(LGN).map(k=>[k,LGN[k]])].map(([k,l])=>fb('lg',k,l,MK.lg)).join('')}</div>
@@ -59324,17 +59326,17 @@ function tMarket(){
     const rows=sell.map(p=>`<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #1d2850"><div onclick="mkCard(${p.id})" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer">${mkBadge(p.ovr)}<div style="min-width:0"><div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(p.name)}${lo.includes(p.id)?' (معار)':''}</div><div class="mut" style="font-size:12px">${PN[p.pos]||p.pos} · ${p.age} سنة</div></div></div>${p.loan?`<button onclick="buyLoanAsk(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:#1f6f3b;color:#fff;border:0;border-radius:8px;font-size:13px">✍ تثبيت بالشراء ${money(loanBuyPrice(p))}</button>`:`<button onclick="sellAsk(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:#8a3b1f;color:#fff;border:0;border-radius:8px;font-size:13px">بيع فوري ${money(pval(p)*.8)}</button><button onclick="listGo(${p.id})" style="flex:none;padding:8px 10px;font-weight:bold;background:${p.lst?'#2ec27e;color:#06240f':'#2b3558;color:#fff'};border:0;border-radius:8px;font-size:13px">${p.lst?'✔ معروض':'📢 اعرضه'}</button>`}</div>`).join('');
     inner=`<div class="mut" style="margin-bottom:6px;font-size:13px">لاعبينك (${G.squad.length}/32). بيع فوري 80% من القيمة، أو اضغط 📢 اعرضه عشان تيجيلك عروض بسعر أعلى. اللاعبين المعارين بيرجعوا لأنديتهم آخر الموسم.</div><div style="max-height:calc(100vh - 120px);min-height:150px;overflow-y:auto;background:#0f1733;border-radius:10px">${rows}</div>`;
   }
-  body(budgetCard()+`<div class="card" style="padding:8px">${twBanner()}<div style="display:flex;gap:4px;margin-bottom:8px">${tb('buy','🛒 شراء وإعارة')}${tb('sell','💰 بيع لاعبين')}</div>${inner}</div>`);
+  body(budgetCard()+`<div class="card" style="color:#b9d3ca">سعر الشراء الأساسي 1.4 من قيمة اللاعب.${G.tier>1?' سقف الصفقة لدرجتك '+money(divisionTransferLimit())+'، بجانب رصيد النادي والرواتب. السقف يشمل الإعارة ومنع التحايل بعرض مخفض.':' ميزانية النادي والرواتب هي الحد في الممتاز.'}</div><div class="card" style="padding:8px">${twBanner()}<div style="display:flex;gap:4px;margin-bottom:8px">${tb('buy','🛒 شراء وإعارة')}${tb('sell','💰 بيع لاعبين')}</div>${inner}</div>`);
 }
 function bidFor(id,f){
-  if(twBlock())return;const p=G.market.find(x=>x.id===id);if(!p)return;const c=Math.round(buyPrice(p)*f);
+  if(twBlock())return;const p=G.market.find(x=>x.id===id);if(!p)return;const denied=marketEligibility(p);if(denied){toast(denied);return}const c=Math.round(buyPrice(p)*f);
   if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}
   const chance=f>=.85?.55:.25;
   if(Math.random()<chance){G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name+' بعرض مخفض');save();toast('✔ تم قبول العرض: '+money(c));hub('market')}
   else{p.vm=Math.min(1.5,(p.vm||1)*1.04);toast('النادي رفض العرض، والسعر زاد شوية');hub('market')}
 }
 function loanIn(id){
-  if(twBlock())return;const p=G.market.find(x=>x.id===id);if(!p)return;const c=loanFee(p);
+  if(twBlock())return;const p=G.market.find(x=>x.id===id);if(!p)return;const denied=marketEligibility(p);if(denied){toast(denied);return}const c=loanFee(p);
   if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}
   G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.loan=1;G.loans=(G.loans||[]).concat(p.id);G.squad.push(p);G.log.unshift('تم استعارة '+p.name+' لحد نهاية الموسم');save();toast('✔ تمت الإعارة');hub('market')
 }
@@ -59406,9 +59408,9 @@ function contract(o){
     setTimeout(()=>{closePanel();signed(o)},2200)};
   };draw();
 }
-function signed(o){if(!offOK(o)){toast('مش معاك الرخصة المطلوبة للعرض ده');return}G.coachCash=(G.coachCash||0)+(o.fee||0);G.wage=o.wage||0;G.cy=2;
+function signed(o){if(!offOK(o)){toast('مش معاك الرخصة المطلوبة للعرض ده');return}if(G.ownClub)ownFreeze();G.coachCash=(G.coachCash||0)+(o.fee||0);G.wage=o.wage||0;G.cy=2;
   if(G.offerKind==='season')moveClub(o);
-  else{const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,ck=coachKeep(),oldSq=G.squad;newCareer('zero',o.club);Object.assign(G,ck);G.fired=false;if(o.cc){G.country=o.cc;G.tier=o.tier||4;G.income=INCOME[G.tier];G.squad=makeSquad(o.str);G.lineup=autoPick(G.squad,G.formation);G.league=makeLeague(G);setObjective();refreshMarket()}G.coach=co;G.coachIdx=ci;G.fans=fans;G.mgrCarry=(G.mgrCarry||0)-Math.max(0,(fans-50))/2;G.inbox=inbox;G.col=o.col;G.budget=o.budget;G.league.teams[0].col=o.col;
+  else{const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,ck=coachKeep(),oldSq=G.ownClub?[]:G.squad;newCareer('zero',o.club);Object.assign(G,ck);G.fired=false;if(o.cc){G.country=o.cc;G.tier=o.tier||4;G.income=INCOME[G.tier];G.squad=makeSquad(o.str);G.lineup=autoPick(G.squad,G.formation);G.league=makeLeague(G);setObjective();refreshMarket()}G.coach=co;G.coachIdx=ci;G.fans=fans;G.mgrCarry=(G.mgrCarry||0)-Math.max(0,(fans-50))/2;G.inbox=inbox;G.col=o.col;G.budget=o.budget;G.league.teams[0].col=o.col;
     carryOver(oldSq);clubFac(o);
     G.stage='intro';G.day=0;G.preDone=false;G.postPending=false;
     msgAdd('وكيل الأعمال سمير','مبروك! المؤتمر الصحفي التعريفي في قاعة المؤتمرات. الصحافة مستنياك.');}
@@ -59435,7 +59437,7 @@ function clubFac(o){const t=o.tier||4,s=o.str||60;let f={st:1,shops:0,hosp:0,tix
   else if(t===2)f={st:2,shops:1,hosp:0,tix:0,pitch:0};
   G.fac=f;G.incv=1;G.cvSince=G.season||1}
 function moveClub(o){
-  const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,season=G.season,hist=G.history,ck=coachKeep(),golds=G.squad.filter(p=>p.gold),oldSq=G.squad.filter(p=>!p.gold);
+  const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,season=G.season,hist=G.history,ck=coachKeep(),golds=G.ownClub?[]:G.squad.filter(p=>p.gold),oldSq=G.ownClub?[]:G.squad.filter(p=>!p.gold);
   newCareer('zero',o.club);Object.assign(G,ck);G.fired=false;
   Object.assign(G,{coach:co,coachIdx:ci,fans:60,inbox,season,history:hist,tier:o.tier,country:o.cc||'eg',col:o.col,budget:o.budget,income:o.cc&&o.tier>1?INCOME[o.tier]:o.cc?Math.max(9000,Math.round(6000+(o.str-68)*900)):(o.tier===1&&o.str>72?INCOME[1]+Math.round((o.str-72)*400):INCOME[o.tier]),board:55,stage:'play',day:0,preDone:false,postPending:false});
   G.squad=makeSquad(o.cc||o.tier===1?Math.min(86,o.str+2):(BASE[o.tier][0]+BASE[o.tier][1])/2);G.lineup=autoPick(G.squad,G.formation);G.league=makeLeague(G);G.league.teams[0].col=o.col;setObjective();refreshMarket();
@@ -59704,7 +59706,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=118,APP_VN='4.9.58';
+const APP_VC=119,APP_VN='4.9.59';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -60572,9 +60574,36 @@ async function ensureWorld(cb,skipModels){
     cb&&cb();
   }catch(e){clearTimeout(wd);fail((e&&e.message)||e)}
 }
-function coachChosen(i,prof){
-  CS=i;
-  ensureWorld(()=>{try{startCareerFromCoach(i,prof)}catch(e){window.__momoErr('start: '+e.message)}});
+let OWN_PROFILE=null;
+function coachChosen(i,prof){CS=i;OWN_PROFILE={i,prof};careerPath()}
+function careerPath(){
+ const d=csEl();d.style.display='block';d.style.background='#080e20 url(title/bg.jpg) center/cover';
+ d.innerHTML=`<div style="position:absolute;inset:12px 12%;background:#0b1429ee;border:1px solid #506491;border-radius:18px;padding:16px;overflow:auto;box-sizing:border-box;text-align:center"><h2 style="margin:0 0 8px;color:#f5c542">اختار طريقك</h2><p style="color:#b9c8df">نفس مسيرة التدريب. بداية مختلفة.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><button id="cpCoach" style="min-height:115px;background:#1c3159;color:white;border:1px solid #5573a8;border-radius:14px;font:20px Tahoma">مدرب محترف<br><small style="font-size:13px">ابدأ بعروض من الدرجة الرابعة</small></button><button id="cpOwn" style="min-height:115px;background:#22483b;color:white;border:1px solid #66a98d;border-radius:14px;font:20px Tahoma">أسس ناديك<br><small style="font-size:13px">اسمك، ألوانك، ومشوارك من الصفر</small></button></div><button id="cpBack" style="margin-top:12px;min-height:40px">رجوع لبيانات المدرب</button></div>`;
+ d.querySelector('#cpCoach').onclick=()=>{d.style.display='none';const {i,prof}=OWN_PROFILE;ensureWorld(()=>startCareerFromCoach(i,prof))};
+ d.querySelector('#cpOwn').onclick=ownClubForm;d.querySelector('#cpBack').onclick=()=>coachForm(OWN_PROFILE.i);
+}
+const OWN_COLS=['#164c96','#b52636','#167448','#7c3db0','#efb82d','#eeeeee','#202839','#25b9bc'];
+function ownBadge(name,c1,c2){return `<svg viewBox="0 0 160 180" width="92" height="104" aria-label="شعار نادي خيالي"><path d="M12 16L80 4L148 16V92Q145 142 80 174Q15 142 12 92Z" fill="${c1}" stroke="${c2}" stroke-width="7"/><path d="M80 15V160Q137 130 138 89V24Z" fill="${c2}" opacity=".3"/><circle cx="80" cy="76" r="31" fill="white"/><path d="M80 55l19 14-7 22H68l-7-22Z" fill="${c1}"/><path d="M45 127h70" stroke="${c2}" stroke-width="5"/><text x="80" y="151" fill="white" text-anchor="middle" font-size="17" font-family="Arial">FC</text></svg>`}
+function ownLogoHTML(cfg){return cfg&&/^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(cfg.logo||'')?'<img alt="شعار ناديك" width="92" height="104" style="object-fit:contain" src="'+cfg.logo+'">':ownBadge('',cfg.primary,cfg.secondary)}
+function ownClubForm(){
+ const d=csEl();d.style.display='block';d.style.background='#080e20';
+ d.innerHTML=`<style>#ownWrap{position:absolute;inset:8px;display:grid;grid-template-columns:1fr 1.2fr;gap:12px;font:14px Tahoma}#ownWrap input,#ownWrap button{font-family:Tahoma;box-sizing:border-box}#ownWrap input[type=text]{width:100%;height:34px;background:#0a1428;border:1px solid #52678d;border-radius:8px;color:white;padding:8px;font-size:16px}#ownWrap label{display:block;margin-bottom:4px;color:#b9c8df}.ownSw{width:25px;height:25px;border-radius:50%;padding:0;min-height:0;margin:2px;border:2px solid #64758e}</style><div id="ownWrap"><section style="border:1px solid #32496d;border-radius:14px;background:linear-gradient(145deg,#142c47,#0b1429);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:auto;padding:10px"><div style="color:#83bca6;font-size:12px;letter-spacing:2px">ناديك. حكايتك.</div><div id="ownBadge"></div><input id="ownLogoFile" type="file" accept="image/*" style="display:none"><div style="display:flex;gap:6px;margin:4px"><button id="ownLogoPick" style="min-height:32px;font-size:12px">اختار صورة للشعار</button><button id="ownLogoClear" style="min-height:32px;font-size:12px">الشعار الافتراضي</button></div><small style="color:#a7b9d3;font-size:10px">الصورة بتتحفظ في المسيرة على جهازك، مش بتترفع.</small><h2 id="ownNamePreview" style="margin:2px 0 6px;color:#fff;font-size:22px">نادي الأمل</h2><div id="ownCityPreview" style="color:#a7b9d3">الإسكندرية</div><div style="margin-top:12px;border-top:1px solid #344a66;padding-top:8px;line-height:1.8;color:#c5d5e7">الدرجة الرابعة المصرية<br>ميزانية البداية: <b style="color:#f5d573">20 مليون يورو</b><br>فريق جديد من 19 لاعب</div></section><section style="border:1px solid #32496d;border-radius:14px;background:#111d32;padding:10px;overflow:auto"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h2 style="margin:0;color:#f5d573;font-size:22px">تأسيس ناديك</h2><button id="ownBack" style="min-height:35px">رجوع</button></div><label for="ownName">اسم النادي</label><input type="text" id="ownName" value="نادي الأمل" maxlength="24" autocomplete="off"><label for="ownCity" style="margin-top:7px">المدينة</label><input type="text" id="ownCity" value="الإسكندرية" maxlength="24" autocomplete="off"><label style="margin-top:7px">لون القميص</label><div id="ownPrimary"></div><label>لون الشورت وحافة الشعار</label><div id="ownSecondary"></div><div id="ownErr" style="color:#ffabab;min-height:16px;font-size:12px"></div><button id="ownCreate" style="position:sticky;bottom:0;z-index:2;width:100%;min-height:43px;border:1px solid #8bd5b0;border-radius:10px;background:#21704f;color:white;font:bold 18px Tahoma">أسس النادي وابدأ</button><p style="color:#94a9c6;font-size:11px;line-height:1.6;margin:6px 0 0">المرحلة الأولى: هوية وبداية جديدة. عقود المدرب وقواعد الإدارة الحالية مستمرة. الاسم والمدينة حروف وأرقام فقط.</p></section></div>`;
+ let c1=OWN_COLS[0],c2=OWN_COLS[5],logo='';
+ const clean=v=>v.replace(/[^\p{L}\p{N} \-]/gu,'').trim().slice(0,24);
+ const render=()=>{d.querySelector('#ownBadge').innerHTML=ownLogoHTML({primary:c1,secondary:c2,logo});d.querySelector('#ownNamePreview').textContent=clean(d.querySelector('#ownName').value)||'اسم ناديك';d.querySelector('#ownCityPreview').textContent=clean(d.querySelector('#ownCity').value)||'مدينتك';['Primary','Secondary'].forEach((k,j)=>{d.querySelectorAll('#own'+k+' button').forEach((b,i)=>{b.style.outline=OWN_COLS[i]===(j?c2:c1)?'2px solid #fff':'none'})})};
+ ['Primary','Secondary'].forEach((k,j)=>{const w=d.querySelector('#own'+k);OWN_COLS.forEach(c=>{const b=document.createElement('button');b.className='ownSw';b.style.background=c;b.setAttribute('aria-label',(j?'لون ثانوي ':'لون أساسي ')+c);b.onclick=()=>{if(j)c2=c;else c1=c;render()};w.appendChild(b)})});
+ d.querySelector('#ownLogoPick').onclick=()=>{const f=d.querySelector('#ownLogoFile');f.value='';f.click()};
+ d.querySelector('#ownLogoClear').onclick=()=>{logo='';render()};
+ d.querySelector('#ownLogoFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>20*1024*1024){d.querySelector('#ownErr').textContent='الصورة كبيرة. اختار صورة أقل من 20 ميجا';return}const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),sc=Math.min(256/im.width,256/im.height),w=im.width*sc,h=im.height*sc;x.drawImage(im,(256-w)/2,(256-h)/2,w,h);logo=c.toDataURL('image/png');d.querySelector('#ownErr').textContent='';render()}catch(e){d.querySelector('#ownErr').textContent='مقدرتش أجهز الصورة. جرّب صورة تانية'}URL.revokeObjectURL(u)};im.onerror=()=>{URL.revokeObjectURL(u);d.querySelector('#ownErr').textContent='مقدرتش أفتح الصورة. جرّب صورة تانية'};im.src=u};
+ d.querySelector('#ownName').oninput=render;d.querySelector('#ownCity').oninput=render;d.querySelector('#ownBack').onclick=careerPath;
+ d.querySelector('#ownCreate').onclick=()=>{const name=clean(d.querySelector('#ownName').value),city=clean(d.querySelector('#ownCity').value);if(!name||!city){d.querySelector('#ownErr').textContent='اكتب اسم النادي والمدينة بحروف وأرقام';return}if(c1===c2){d.querySelector('#ownErr').textContent='اختار لونين مختلفين';return}if(EG1.includes(name)||FR1.includes(name)||Object.values(LG).some(l=>l.c.some(c=>c[0]===name))){d.querySelector('#ownErr').textContent='الاسم ده موجود. اختار اسم جديد لناديك';return}const cfg={name,city,primary:c1,secondary:c2,logo,phase:1};d.querySelector('#ownCreate').disabled=true;ensureWorld(()=>startOwnClub(cfg))};render();
+}
+function startOwnClub(cfg){
+ const {i,prof}=OWN_PROFILE;
+ newCareer('zero',cfg.name);G.ownClub=cfg;G.col=cfg.primary;G.budget=10000;G.coach='كابتن '+prof.name;G.coachIdx=i;G.coachAge=prof.age;G.coachNat=prof.nat;G.stage='intro';G.day=0;G.fans=60;G.inbox=[];G.offers=[];G.preDone=false;G.postPending=false;G.cy=2;G.wage=0;G.fac={st:1,shops:0,hosp:0,tix:0,pitch:0};G.incv=1;
+ Object.assign(G.league.teams[0],{col:cfg.primary,sh:cfg.secondary,pat:0});
+ msgAdd('الإدارة','اتأسس '+cfg.name+' في '+cfg.city+'. البداية من الدرجة الرابعة بميزانية '+money(G.budget)+'. المؤتمر التعريفي مستنيك. في المرحلة الأولى قواعد الإدارة وعقود التدريب العادية مستمرة.');
+ save();csEl().style.display='none';goLoc('building',{spawn:{x:5,z:-5.5,yaw:0}});
 }
 
 const NATS=['🇪🇬 مصر','🇸🇦 السعودية','🇦🇪 الإمارات','🇲🇦 المغرب','🇩🇿 الجزائر','🇹🇳 تونس','🇯🇴 الأردن','🇮🇶 العراق','🇸🇾 سوريا','🇱🇧 لبنان','🇸🇩 السودان','🇪🇸 إسبانيا','🇮🇹 إيطاليا','🇫🇷 فرنسا','🇩🇪 ألمانيا','🇧🇷 البرازيل','🇦🇷 الأرجنتين','🇵🇹 البرتغال','🏴 إنجلترا','🇳🇬 نيجيريا'];
@@ -61910,6 +61939,7 @@ function postCond(mr){
   G.chem=clamp(G.chem+(same>=10?2:same>=8?.5:-(11-same)*1.2),15,100);G.prevXI=[...starters];
 }
 function weekUpdate(){
+  try{ownInterimTick()}catch(e){window.__momoErr&&window.__momoErr('interim: '+e.message)}
   try{newsWeek()}catch(e){}try{frWeek()}catch(e){}try{ctWeek()}catch(e){}try{trainWeek()}catch(e){}
   const dec=sq=>sq.forEach(p=>{if(p.inj>0){p.inj--;if(p.inj<=0)delete p.inj}});
   dec(G.squad);
@@ -62098,7 +62128,7 @@ function facUp(k){const f=fac(),c=facCost(k);
 function tixSet(d){const f=fac();if(d===0)f.tix=0;else f.tix=Math.max(Math.round(tixBase()*.4),Math.round(tixPrice()*(1+d/100)));save();hub('club')}
 function tClub(){const f=fac(),inj=G.squad.filter(p=>p.inj>0);
   const row=(k,lv,desc)=>`<div class="card"><h3>${FACN[k][0]} · ${k==='shop'?f.shops+' من '+(2+2*f.st):'مستوى '+lv}</h3><div class="mut">${desc}</div><button onclick="facUp('${k}')">${k==='shop'?'ابني محل':'ارفع المستوى'} · ${money(facCost(k))}</button></div>`;
-  body(`<div class="card"><h3>🏟 النادي والمنشآت</h3><div class="row"><span>ميزانية النادي: <b class="gold">${money(G.budget)}</b></span><span>سعة الاستاد: <b>${fmt(stCap())}</b></span><span>إيجار المحلات: <b>${money(shopRent())}</b>/أسبوع</span></div></div>
+  body(`${ownStatusHTML()}${G.ownClub?'<div class="card" style="display:flex;align-items:center;gap:14px">'+ownLogoHTML(G.ownClub)+'<div><h3>'+esc(G.club)+'</h3><div class="mut">'+esc(G.ownClub.city)+' · ناديك الخاص · المرحلة الأولى</div></div></div>':''}<div class="card"><h3>🏟 النادي والمنشآت</h3><div class="row"><span>ميزانية النادي: <b class="gold">${money(G.budget)}</b></span><span>سعة الاستاد: <b>${fmt(stCap())}</b></span><span>إيجار المحلات: <b>${money(shopRent())}</b>/أسبوع</span></div></div>
   <div class="grid g2">${row('st',f.st,'كل مستوى يزود السعة 40% ودخل المحلات. المستوى '+f.st+' من 5.')}${row('shop',f.shops,'كل محل بيدفع إيجار أسبوعي، وبيزيد مع مستوى الاستاد. الحد الأقصى '+(2+2*f.st)+' محل.')}${row('hosp',f.hosp,'بيسرّع شفاء المصابين (30% فرصة أسبوعيًا لكل مستوى). المصابين دلوقتي: '+(inj.length?inj.map(p=>p.name+' ('+p.inj+')').join('، '):'مفيش'))}${row('pitch',f.pitch||0,'كل مستوى بيزود سرعة تطور كل اللاعيبة في التدريب 20%. المستوى '+(f.pitch||0)+' من 5.')}</div>
   <div class="card"><h3>🎟 سعر التذكرة</h3><p>السعر الحالي: <b class="gold">${fmt(tixPrice()*CK)} يورو</b> <span class="mut">(الأساسي ${fmt(tixBase()*CK)} يورو)</span> · الحضور المتوقع: <b>${fmt(attend())}</b> من ${fmt(stCap())} · الدخل المتوقع لكل ماتش على أرضك: <b>${money(Math.round(attend()*tixPrice()/1000))}</b></p>
   <div class="row"><button onclick="tixSet(-20)">-20%</button><button onclick="tixSet(-10)">-10%</button><button onclick="tixSet(0)">الأساسي</button><button onclick="tixSet(10)">+10%</button><button onclick="tixSet(20)">+20%</button></div><div class="mut">سعر أعلى بيقلل الحضور، وأغلى من 1.4 مرة بيضايق الجماهير. الدخل بيدخل بعد كل ماتش على أرضك.${G.lastGate?'<br>آخر ماتش: حضر '+fmt(G.lastGate.a)+' · دخل '+money(G.lastGate.r):''}</div></div>`)}
@@ -62118,7 +62148,7 @@ function budgetCard(){
     const f=o[k];
     ACT[k]=function(...a){
       ensureCt();const p=G.market.find(x=>x.id===a[0]);if(!p)return f(...a);
-      const c=cost[k](p,a);
+      const denied=marketEligibility(p);if(denied){toast(denied);return}const c=cost[k](p,a);
       if(c>G.budget){toast('رصيد النادي لا يكفي ('+money(G.budget)+' متاح)');return}
       const w=pwage(p);if(w>wageRoom()){toast('ميزانية الرواتب لا تكفي لراتب '+p.name+' ('+money(w)+' أسبوعيًا)');return}
       const b=G.budget,n=G.squad.length;f(...a);
@@ -62638,7 +62668,60 @@ function mkDoor(a,b,z,s,hingeRight,fm,lm,hm,dh){
 
 Object.assign(window,{splashGo,newStory,openSet0,goLoc,W,SET,selectCoach,startCareerFromCoach,openPhone,signed,startPress,bedMenu,gotoStadium,afterSeason,toWorld,codeBox,autoLineup,setTrain,startClub,startZero,menuBack,hub,newMenu,about,title,newCareer,save,setForm,selSlot,benchPick,upStaff,buy,sell,doSeasonEnd,startMatch,quickSim,autoPick,toast,continueSave,loadSave,$});
 /* ================= v4.9.23 ================= */
-function coachKeep(){return {lux:G.lux||{},tickets:G.tickets||0,gpity:G.gpity||0,cy:G.cy,coachCash:G.coachCash,lic:G.lic,sty:G.sty,wage:G.wage,coachPaid:G.coachPaid,coachAge:G.coachAge,coachNat:G.coachNat,edu:G.edu,inv:G.inv,trophies:(cvSeed(),G.trophies),cvStreak:G.cvStreak||0,cvBest:G.cvBest||0,cvBig:G.cvBig||null,cvUnb:G.cvUnb||0,cvSM:G.cvSM||0,cvSL:G.cvSL||0,mgrPeak:mgrPts(),mw:G.mw||0,md:G.md||0,ml:G.ml||0,mgrCarry:(G.mgrCarry||0)+Math.max(0,((G.fans||60)-50))/2,cvClubs:(G.cvClubs||[]).concat([{c:G.club,s0:G.cvSince||1,s1:G.season||1,t:G.tier}])}}
+
+/* Own club: saved club snapshot with per-round interim simulation. */
+function ownFreeze(){
+ if(!G||!G.ownClub)return;
+ const snap={};for(const k of Object.keys(G))if(k!=='ownedClubSnapshot')snap[k]=G[k];
+ G.ownedClubSnapshot=JSON.parse(JSON.stringify(snap));
+ G.ownedClubSnapshot.offers=[];G.ownedClubSnapshot.offerKind=null;G.ownedClubSnapshot.interim={name:'حسام مراد',played:0,last:null};
+}
+function ownInterimTick(){
+ const d=G&&G.ownedClubSnapshot;if(!d||!d.ownClub||G.ownClub)return;const stamp=G.cid+':'+G.season+':'+G.league.week;if(d.interim&&d.interim.stamp===stamp)return;d.interim=d.interim||{name:'حسام مراد',played:0};d.interim.stamp=stamp;
+ unpackAll(d);const L=d.league;if(!L||L.week>=L.rounds.length)return;
+ const me=L.teams.find(t=>t.user);me.str=strOf(d.squad);let last='';
+ for(const [a,b] of L.rounds[L.week]){const h=L.teams[a],v=L.teams[b];if(!h||!v)continue;
+ const diff=(h.str-v.str)/20,hg=Math.min(8,poisson(clamp(1.4+diff,.2,3.8))),ag=Math.min(8,poisson(clamp(1.1-diff,.2,3.5)));
+ h.p++;v.p++;h.gf+=hg;h.ga+=ag;v.gf+=ag;v.ga+=hg;
+ if(hg>ag){h.w++;v.l++;h.pts+=3}else if(ag>hg){v.w++;h.l++;v.pts+=3}else{h.d++;v.d++;h.pts++;v.pts++}
+ if(h.user||v.user)last=h.name+' '+hg+' - '+ag+' '+v.name;
+ }
+ L.week++;const wage=d.squad.reduce((x,p)=>x+pwage(p),0);d.budget=Math.max(0,d.budget+(d.income||INCOME[d.tier])-wage);d.tbud=d.budget;
+ d.squad.forEach(p=>{p.stam=100;if(p.inj>0)p.inj--});
+ d.interim=d.interim||{name:'حسام مراد',played:0};d.interim.played++;d.interim.last=last;
+ if(L.week>=L.rounds.length){
+ const ranked=L.teams.slice().sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)),rank=ranked.findIndex(t=>t.user)+1;
+ d.history.push({season:d.season,rank,tier:d.tier,pts:me.pts,msg:'موسم المدرب البديل: المركز '+rank});
+ if(d.tier>1&&rank<=2){d.tier--;d.budget+=8000*(5-d.tier)}else if(d.tier<4&&rank>=L.teams.length-1)d.tier++;
+ d.income=INCOME[d.tier];d.season++;d.squad.forEach(p=>{p.age++;if(!p.leg)p.ovr=clamp(p.ovr+(p.age<=24?ri(0,2):p.age<=29?ri(-1,1):-ri(0,2)),35,95);if(p.ct!=null)p.ct=Math.max(2,p.ct-1)});
+ d.squad=d.squad.filter(p=>p.age<37);while(d.squad.filter(p=>p.pos==='GK').length<2)d.squad.push(genPlayer('GK',50,20));while(d.squad.length<19)d.squad.push(genPlayer(pick(['DF','MF','FW']),50,20));
+ const current=G;try{G=d;d.lineup=autoPick(d.squad,d.formation);d.league=makeLeague(d);setObjective()}finally{G=current;fixPID(current)}
+ }
+}
+function ownStatusHTML(){
+ if(G.ownClub)return `<div class="card" style="border:1px solid #4d9d7b"><h3>ناديك تحت قيادتك</h3><p>أنت مدرب ${esc(G.club)}. عروض الأندية بتجيلك في نهاية الموسم. تقدر تتجاهلها وتكمل، أو تقبل عرض وتسيب ناديك محفوظ.</p><p class="mut">لو مشيت: مدرب بديل هيمسك ناديك، وماتش دوري بيتحاكى مع كل جولة بتلعبها في ناديك الحالي. الإدارة والعقود العادية لسه سارية.</p><button onclick="ownOffers()">العروض وقرار الاستمرار</button></div>`;
+ const snap=G.ownedClubSnapshot;if(!snap||!snap.ownClub)return '';
+ return `<div class="card" style="border:1px solid #4d9d7b"><div style="display:flex;align-items:center;gap:12px">${ownLogoHTML(snap.ownClub)}<div><h3>ناديك المحفوظ: ${esc(snap.club)}</h3><p class="mut">المدرب البديل: ${esc((snap.interim||{}).name||'حسام مراد')} · موسم ${snap.season} · أسبوع ${Math.min(snap.league.week+1,snap.league.rounds.length)} · الميزانية ${money(snap.budget)}.${snap.interim&&snap.interim.last?' آخر نتيجة: '+esc(snap.interim.last):''}</p></div></div><button onclick="ownReturnAsk()">ارجع درّب ناديك</button></div>`;
+}
+function ownOffers(){
+ const offers=G.offers||[];
+ ovBox(`<div style="direction:rtl;max-width:510px"><h3 style="color:#f5c542">تكمل مع ناديك ولا تقبل عرض؟</h3><p>أنت مدرب ${esc(G.club)} بالفعل.</p>${offers.length?offers.map((o,i)=>`<div style="background:#162840;padding:8px;margin:6px 0;border-radius:8px"><b>${esc(o.club)}</b> · ${money(o.budget)} <button onclick="ownOfferOpen(${i})">شوف العقد</button></div>`).join(''):'<p class="mut">مفيش عروض حالياً. العروض بتوصل في نهاية الموسم حسب نتايجك ورخصك.</p>'}<button onclick="ownStay()" style="background:#236a4c;color:white;min-height:44px">أكمل مع ناديي</button><button onclick="ovClose()">رجوع</button><p class="mut" style="font-size:12px">قبول عرض هيسلم ناديك لمدرب بديل يحاكي جولة مع كل جولة ليك. فريقك وفلوس النادي مش بينتقلوا معاك. تقدر ترجع من شاشة النادي والمنشآت.</p></div>`)
+}
+function ownOfferOpen(i){const o=(G.offers||[])[i];if(!o)return;ovClose();contract(o)}
+function ownStay(){if(!G.ownClub)return;if(G.fired){toast('الإدارة أنهت عقدك. اختار عرض أو ارجع لناديك من شاشة النادي');return;}G.offers=[];G.offerKind=null;save();ovClose();toast('مكمل مع '+G.club);hub('club')}
+function ownReturnAsk(){const snap=G.ownedClubSnapshot;if(!snap||!snap.ownClub)return;
+ ovBox(`<div style="direction:rtl;max-width:440px"><h3>ترجع لـ ${esc(snap.club)}؟</h3><p>هتسيب تدريب ${esc(G.club)} وترجع لناديك بحالته الحالية بعد شغل المدرب البديل. فريق وفلوس النادي الحالي مش هينتقلوا. رصيدك الشخصي ورخصك وإنجازاتك الحالية هتفضل معاك.</p><p class="mut">ناديك دلوقتي في موسم ${snap.season}، أسبوع ${Math.min(snap.league.week+1,snap.league.rounds.length)}. المدرب البديل بيحاكي ماتش دوري مع كل جولة بتلعبها، مش مع الوقت الحقيقي. مفيش انتقالات أو محاكاة كأس للنادي وإنت بعيد. الرجوع هنا من غير رسوم أو مكافأة توقيع في اللعبة.</p><button onclick="ownReturnGo()" style="background:#236a4c;color:white;min-height:44px">أيوه، ارجع لناديي</button><button onclick="ovClose()">لا، أكمل هنا</button></div>`)
+}
+function ownReturnGo(){
+ if(!G.ownedClubSnapshot||!G.ownedClubSnapshot.ownClub)return;
+ const snap=JSON.parse(JSON.stringify(G.ownedClubSnapshot)),ck=coachKeep(),co=G.coach,ci=G.coachIdx,cid=G.cid;
+ delete ck.ownedClubSnapshot;delete ck.wage;delete ck.cy;
+ G=Object.assign(snap,ck,{coach:co,coachIdx:ci,cid,ownedClubSnapshot:null,offers:[],offerKind:null,fired:false,cy:2,wage:0});
+ // The owned club keeps its own local timeline and current coach contract state.
+ unpackAll(G);fixPID(G);G.lineup=autoPick(G.squad,G.formation);save();ovClose();try{closePanel()}catch(e){}toast('رجعت تدرب '+G.club);hub('club');
+}
+Object.assign(ACT,{ownOffers,ownOfferOpen,ownStay,ownReturnAsk,ownReturnGo});
+function coachKeep(){return {ownedClubSnapshot:G.ownedClubSnapshot||null,lux:G.lux||{},tickets:G.tickets||0,gpity:G.gpity||0,cy:G.cy,coachCash:G.coachCash,lic:G.lic,sty:G.sty,wage:G.wage,coachPaid:G.coachPaid,coachAge:G.coachAge,coachNat:G.coachNat,edu:G.edu,inv:G.inv,trophies:(cvSeed(),G.trophies),cvStreak:G.cvStreak||0,cvBest:G.cvBest||0,cvBig:G.cvBig||null,cvUnb:G.cvUnb||0,cvSM:G.cvSM||0,cvSL:G.cvSL||0,mgrPeak:mgrPts(),mw:G.mw||0,md:G.md||0,ml:G.ml||0,mgrCarry:(G.mgrCarry||0)+Math.max(0,((G.fans||60)-50))/2,cvClubs:(G.cvClubs||[]).concat([{c:G.club,s0:G.cvSince||1,s1:G.season||1,t:G.tier}])}}
 function newStory(){let has=false;try{has=!!localStorage.getItem(SAVE)}catch(e){}
   if(!has){newStoryGo();return}
   ovBox(`<div style="direction:rtl;max-width:420px;text-align:center"><h3 style="color:#f5c542;margin:0 0 8px">⚠ مسيرة جديدة؟</h3><div style="margin-bottom:12px;line-height:1.7">ده هيبدأ مسيرة جديدة من الأول. مسيرتك الحالية هتتحفظ كنسخة احتياطية وتقدر ترجعلها من زرار "نسخ احتياطية" في شاشة البداية.</div><button onclick="ovClose();newStoryGo()" style="padding:12px 16px;margin:4px;background:#8a1f2b;color:#fff;font-weight:bold">أيوه، ابدأ مسيرة جديدة</button><button onclick="ovClose()" style="padding:12px 16px;margin:4px;font-weight:bold">لا، رجوع</button></div>`,true)}
@@ -62658,7 +62741,7 @@ function sellAsk(id){const p=G.squad.find(x=>x.id===id);if(!p)return;const e=can
 function loanBuyPrice(p){return Math.max(0,buyPrice(p)-loanFee(p))}
 function buyLoanAsk(id){const p=G.squad.find(x=>x.id===id);if(!p||!p.loan)return;const c=loanBuyPrice(p);
   ovBox(`<div style="direction:rtl;max-width:380px;text-align:center"><h3 style="color:#f5c542;margin:0 0 6px">تثبيت ${esc(p.name)}؟</h3><div style="margin-bottom:10px;line-height:1.7">هيبقى لاعبك بعقد دائم بعد ما كان معار. السعر <b>${money(c)}</b> (بعد خصم رسوم الإعارة اللي دفعتها) من ميزانية النادي.</div><button onclick="ovClose();buyLoanGo(${id})" style="padding:12px 16px;margin:4px;background:#1f6f3b;color:#fff;border:0;border-radius:10px;font-weight:bold">✔ ثبّته</button><button onclick="ovClose()" style="padding:12px 16px;margin:4px;background:#2b3558;color:#fff;border:0;border-radius:10px">إلغاء</button></div>`)}
-function buyLoanGo(id){if(twBlock())return;const p=G.squad.find(x=>x.id===id);if(!p||!p.loan)return;const c=loanBuyPrice(p);
+function buyLoanGo(id){if(twBlock())return;const p=G.squad.find(x=>x.id===id);if(!p||!p.loan)return;const denied=marketEligibility(p);if(denied){toast(denied);return}const c=loanBuyPrice(p);
   if(G.budget<c){toast('ميزانية النادي لا تكفي');return}
   G.budget-=c;p.loan=0;delete p.loan;G.loans=(G.loans||[]).filter(x=>x!==p.id);p.ct=4;p.rc=Math.round(pval(p)*2.4);
   G.log.unshift('تم تثبيت '+p.name+' بعقد دائم');try{trRec('in',p.name+' (تثبيت من الإعارة)',c)}catch(e){}save();toast('✔ '+p.name+' بقى لاعبك بشكل دائم');try{hub('market')}catch(e){}}
