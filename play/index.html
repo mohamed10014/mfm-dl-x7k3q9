@@ -50328,6 +50328,10 @@ function lgN(G){return LG[G.country]?LGLIST(G.country,G.tier).length:(G.country!
 const FR1=['باريس سان جيرمان','مارسيليا','موناكو','ليون','ليل','نيس','لانس','رين','ستراسبورغ','نانت','تولوز','ريمس'];
 const PRE=['النصر','الأمل','الشروق','الفجر','النيل','الصقور','النجوم','الوحدة','التضامن','السلام','الرواد','الإخاء','المستقبل','الشباب','الفتح','الترسانة'];
 const CITY=['البحيرة','الغربية','الصعيد','الدلتا','السويس','دمياط','طنطا','المنيا','أسوان','الفيوم','بنها','الزقازيق','المحلة','كفر الشيخ','العريش','سوهاج'];
+const EG2=["أبو قير للأسمدة", "بترول أسيوط", "أسوان", "بلدية المحلة", "ديروط", "المنصورة", "الداخلية", "السكة الحديد", "الإنتاج الحربي", "مسار", "لافيينا", "مالية كفر الزيات", "أولمبي القناة", "بروكسي", "غزل راية", "طنطا", "تليفونات بني سويف", "الترسانة"];
+const EG3=["البدري", "قوص", "بني سويف", "دسوق", "منوف", "مصر للتأمين", "غزل السويس", "كهرباء طلخا", "دمياط", "المدينة المنورة", "الوادي الجديد", "شباب قنا", "الجمهورية شبين", "بنها", "سنبلاوين", "الزرقا", "كفر الشيخ", "المرج"];
+const EG4=PRE.map((a,i)=>a+' '+CITY[(i*5+3)%CITY.length]);
+const ROST={"بيراميدز":[["محمود مرعي","DF",79,19],["أسامة جلال","DF",74,31],["يوسف أوباما","MF",79,26],["محمود صابر","MF",72,31],["أحمد قادر","FW",72,34],["أحمد توفيق","DF",77,31],["نذير بن بوعلي","FW",73,30],["زلاكا","MF",79,20],["وليد الكرتي","MF",75,19],["أوتا","MF",82,25],["عودة الفاخوري","FW",72,34],["محمد الجباس","FW",81,34],["محمود جاد","GK",82,24],["كريم حافظ","DF",82,26],["حازم جمال","GK",73,25],["إيفرتون","MF",72,19],["إياد العسقلاني","DF",76,20],["أحمد فوزي","MF",75,22],["حسن طارق","MF",82,22],["علي حمودة","FW",82,28],["ميشو","FW",75,24],["زياد سعودي","MF",77,34],["عبده جودة","DF",75,26],["طارق علاء","DF",81,28]],"المصري":[["عصام ثروت","GK",79,33],["باهر المحمدي","DF",71,20],["محمد شكري","DF",79,30],["ياسين الملاح","MF",72,26],["خالد صبحي","DF",76,32],["محمد مخلوف","MF",73,23],["كريم العراقي","DF",76,25],["حسن علي","MF",68,30],["محمد الشامي","FW",77,28],["مصطفى أبو الخير","MF",69,23],["عمرو السعداوي","DF",76,24],["محمود حمادة","MF",75,32],["أحمد الأرموطي","MF",74,22],["يوسف الجوهري","MF",75,23],["عميد صوافطة","MF",67,19],["خير الدين طوال","MF",76,27],["مصطفى زيدان","MF",70,25],["منذر تمين","FW",76,24],["محمد صيحة","GK",74,23],["عبد الله زياني","FW",69,26],["محمد هاشم","DF",75,31],["عبد الرحيم دغموم","MF",69,33],["مصطفى العش","DF",74,30],["حسام حسن","FW",73,32],["عبده نادر","DF",67,27],["أحمد أشرف","FW",77,20],["أحمد وهب","GK",74,21],["علي سليمان","FW",78,30]],"الإسماعيلي":[["أحمد عادل","GK",69,33],["محمد نصر","DF",71,25],["حاتم سكر","DF",76,20],["محمد عمار","DF",70,32],["عبد الله محمد","DF",71,28],["محمد حسن","MF",66,21],["إريك تراوري","MF",72,23],["محمد زيدان","FW",66,27],["عبد الرحمن محروس","GK",72,35],["نادر فرج","MF",71,29],["محمد وجدي","MF",65,29],["محمود أوتاكا","MF",66,23],["عبد الرحمن الضاح","MF",64,33],["محمد إيهاب","DF",71,22],["علي المللاوي","DF",76,29],["حسن منصور","DF",66,33],["محمد البحيري","FW",65,23],["عبد الله جمال","GK",75,23],["محمد الخطاري","MF",75,29],["عبد الرحمن كتكوت","MF",75,25],["عبد الكريم مصطفى","DF",71,29],["أنور عبد السلام","FW",75,20],["كونتا","MF",76,21],["يوسف منصور","DF",71,31],["محمد عمرو سلامة","DF",74,22],["محمود عبد الله","FW",76,32],["جابري يوسف","FW",71,32]],"الاتحاد السكندري":[["صبحي سليمان","GK",66,30],["إسلام عبد الله","DF",66,29],["مصطفى إبراهيم","DF",66,32],["ميدو مصطفى","DF",65,24],["مازن أسامة","DF",74,29],["محمد توني","MF",66,24],["عبده هشام","DF",68,20],["يسري وحيد","FW",68,20],["مؤمن شريف","DF",64,20],["أنس وائل","MF",66,22],["محمد فخري","MF",73,32],["أحمد العربي","GK",64,25],["نور علاء","FW",72,25],["سيفيور إسحاق","MF",66,28],["مؤمن عوض","DF",74,21],["محمود عماد","MF",65,32],["خالد مسعد","DF",74,29],["علي الجابري","GK",66,33],["باسكال فيري","FW",71,22],["كينيث سيمكولا","MF",72,19],["مصطفى معوض","DF",75,22],["أحمد عيد","MF",65,33],["جوزيف أروماله","FW",73,33]],"إنبي":[["عبد الرحمن سمير","GK",74,23],["مروان داود","DF",69,29],["أحمد كالوشا","DF",65,27],["أحمد صبيحة","DF",71,34],["رفيق كابو","FW",65,21],["هشام عادل","DF",74,26],["أحمد زكي","FW",73,25],["محمد حتحوت","FW",63,31],["علي محمود","MF",72,24],["أحمد كوفتة","MF",68,21],["عماد ميهوب","MF",72,20],["مهاب سامي","DF",67,31],["رضا السيد","GK",65,29],["مودي ناصر","MF",72,28],["يوسف أوبابا","FW",71,33],["علي إيهاب","FW",64,25],["محمد سمير","DF",68,25],["أحمد إسماعيل","FW",66,26],["أحمد العجوز","MF",67,24],["عبد الله عادل","DF",75,20],["صلاح زايد","FW",63,30],["حامد عبد الله","MF",69,27],["رمضان مصطفى","GK",64,25],["أقطاي عبد الله","FW",64,27],["حازم تمساح","DF",70,25],["أوسينو بوديان","FW",72,21],["عرفات مسعود","FW",70,24],["سليمان كركي","MF",73,28],["حسام غانم","FW",64,24]],"سيراميكا كليوباترا":[["محمد كوكو","GK",75,35],["أحمد هاني","DF",70,23],["عمر كمال","DF",77,30],["كريم نيدفيد","MF",72,30],["رجب نبيل","DF",76,20],["سعد سمير","DF",68,27],["نيتس غراديشار","FW",74,22],["أحمد بلحاج","MF",68,22],["بيتر جورجس","FW",71,30],["محمد طارق","GK",77,35],["هيما محمد","MF",75,25],["سمير العراقي","FW",71,24],["إسلام ريشة","GK",72,24],["عمرو السولية","MF",66,33],["محمد بسام","GK",72,29],["أيمن موكا","FW",70,24],["محمد صادق","MF",77,20],["أحمد معاذ","DF",71,29],["خالد النبريص","FW",66,22],["جاستس آرثر","MF",67,24],["محمد شيكا إبراهيم","FW",78,27],["حسين السيد","DF",69,20],["عمرو كلاوة","MF",66,20],["كريم الدبس","DF",71,19],["أحمد عابدين","DF",77,20],["عاشور شيكا","FW",66,31],["محمد عبد الله","MF",70,24],["عمر عبد الرؤوف","FW",66,31],["محمد المغربي","DF",72,27],["بوبو","FW",74,20],["أحمد سمير","FW",70,22]],"الجونة":[["أحمد مسعود","GK",65,31],["عبد الجواد طلعت","DF",70,32],["خالد أحمد","DF",68,24],["صابر الشيمي","DF",70,30],["حافظ إبراهيم","MF",73,27],["رضا صلاح","MF",69,24],["مروان محسن","FW",67,33],["محمد محمود","MF",72,27],["محمود حسونة","MF",66,31],["عمر الجزار","MF",61,22],["نور السيد","MF",72,19],["بلال السيد","MF",66,19],["أحمد بلية","DF",73,25],["محمد رضا","MF",64,29],["علي الزهدي","FW",71,30],["عبد الله السعيد","DF",72,23],["زياد عسكر","GK",64,22],["صامويل أوجو","FW",65,33],["محمد عماد","MF",63,31],["ديفيد سيموكوندا","MF",65,30],["مروان عصام","DF",69,34],["ألفا توراي","MF",62,19],["مايكل إيغبيمبا","MF",67,32],["أحمد جمال","FW",68,27],["ويلفريد تيوكو","MF",63,26],["بدر الدين وليد","GK",73,24]],"المقاولون العرب":[["محمود أبو السعود","GK",65,32],["أمير عابد","DF",71,33],["أحمد الشيمي","MF",71,22],["مامادو نياس","FW",72,30],["محمد رزق","MF",69,34],["محمد سالم","FW",62,21],["عمر سافيولا","MF",72,34],["لؤي وائل","DF",65,33],["أحمد عفيفي","MF",68,33],["جبنة","FW",63,33],["حسن محمود شاهين","GK",65,28],["محمد مجلي","MF",67,26],["أحمد علاء","DF",69,27],["فاروق كابوري","DF",70,20],["محمد غريب","DF",63,26],["جوزيف أوتشايا","DF",65,21],["لويس هينستروزا","FW",73,30],["عمار حمدي","MF",67,19],["جون أوكولي","FW",72,21],["محمود وادي","FW",64,25],["محمد هوزيان","DF",67,34],["مصطفى مختار","DF",66,32]],"حرس الحدود":[["أيمن رجب","GK",68,21],["محمود البدري","DF",71,28],["إسلام أبو سليمة","DF",68,29],["إبراهيم عبد الحكيم","DF",70,23],["عزيز عبيد","FW",69,20],["يوسف ماري","MF",69,27],["عمرو جمال","FW",61,27],["فوزي الحناوي","MF",62,19],["محمد مصطفى","MF",66,28],["محمد بيومي","MF",71,21],["عمرو شعبان","GK",64,31],["أدهم صيحة","GK",70,36],["محمد الدغيمي","DF",61,24],["محمود الزنفلي","GK",69,29],["أحمد الشيخ","FW",66,26],["إيميكا إيزي","MF",60,26],["إسماعيل أشرف","FW",69,25],["إيكينا كوبر","MF",69,33],["محمد النجيلي","FW",62,21],["عبد الله حافظ","MF",72,31],["معتز محمد","DF",71,21],["موسى توم","FW",70,20],["إيمانويل داميلولا","FW",65,27],["يوسف صبرة","DF",61,32],["كواسي كواجا","DF",68,31],["محمد أوكا","FW",66,26],["أحمد نايل","MF",65,26]],"طلائع الجيش":[["عمر رضوان","GK",72,26],["مؤمن محمود","DF",72,31],["محمد كاماتشو","DF",64,26],["حسام الدين سويسي","MF",67,24],["خالد ستوهي","DF",66,31],["ريجا","FW",72,28],["أحمد زولا","DF",62,20],["فارس حاتم","FW",65,29],["كريم طارق","FW",68,21],["إسلام محارب","MF",72,19],["أرنو كومالفي","MF",60,31],["أحمد وحيد","MF",67,23],["محمود شبانة","DF",72,28],["عماد السيد","GK",66,34],["حامد الجابري","DF",67,23],["خالد أبو زيادة","FW",71,30],["مصطفى الخواجة","MF",64,27],["زغلول الزغبي","DF",69,27],["أحمد طارق","MF",65,27],["إسماعيل أورو أغورو","FW",68,28],["محمد عاطف","FW",70,32],["محمد ياسر","MF",62,25],["يحيى مصطفى","MF",66,34],["أيمن أمير عبد العزيز","FW",71,32],["حسام عوض","DF",67,26],["محمد مجدي","GK",65,24]],"مودرن سبورت":[["الشرقية","DF",67,19],["خالد رضا","DF",68,22],["طارق محمد","DF",71,27],["محمد صبري","MF",65,25],["محمود ممدوح","FW",77,21],["وليد مصطفى","DF",67,21],["أحمد يوسف","MF",65,30],["أحمد يحيى","GK",74,21],["مصطفى أشرف","DF",77,33],["كريم عماد","GK",73,33],["عبد الرحمن شيكا","MF",71,21],["محمد مسعد","MF",75,34],["محمود الحلواني","DF",66,33],["علي زعزع","MF",76,33],["غنام محمد","MF",69,22],["مايكل إفسون","FW",68,33],["حمدي مارسيلو","DF",66,24],["يوسف علي","FW",69,22],["أرنولد إيبا","MF",67,28],["علي فوزي","MF",68,29],["الليمبي","MF",75,23],["كامل كابوريا","FW",73,19],["مصطفى مخلوف","GK",65,29],["كريم يحيى","DF",65,34],["إسماعيل أيودلي","FW",68,30],["أدهم نبيل","DF",73,27],["مصطفى جمال","DF",70,20],["سيد صبحي","GK",70,23],["سيف أوفا","FW",74,30]],"بنك الأهلي":[["أحمد صبحي","GK",70,30],["محمود الجزار","DF",66,33],["هشام صلاح","DF",66,22],["رشاد المتولي","MF",72,25],["أسامة فيصل","FW",75,31],["سيد عبد الله","FW",77,30],["مصطفى شلبي","FW",66,34],["أحمد مطب","DF",67,27],["شيفو","DF",75,22],["علي حمدي","MF",66,19],["صلاح بوشامة","MF",70,22],["كريم حامد","FW",73,22],["أمير مدحت","DF",77,26],["أحمد مدبولي","MF",69,20],["أندرسون سيارا","FW",67,27],["أوفا","FW",75,31],["مصطفى دويدار","MF",76,27],["بن شرقي","MF",77,21],["عبد العزيز البلوطي","GK",71,21],["ياو أنور","FW",78,30],["أحمد طارق سليمان","GK",71,32],["سيريل داو","DF",68,21],["محمد جمال","MF",67,33]],"بتروجت":[["عمر صلاح","GK",73,26],["أحمد غنيم","DF",63,34],["محمود شديد قناوي","DF",69,23],["يوسف الليموري","DF",62,19],["محمد علي عكاشة","MF",67,32],["بدر موسى","FW",62,25],["غابرييل تشوكودي","FW",61,29],["محمد دودو","MF",62,23],["أمادو باه","MF",62,19],["مصطفى الجمال","MF",70,19],["أحمد بهباه","DF",68,19],["عبد الكافي رجب","GK",71,31],["أدهم حامد","MF",65,28],["توفيق محمد","DF",63,22],["مصطفى البدري","MF",61,28],["رشيد أحمد","FW",61,22],["محمود مرسي","FW",70,31],["كوبولواخي سيباندي","DF",68,26],["بركات حجاج","DF",69,22],["أحمد ياسين","DF",62,28],["عمر رضا","MF",62,22],["عبد الله دياباتي","MF",71,27],["سيكو سونكو","FW",71,22],["محمد خليفة","GK",65,22],["سمير محمد","FW",73,20]],"زد":[["علي لطفي","GK",72,24],["محمد حسين","DF",76,33],["عبد الله بكري","DF",73,19],["أحمد كاستيلو","DF",68,21],["عبد الرحمن البنوبي","MF",66,30],["ماجد هاني","MF",67,20],["أمارا كيتا","DF",72,31],["سامح إبراهيم","DF",74,22],["محمد مظلوم","GK",65,25],["مامادو باه","FW",67,23],["أحمد الصغيري","FW",75,21],["محمد عز","MF",64,20],["حمدي علاء","MF",74,23],["محمد أشرف","DF",74,28],["محمود بلبل","MF",68,29],["محمد ربيع","DF",66,26],["وليد فرج","MF",74,29],["عبد الله بستنجي","DF",67,26],["محمد إبراهيم","MF",75,22],["موسى محمد","DF",74,26],["عمر خضر","MF",74,22],["عبد المنعم تامر","GK",74,31],["ماتا ماجاسا","MF",69,19],["مروان حاجي","MF",68,31],["وجدي نبهان","DF",69,30],["محمود أوكا","MF",68,22]],"سموحة":[["حسين تيمور","GK",76,26],["أحمد ميهوب","GK",75,30],["محمد حيدر","GK",66,22],["أحمد عبد الرسول","DF",70,30],["كليمنت نييغينا","DF",77,25],["محمد رجب","DF",74,27],["عمر محسن","DF",74,20],["محمد الدسوقي","DF",69,28],["عبد الرحمن عامر","DF",76,35],["هشام حافظ","DF",74,25],["علي جمال","DF",74,27],["عمرو السيسي","MF",77,32],["سمير فكري","MF",77,31],["خالد الغندور","MF",73,32],["أحمد النادري","MF",67,27],["عبد الغني محمد","MF",77,24],["محمد عبد السميع","MF",76,26],["كوني محمد","MF",67,21],["أحمد أمين","MF",74,22],["أحمد إيهاب","MF",71,20],["أتيدجيكو سامادو","MF",73,22],["محمد عادل","MF",70,31],["هشام بلحة","FW",75,30],["هشام نبوي","FW",70,30],["أحمد صالح","FW",68,21],["هادي عامر","FW",66,21],["بابي بادجي","FW",72,27],["فادي فريد","FW",76,29],["جبريل تشوكوودي","FW",69,23],["إيمانويل نوويكي","FW",76,19],["مروان حمدي","FW",75,25],["محمد فاروق","FW",72,28],["محمد سعيد","FW",67,24]],"فاركو":[["فارس السيد","GK",68,25],["محمد نديم","GK",65,25],["أحمد دعدور","GK",69,31],["أحمد رفعت","DF",68,23],["سيف إمام","DF",67,22],["محمد جابر","DF",72,36],["محمد يوسف كاماشو","DF",65,28],["أحمد شعبان","DF",71,24],["أحمد البحراوي","DF",62,31],["إسلام المزين","DF",63,25],["محمد عصام","DF",61,24],["إبراهيم القاضي","DF",65,36],["خالد سليمان","DF",63,26],["محمود علاء القطامي","DF",64,28],["عبد الرحمن بودي","DF",72,33],["مامادو سيلا","MF",66,23],["حسين عماد","MF",68,26],["حسن ياسين","MF",69,30],["مازن عادل","MF",61,23],["محمد سيد","MF",60,23],["عبد الله محمد حسن","MF",70,23],["يوسف جلال","MF",72,21],["حسام رضا","MF",71,21],["رامز مدحت واصف","MF",69,27],["كريم الطيب","FW",72,27],["محمود فرحات","FW",64,23],["مهاب ياسر","FW",63,29],["أليو نداي","FW",61,27],["سيف الدين رفيق","FW",63,23],["مؤمن خالد","FW",64,18],["محمد جريندو","FW",67,35]]};
 const KITDB={'بنك الأهلي':['#1e3a8a','#ffffff',0],'مودرن سبورت':['#7c3aed','#ffffff',0],'حرس الحدود':['#166534','#facc15',0],'طلائع الجيش':['#7f1d1d','#ffffff',0],'زد':['#e11d48','#111111',0],'فاركو':['#0ea5e9','#ffffff',0],'الأهلي':['#a60d15','#ffffff',0],'الزمالك':['#f4f4f4','#f4f4f4',0],'بيراميدز':['#5aa9e6','#1e3a8a',0],'المصري':['#15803d','#ffffff',1],'الاتحاد السكندري':['#16a34a','#ffffff',1],'سموحة':['#1e3a8a','#1e3a8a',0],'الإسماعيلي':['#facc15','#1e3a8a',0],'بتروجت':['#ea580c','#111111',0],'إنبي':['#1d4ed8','#ffffff',0],
 'باريس سان جيرمان':['#14286e','#14286e',1],'مارسيليا':['#f4f4f4','#f4f4f4',0],'موناكو':['#a60d15','#ffffff',0],'ليون':['#f4f4f4','#1e3a8a',0],'ليل':['#9a0e18','#ffffff',0],'نيس':['#9a0e18','#111111',1],'لانس':['#facc15','#9a0e18',1],'رين':['#9a0e18','#111111',0],'ستراسبورغ':['#2563eb','#ffffff',0],'نانت':['#facc15','#15803d',0],'تولوز':['#7c3aed','#ffffff',0],'ريمس':['#9a0e18','#ffffff',0]};
 const COL=['#c1121f','#1d4ed8','#15803d','#f59e0b','#7c3aed','#0891b2','#be185d','#ea580c'];
@@ -50359,6 +50363,7 @@ const INCOME={1:12000,2:6800,3:3800,4:2100};
 function genNames(tier,exclude,n){
   let out=[];
   if(tier===1){out=EG1.filter(x=>x!==exclude)}
+  else{const Ls={2:EG2,3:EG3,4:EG4};out=(Ls[tier]||[]).filter(x=>x!==exclude)}
   while(out.length<n-1){const nm=pick(PRE)+' '+pick(CITY);if(nm!==exclude&&!out.includes(nm))out.push(nm)}
   return shuffle(out).slice(0,n-1);
 }
@@ -50761,7 +50766,7 @@ function tMarket(){
    <div class="mut">يتجدد السوق كل 8 أسابيع. الحد الأقصى للفريق 32 لاعب.</div></div>
    <div class="card"><h3>بيع لاعبين</h3><table>${sell.map(p=>`<tr><td class="l">${p.name}</td><td><span class="pill ${p.pos}">${p.pos}</span></td><td>${p.ovr}</td><td><button onclick="sellAsk(${p.id})">${money(pval(p)*.8)}</button></td></tr>`).join('')}</table></div></div>`);
 }
-function buy(id){if(twBlock())return;const p=G.market.find(x=>x.id===id);if(!p)return;const denied=marketEligibility(p);if(denied){toast(denied);return}const c=buyPrice(p);if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name);save();hub()}
+function buy(id){if(twBlock())return;const p=mkGet(id);if(!p)return;const denied=marketEligibility(p);if(denied){toast(denied);return}const c=buyPrice(p);if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}G.budget-=c;mkTake(id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name);save();hub()}
 function sell(id){const p=G.squad.find(x=>x.id===id);if(!p)return;if(p.loan){toast('لاعب معار: ما ينفعش تبيعه');return}if(G.squad.length<=16){toast('لازم تحتفظ بـ16 لاعب على الأقل');return}if(p.pos==='GK'&&G.squad.filter(x=>x.pos==='GK').length<=2){toast('محتاج حارسين على الأقل');return}
   G.budget+=pval(p)*.8;G.squad=G.squad.filter(x=>x.id!==id);G.lineup=G.lineup.map(i=>i===id?null:i);if(G.lineup.includes(null))G.lineup=autoPick(G.squad,G.formation);G.log.unshift('تم بيع '+p.name);save();hub()}
 function tTable(){
@@ -59272,8 +59277,86 @@ function contract0(o){
 
 
 /* ===== سوق الانتقالات المطوّر + الإعارة + الرعاة ===== */
-const MK={pos:'ALL',sort:'ovr',q:'',lg:'ALL',dv:'ALL',aff:'0',n:60};
-function divOf(p){if(p.dv)return p.dv;const o=p.ovr;return o>=70?1:o>=63?2:o>=56?3:4}
+
+/* ===== v4.9.63: أندية حقيقية بلاعبيها في السوق ===== */
+function tierClubs(tier){
+  const cc=G.country;
+  if(cc==='eg'){const L=tier===1?EG1:tier===2?EG2:tier===3?EG3:EG4,b=BASE[tier];return L.map((n,i)=>[n,tier===1?(EGSTR[n]||68):b[0]+((i*7+tier)%(b[1]-b[0]+1))])}
+  if(LG[cc])return LGLIST(cc,tier);
+  return null;
+}
+let REALIDX=null;
+function realRows(name,cc){
+  if(!REALIDX){REALIDX={};const seen=new Set();STAR_DB.forEach(r=>{if(GD_BAN.has(r[0])||seen.has(r[0]))return;seen.add(r[0]);(REALIDX[r[4]+'|'+r[5]]=REALIDX[r[4]+'|'+r[5]]||[]).push(r)});
+    Object.keys(ROST).forEach(c=>ROST[c].forEach(r=>{if(seen.has(r[0]))return;seen.add(r[0]);(REALIDX[c+'|EG']=REALIDX[c+'|EG']||[]).push([r[0],r[1],r[2],r[3],c,'EG',''])}))}
+  return REALIDX[name+'|'+(cc||'').toUpperCase()]||[];
+}
+function realP(r){const p={id:PID++,name:r[0],pos:r[1],ovr:r[2],age:r[3],stam:100,form:0,goals:0,val:0,cl:r[4],lg:r[5]};if(r[6]){p.star=1;p.al=r[6]+' '+r[4]+' '+(LGN[r[5]]||'')}p.val=pval(p);return p}
+function makeClubSquad(name,base,cc){
+  const have=new Set((G&&G.squad||[]).map(p=>p.name));
+  let ps=realRows(name,cc).filter(r=>!have.has(r[0])).sort((a,b)=>b[2]-a[2]).slice(0,28).map(realP);
+  const need={GK:2,DF:6,MF:6,FW:5};
+  Object.keys(need).forEach(pos=>{let n=ps.filter(p=>p.pos===pos).length;while(n<need[pos]){const q=genPlayer(pos,base);q.cl=name;ps.push(q);n++}});
+  return ps;
+}
+function clubsList(){
+  const out=[];
+  if(G.league&&G.league.teams)G.league.teams.forEach(t=>{if(t.user)return;const sq=ensureSq(t);if(sq)out.push({name:t.name,tier:G.tier,sq,str:t.str||60})});
+  if(G.ext){const inL=new Set((G.league&&G.league.teams||[]).map(t=>t.name));Object.keys(G.ext).forEach(k=>{const e=G.ext[k];if(e&&Array.isArray(e.sq)&&!inL.has(k)){unpackSq(e);out.push({name:k,tier:e.t,sq:e.sq,str:e.str})}})}
+  return out;
+}
+function ensureExt(){
+  if(!G||!G.league||!G.squad)return;
+  if(!G.ext)G.ext={};
+  const inL=new Set(G.league.teams.map(t=>t.name));
+  for(let tier=1;tier<=4;tier++){if(tier===G.tier)continue;const L=tierClubs(tier);if(!L)continue;
+    L.forEach(x=>{const nm=x[0];if(nm===G.club||inL.has(nm)||G.ext[nm])return;G.ext[nm]={t:tier,str:x[1],sq:makeClubSquad(nm,x[1]-SQ_OFF,G.country)}})}
+  Object.keys(G.ext).forEach(k=>{if(inL.has(k)){const t=G.league.teams.find(x=>x.name===k);if(t&&!(Array.isArray(t.sq)&&t.sq.length>=14)){}}});
+}
+function trackedSet(){const s=new Set();try{const cc=(G.country||'').toUpperCase();clubsList().forEach(c=>s.add(c.name+'|'+cc))}catch(e){}return s}
+function clubNames(){const s=new Set();try{clubsList().forEach(c=>c.sq.forEach(p=>s.add(p.name)))}catch(e){}return s}
+function syncClubs(){
+  const cl=clubsList(),cc=G.country,names=new Set(G.squad.map(p=>p.name));cl.forEach(c=>c.sq.forEach(p=>names.add(p.name)));
+  const mk=new Map(G.market.map(p=>[p.name,p]));
+  cl.forEach(c=>{
+    realRows(c.name,cc).forEach(r=>{
+      if(names.has(r[0]))return;
+      names.add(r[0]);
+      let p=mk.get(r[0]);if(p){G.market=G.market.filter(x=>x!==p)}else p=realP(r);
+      p.cl=r[4];p.lg=r[5];
+      let k=-1,lo=999;c.sq.forEach((q,i)=>{if(q.pos===p.pos&&!q.lg&&q.ovr<lo){lo=q.ovr;k=i}});
+      if(k>=0)c.sq[k]=p;else c.sq.push(p);
+    });
+    c.sq.forEach(p=>{p.dv=c.tier;if(!p.cl)p.cl=c.name});
+  });
+  uniqNames(cl);
+}
+function uniqNames(cl){
+  const used=new Set(G.squad.map(p=>p.name));G.market.forEach(p=>used.add(p.name));
+  cl.forEach(c=>c.sq.forEach(p=>{if(p.lg)used.add(p.name)}));
+  cl.forEach(c=>c.sq.forEach(p=>{if(p.lg)return;let n=p.name,t=0;while(used.has(n)){n=t<30?pname():pick(FN)+' '+pname();t++;if(t>80)break}p.name=n;used.add(n)}));
+}
+function mkAll(){let a=G.market.slice();clubsList().forEach(c=>{c.sq.forEach(p=>{p.dv=c.tier;if(!p.cl)p.cl=c.name;a.push(p)})});return a}
+function mkGet(id){let p=G.market.find(x=>x.id===id);if(p)return p;const cl=clubsList();for(const c of cl){p=c.sq.find(x=>x.id===id);if(p)return p}return null}
+function mkGetN(n){let p=G.market.find(x=>x.name===n);if(p)return p;const cl=clubsList();for(const c of cl){p=c.sq.find(x=>x.name===n);if(p)return p}return null}
+function mkTake(id){
+  const i=G.market.findIndex(x=>x.id===id);if(i>=0){return G.market.splice(i,1)[0]}
+  for(const c of clubsList()){const k=c.sq.findIndex(x=>x.id===id);if(k>=0){const p=c.sq.splice(k,1)[0];
+    const q=genPlayer(p.pos,Math.max(40,(c.str||60)-SQ_OFF));{const u=clubNames();let t=0;while((u.has(q.name)||G.squad.some(x=>x.name===q.name))&&t<80){q.name=t<30?pname():pick(FN)+' '+pname();t++}}q.cl=c.name;q.dv=c.tier;q.val=pval(q);c.sq.push(q);
+    delete p.dv;return p}}
+  return null;
+}
+function mkBack(p){
+  if(!p||!p.cl)return;const c=clubsList().find(x=>x.name===p.cl);if(!c)return;
+  if(c.sq.some(x=>x.id===p.id))return;delete p.loan;p.dv=c.tier;c.sq.push(p);
+}
+function clubSel(){
+  const dd=MK.dv==='MY'?(G.tier||1):+MK.dv;
+  const cs=clubsList().filter(c=>c.tier===dd).map(c=>c.name).sort((a,b)=>a.localeCompare(b,'ar'));
+  return `<div style="display:flex;gap:6px;align-items:center;padding-bottom:5px"><span style="color:#9fb0d8;font-size:12px">النادي:</span><select onchange="mkSet('cb',this.value)" style="flex:1;min-width:0;padding:7px;border-radius:8px"><option value="ALL"${MK.cb==='ALL'||!MK.cb?' selected':''}>كل أندية الدرجة (${cs.length})</option>${cs.map(n=>`<option value="${esc(n)}"${MK.cb===n?' selected':''}>${esc(n)}</option>`).join('')}</select></div>`;
+}
+const MK={pos:'ALL',sort:'ovr',q:'',lg:'ALL',dv:'ALL',cb:'ALL',aff:'0',n:60};
+function divOf(p){return p.dv||0}
 const DVN={1:'الدوري الممتاز',2:'الدرجة الثانية',3:'الدرجة الثالثة',4:'الدرجة الرابعة'};
 const STAR_DB=[["كيليان مبابي","FW",91,27,"ريال مدريد","ES","mbappe kylian امبابي"],["إيرلينغ هالاند","FW",92,26,"مانشستر سيتي","EN","haaland erling"],["محمد صلاح","FW",89,34,"ليفربول","EN","salah mohamed mo"],["فينيسيوس جونيور","FW",90,26,"ريال مدريد","ES","vinicius junior vini"],["جود بيلينغهام","MF",89,23,"ريال مدريد","ES","bellingham jude"],["لامين يامال","FW",90,19,"برشلونة","ES","yamal lamine"],["بيدري","MF",87,24,"برشلونة","ES","pedri"],["رودري","MF",90,30,"مانشستر سيتي","EN","rodri"],["هاري كين","FW",90,33,"بايرن ميونخ","DE","kane harry"],["كيفين دي بروين","MF",86,35,"نابولي","IT","de bruyne kevin"],["ليونيل ميسي","FW",87,39,"إنتر ميامي","US","messi lionel"],["كريستيانو رونالدو","FW",85,41,"النصر","SA","ronaldo cristiano cr7 رونالدو"],["نيمار","FW",82,34,"سانتوس","BR","neymar junior"],["تيبو كورتوا","GK",89,34,"ريال مدريد","ES","courtois thibaut"],["أليسون بيكر","GK",88,34,"ليفربول","EN","alisson becker"],["إيدرسون","GK",86,32,"فنربخشة","TR","ederson"],["مانويل نوير","GK",84,40,"بايرن ميونخ","DE","neuer manuel"],["جيانلويجي دوناروما","GK",88,27,"مانشستر سيتي","EN","donnarumma gianluigi"],["ماركو تير شتيغن","GK",85,34,"برشلونة","ES","ter stegen"],["ياسين بونو","GK",85,35,"الهلال","SA","bounou bono yassine"],["فيرجيل فان دايك","DF",87,35,"ليفربول","EN","van dijk virgil"],["ويليام ساليبا","DF",87,25,"آرسنال","EN","saliba william"],["روبن دياش","DF",87,29,"مانشستر سيتي","EN","dias ruben"],["أشرف حكيمي","DF",87,28,"باريس سان جيرمان","FR","hakimi achraf"],["أنطونيو روديغر","DF",85,33,"ريال مدريد","ES","rudiger antonio"],["ترينت ألكسندر أرنولد","DF",85,28,"ريال مدريد","ES","alexander-arnold trent taa"],["ثيو هيرنانديز","DF",84,29,"الهلال","SA","theo hernandez"],["جوشكو جفارديول","DF",85,24,"مانشستر سيتي","EN","gvardiol josko"],["ألفونسو ديفيس","DF",84,25,"بايرن ميونخ","DE","davies alphonso"],["مارك كوكوريا","DF",83,26,"تشلسي","EN","cucurella marc"],["كاليدو كوليبالي","DF",82,35,"الهلال","SA","koulibaly kalidou"],["نوسير مزراوي","DF",82,28,"مانشستر يونايتد","EN","mazraoui noussair"],["بوكايو ساكا","FW",87,25,"آرسنال","EN","saka bukayo"],["فيل فودين","MF",87,26,"مانشستر سيتي","EN","foden phil"],["مارتن أوديغارد","MF",87,27,"آرسنال","EN","odegaard martin"],["ديكلان رايس","MF",87,27,"آرسنال","EN","rice declan"],["برونو فرنانديز","MF",86,32,"مانشستر يونايتد","EN","fernandes bruno"],["أليكسيس ماك أليستر","MF",84,27,"ليفربول","EN","mac allister alexis"],["فلوريان فيرتز","MF",86,23,"ليفربول","EN","wirtz florian"],["جمال موسيالا","MF",87,23,"بايرن ميونخ","DE","musiala jamal"],["جوشوا كيميتش","MF",86,31,"بايرن ميونخ","DE","kimmich joshua"],["لوكا مودريتش","MF",84,41,"ميلان","IT","modric luka"],["فيديريكو فالفيردي","MF",87,28,"ريال مدريد","ES","valverde federico fede"],["أوريليان تشواميني","MF",84,26,"ريال مدريد","ES","tchouameni aurelien"],["إدواردو كامافينجا","MF",83,23,"ريال مدريد","ES","camavinga eduardo"],["جافي","MF",84,22,"برشلونة","ES","gavi"],["فرينكي دي يونغ","MF",85,29,"برشلونة","ES","de jong frenkie"],["رافينيا","FW",87,29,"برشلونة","ES","raphinha"],["روبرت ليفاندوفسكي","FW",86,38,"برشلونة","ES","lewandowski robert"],["أنطوان غريزمان","FW",86,35,"أتلتيكو مدريد","ES","griezmann antoine"],["خوليان ألفاريز","FW",85,26,"أتلتيكو مدريد","ES","alvarez julian"],["ألكسندر سورلوث","FW",83,30,"أتلتيكو مدريد","ES","sorloth alexander"],["رودريغو","FW",85,25,"ريال مدريد","ES","rodrygo"],["ليروي ساني","FW",83,30,"غلطة سراي","TR","sane leroy"],["هارفي إليوت","MF",79,23,"ليفربول","EN","elliott harvey"],["أوسمان ديمبيلي","FW",89,29,"باريس سان جيرمان","FR","dembele ousmane"],["خفيتشا كفاراتسخيليا","FW",87,25,"باريس سان جيرمان","FR","kvaratskhelia khvicha kvara"],["فيتينيا","MF",86,26,"باريس سان جيرمان","FR","vitinha"],["جواو نيفيز","MF",85,21,"باريس سان جيرمان","FR","neves joao"],["ماركينيوس","DF",86,32,"باريس سان جيرمان","FR","marquinhos"],["لويس إنريكي ديزيريه دوي","FW",86,22,"باريس سان جيرمان","FR","doue desire"],["فيكتور أوسيمين","FW",87,27,"غلطة سراي","TR","osimhen victor"],["لاوتارو مارتينيز","FW",87,28,"إنتر ميلان","IT","martinez lautaro"],["نيكولو باريلا","MF",85,29,"إنتر ميلان","IT","barella nicolo"],["هاكان تشالهان أوغلو","MF",85,32,"إنتر ميلان","IT","calhanoglu hakan"],["أليساندرو باستوني","DF",86,27,"إنتر ميلان","IT","bastoni alessandro"],["رافائيل لياو","FW",85,26,"ميلان","IT","leao rafael"],["كريستيان بوليسيتش","FW",82,27,"ميلان","IT","pulisic christian"],["دوشان فلاهوفيتش","FW",84,26,"يوفنتوس","IT","vlahovic dusan"],["ديفيد دي خيا","GK",82,35,"فيورنتينا","IT","de gea david"],["أديمولا لوكمان","FW",83,28,"أتالانتا","IT","lookman ademola"],["سكوت ماكتوميناي","MF",84,29,"نابولي","IT","mctominay scott"],["خوسيه ماريا خيمينيز","DF",83,31,"أتلتيكو مدريد","ES","gimenez jose"],["هاري ماجواير","DF",78,33,"مانشستر يونايتد","EN","maguire harry"],["ماركوس راشفورد","FW",82,29,"برشلونة","ES","rashford marcus"],["ألكسندر إيزاك","FW",86,27,"ليفربول","EN","isak alexander"],["فيكتور غيوكيريس","FW",86,28,"آرسنال","EN","gyokeres viktor"],["براين مبيومو","FW",83,27,"مانشستر يونايتد","EN","mbeumo bryan"],["كول بالمر","MF",87,24,"تشلسي","EN","palmer cole"],["إنزو فرنانديز","MF",84,25,"تشلسي","EN","fernandez enzo"],["مويسيس كايسيدو","MF",83,25,"تشلسي","EN","caicedo moises"],["ليام ديلاب","FW",80,23,"تشلسي","EN","delap liam"],["جواو بيدرو","FW",82,24,"تشلسي","EN","pedro joao"],["أنتوني جوردون","FW",83,25,"نيوكاسل","EN","gordon anthony"],["برونو جيماريش","MF",85,28,"نيوكاسل","EN","guimaraes bruno"],["سون هيونغ مين","FW",83,34,"لوس أنجلوس","US","son heung-min"],["جيمس ماديسون","MF",82,29,"توتنهام","EN","maddison james"],["عمر مرموش","FW",85,27,"مانشستر سيتي","EN","marmoush omar"],["مصطفى محمد","FW",77,29,"نانت","FR","mostafa mohamed"],["تريزيجيه","FW",79,31,"الأهلي","EG","trezeguet mahmoud"],["إمام عاشور","MF",78,27,"الأهلي","EG","emam ashour"],["وسام أبو علي","FW",77,26,"الأهلي","EG","wessam abou ali"],["محمد الشناوي","GK",80,37,"الأهلي","EG","shenawy mohamed"],["حسين الشحات","FW",76,33,"الأهلي","EG","shahat hussein"],["رامي ربيعة","DF",75,33,"الأهلي","EG","rabia ramy"],["أحمد فتوح","DF",74,27,"الزمالك","EG","fotouh ahmed"],["زيزو","FW",79,29,"الأهلي","EG","zizo ahmed sayed"],["محمود حمدي الونش","DF",74,30,"الزمالك","EG","wensh"],["أحمد سيد زيزو","FW",79,29,"الأهلي","EG","zizo"],["محمد عبد المنعم","DF",75,27,"نيس","FR","abdelmonem mohamed"],["مروان عطية","MF",76,28,"الأهلي","EG","attia marwan"],["محمد صبحي","GK",74,29,"الزمالك","EG","sobhi"],["رياض محرز","FW",83,35,"الأهلي","SA","mahrez riyad"],["إسماعيل بن ناصر","MF",81,28,"ميلان","IT","bennacer ismael"],["سعيد بن رحمة","FW",76,30,"ليون","FR","benrahma said"],["إبراهيم دياز","FW",82,26,"ريال مدريد","ES","diaz brahim"],["سفيان أمرابط","MF",78,29,"فنربخشة","TR","amrabat sofyan"],["نصير مزراوي","DF",81,28,"مانشستر يونايتد","EN","mazraoui"],["يوسف النصيري","FW",79,29,"الاتحاد","SA","en-nesyri youssef"],["حكيم زياش","MF",78,33,"الدحيل","QA","ziyech hakim"],["أكرم عفيف","FW",79,29,"السد","QA","afif akram"],["المعز علي","FW",77,29,"الدحيل","QA","almoez ali"],["سالم الدوسري","FW",80,34,"الهلال","SA","dawsari salem"],["ساديو ماني","FW",83,34,"النصر","SA","mane sadio"],["روبرتو فيرمينو","FW",78,34,"السد","QA","firmino roberto"],["كريم بنزيما","FW",84,38,"الاتحاد","SA","benzema karim"],["نغولو كانتي","MF",81,35,"الاتحاد","SA","kante ngolo"],["فابينيو","MF",78,32,"الاتحاد","SA","fabinho"],["ألكسندر ميتروفيتش","FW",82,31,"الهلال","SA","mitrovic aleksandar"],["سيرجي ميلينكوفيتش سافيتش","MF",82,31,"الهلال","SA","milinkovic-savic sergej"],["جواو كانسيلو","DF",82,32,"الهلال","SA","cancelo joao"],["مالكوم","FW",79,29,"الهلال","SA","malcom"],["سوفيان رحيمي","FW",80,29,"العين","AE","rahimi soufiane"],["بغداد بونجاح","FW",78,34,"السد","QA","bounedjah baghdad"],["حسام عوار","MF",80,28,"اتحاد جدة","SA","aouar houssem"],["إسلام سليماني","FW",73,34,"الرائد","SA","slimani islam"],["أشرف بن شرقي","FW",75,31,"الزمالك","EG","ben sharki"],["محمد عبد الله السعيد","MF",74,32,"الأهلي","EG","saeed"],["فرانك كيسييه","MF",80,30,"الاتفاق","SA","kessie franck"],["أنخيل دي ماريا","FW",82,38,"بنفيكا","PT","di maria angel"],["بيدرو غونسالفيس","MF",83,27,"سبورتينغ لشبونة","PT","goncalves pedro"],["يوري تيليمانس","MF",83,29,"أستون فيلا","EN","tielemans youri"],["أولي واتكينز","FW",83,30,"أستون فيلا","EN","watkins ollie"],["إيميليانو مارتينيز","GK",85,34,"أستون فيلا","EN","martinez emiliano dibu"],["أنطوان سيمينيو","FW",83,26,"مانشستر سيتي","EN","semenyo antoine"],["تيجاني رايندرز","MF",83,27,"مانشستر سيتي","EN","reijnders tijjani"],["ماثيوس نونيز","DF",79,27,"مانشستر سيتي","EN","nunes matheus"],["سيرغي غنابري","FW",80,31,"بايرن ميونخ","DE","gnabry serge"],["لويس دياز","FW",86,29,"بايرن ميونخ","DE","diaz luis"],["مايكل أوليسه","FW",86,24,"بايرن ميونخ","DE","olise michael"],["ديون أومباري","DF",83,25,"بايرن ميونخ","DE","upamecano dayot"],["جوناثان تاه","DF",85,30,"بايرن ميونخ","DE","tah jonathan"],["باتريك شيك","FW",85,30,"ليفركوزن","DE","schick patrik"],["غرانيت تشاكا","MF",80,33,"ليفركوزن","DE","xhaka granit"],["نيك فولتيماده","FW",82,25,"نيوكاسل","EN","woltemade nick"],["سيرهو غيراسي","FW",83,29,"دورتموند","DE","guerreiro serhou"],["كريم أديمي","FW",80,24,"دورتموند","DE","adeyemi karim"],["يوليان براندت","MF",82,29,"دورتموند","DE","brandt julian"],["غريغور كوبل","GK",85,28,"دورتموند","DE","kobel gregor"],["بنيامين شيشكو","FW",83,22,"مانشستر يونايتد","EN","sesko benjamin"],["ماتيوس كونيا","FW",82,27,"مانشستر يونايتد","EN","cunha matheus"],["كاسيميرو","MF",82,34,"مانشستر يونايتد","EN","casemiro"],["لوك شو","DF",78,31,"مانشستر يونايتد","EN","shaw luke"],["ليساندرو مارتينيز","DF",83,28,"مانشستر يونايتد","EN","martinez lisandro"],["ديوغو دالوت","DF",79,27,"مانشستر يونايتد","EN","dalot diogo"],["أندريه أونانا","GK",82,30,"مانشستر يونايتد","EN","onana andre"],["ليني يورو","DF",82,21,"مانشستر يونايتد","EN","yoro leny"],["إبراهيما كوناتي","DF",84,27,"ليفربول","EN","konate ibrahima"],["جيريمي فريمبونج","DF",83,25,"ليفربول","EN","frimpong jeremie"],["ريان خرافنبيرخ","MF",82,24,"ليفربول","EN","gravenberch ryan"],["دومينيك سوبوسلاي","MF",84,25,"ليفربول","EN","szoboszlai dominik"],["كودي خاكبو","FW",83,26,"ليفربول","EN","gakpo cody"],["ريكاردو كالافيوري","DF",82,24,"آرسنال","EN","calafiori riccardo"],["غابرييل ماغالهايس","DF",86,28,"آرسنال","EN","gabriel magalhaes"],["ديفيد رايا","GK",85,30,"آرسنال","EN","raya david"],["لياندرو تروسارد","FW",81,31,"آرسنال","EN","trossard leandro"],["غابرييل مارتينيلي","FW",82,25,"آرسنال","EN","martinelli gabriel"],["إيبيريشي إيزي","MF",83,28,"آرسنال","EN","eze eberechi"],["ميكيل ميرينو","MF",83,30,"آرسنال","EN","merino mikel"],["بن وايت","DF",82,29,"آرسنال","EN","white ben"],["جوريان تيمبر","DF",82,25,"آرسنال","EN","timber jurrien"],["نوني مادويكي","FW",80,24,"آرسنال","EN","madueke noni"]];
 {const NS=[["محمد عبد الله الشيبي","FW",68,25,"الزمالك","EG","Zamalek"],["أحمد فتوح","DF",70,27,"الزمالك","EG","Fotouh"],["ناصر ماهر","MF",67,24,"الزمالك","EG","Nasser Maher"],["محمود حمدي الونش","DF",70,30,"الزمالك","EG","El Wensh"],["إمام عاشور","MF",76,19,"الأهلي","EG","Emam Ashour"],["محمد هاني","DF",72,29,"الأهلي","EG","Hany"],["أشرف بن شرقي","MF",73,30,"الأهلي","EG","Ben Sharki"],["وسام أبو علي","FW",73,29,"الأهلي","EG","Wessam Abou Ali"],["مروان عطية","MF",72,27,"الأهلي","EG","Marwan Attia"],["ياسر إبراهيم","DF",70,31,"الأهلي","EG","Yasser Ibrahim"],["مصطفى فتحي","FW",70,29,"بيراميدز","EG","Mostafa Fathi"],["فيستون ماييلي","FW",72,29,"بيراميدز","EG","Fiston Mayele"],["أحمد سامي","MF",69,27,"بيراميدز","EG","Ahmed Sami"],["محمد القحطاني","FW",68,24,"الهلال","SA","Al Qahtani"],["ناصر الدوسري","MF",74,27,"الهلال","SA","Nasser Al Dawsari"],["مالكوم","FW",77,28,"الهلال","SA","Malcom"],["ياسين بونو","GK",84,34,"الهلال","SA","Bono"],["عبد الله الخيبري","MF",70,28,"النصر","SA","Al Khaibari"],["سلطان الغنام","DF",73,31,"النصر","SA","Al Ghannam"],["علي لاجامي","DF",72,28,"النصر","SA","Lajami"],["أيمن يحيى","MF",69,26,"النصر","SA","Ayman Yahya"],["إينيغو مارتينيز","DF",76,34,"النصر","SA","Inigo Martinez"],["ميرور","MF",72,31,"الأهلي السعودي","SA","Merih"],["فرانك كيسيه","MF",78,29,"الأهلي السعودي","SA","Kessie"],["إدوار ميندي","GK",80,33,"الأهلي السعودي","SA","Mendy"],["ريان الدوسري","MF",70,29,"الأهلي السعودي","SA","Rayan"],["حسام عوار","MF",76,27,"الاتحاد","SA","Aouar"],["فابينيو","MF",77,32,"الاتحاد","SA","Fabinho"],["ستيفن بيرغوين","FW",76,28,"الاتحاد","SA","Bergwijn"],["جيرمي","DF",70,24,"الاتحاد","SA","Jeremie"],["وليد الكرتي","FW",70,24,"الوداد","MA","Karti"],["زكرياء الوحدي","FW",68,24,"الوداد","MA","Zakaria Wahdi"],["محمد بوكرين","MF",67,26,"الرجاء","MA","Boukrin"],["أيمن الحسناوي","MF",69,27,"الرجاء","MA","Hassani"],["بغداد بونجاح","FW",74,33,"الدحيل","QA","Bounedjah"],["أكرم عفيف","FW",76,29,"الدحيل","QA","Afif"],["حسن الهيدوس","FW",74,29,"السد","QA","Haydos"],["رومان صايغ","DF",68,28,"السد","QA","Romain Saiss"],["سفيان رحيمي","FW",75,28,"العين","AE","Rahimi"],["كايو كانيدو","MF",72,23,"العين","AE","Kaio Canedo"],["لوكاس بيمي","MF",70,29,"الشارقة","AE","Lucas Pimenta"],["ماركوس ليوناردو","FW",72,26,"الشارقة","AE","Marcus Leonardo"]];const nm=new Set(STAR_DB.map(x=>x[0]));NS.forEach(x=>{if(!nm.has(x[0])){nm.add(x[0]);STAR_DB.push(x)}})}
@@ -59290,7 +59373,8 @@ function nrm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u
 function ensureStars(){
   if(!G||!G.market||!G.squad)return;
   G.market=G.market.filter(p=>!GD_BAN.has(p.name)||G.squad.includes(p));
-  STAR_DB.forEach(s=>{if(GD_BAN.has(s[0]))return;if(G.squad.some(x=>x.name===s[0])||G.market.some(x=>x.name===s[0]))return;
+  const trk=trackedSet(),inCl=clubNames();
+  STAR_DB.forEach(s=>{if(GD_BAN.has(s[0]))return;if(trk.has(s[4]+'|'+s[5])||inCl.has(s[0]))return;if(G.squad.some(x=>x.name===s[0])||G.market.some(x=>x.name===s[0]))return;
     const p={id:PID++,name:s[0],pos:s[1],ovr:s[2],age:s[3],stam:100,form:0,goals:0,val:0,star:1,al:s[6]+' '+s[4]+' '+(LGN[s[5]]||''),cl:s[4],lg:s[5]};p.val=pval(p);G.market.push(p)});
   const bn={};STAR_DB.forEach(s=>bn[s[0]]=s);G.squad.concat(G.market).forEach(p=>{const s=bn[p.name];if(s&&!p.cl){p.cl=s[4];p.lg=s[5];p.al=s[6]+' '+s[4]+' '+(LGN[s[5]]||'');p.star=1}});
 }
@@ -59300,7 +59384,7 @@ function mkEst(p){const r=((p.id*37)%11)/10,ap=22+(p.id%13);let g=0,a=0;
   if(p.pos==='FW'){g=Math.round((p.ovr-48)/2.6*(.7+r*.5));a=Math.round(g*.45)}else if(p.pos==='MF'){g=Math.round((p.ovr-50)/7*(.6+r*.6));a=Math.round((p.ovr-48)/5*(.6+r*.5))}else if(p.pos==='DF'){g=Math.round((p.ovr-50)/18*(.4+r));a=Math.round((p.ovr-50)/14*(.4+r))}
   return {ap,g:Math.max(0,g),a:Math.max(0,a),yc:(p.id%5)+(p.pos==='DF'?2:0),rc:p.id%9===0?1:0,rt:(5.9+(p.ovr-50)/40+r*.3).toFixed(1)}}
 function mkCard(id){
-  const inSq=G.squad.find(x=>x.id===id),p=inSq||G.market.find(x=>x.id===id);if(!p)return;
+  const inSq=G.squad.find(x=>x.id===id),p=inSq||mkGet(id);if(!p)return;
   const own=!!inSq,real=own&&(p.ap||p.rn||p.goals);
   const st=own?{ap:p.ap||0,g:p.goals||0,a:p.ast||0,yc:p.yc||0,rc:p.rc||0,rt:p.rn?(p.rt/p.rn).toFixed(1):'-'}:mkEst(p);
   const lab=own?'موسمه الحالي مع فريقك':'الموسم الماضي (أرقام تقديرية من اللعبة)';
@@ -59317,7 +59401,7 @@ function mkCard(id){
   <div style="margin-top:10px">${btn}<button onclick="ovClose()" style="padding:10px 16px;margin:3px">إغلاق</button></div></div>`);
 }
 function mkAct(k,id,f){ovClose();const fn=ACT[k]||window[k];if(fn)fn(id,f);try{hub('market')}catch(e){}}
-function mkSet(k,v){MK[k]=v;if(k!=='n')MK.n=60;hub('market')}
+function mkSet(k,v){MK[k]=v;if(k==='dv')MK.cb='ALL';if(k!=='n')MK.n=60;hub('market')}
 function mkPot(p){if(p.pot==null)p.pot=p.age<24?Math.min(94,p.ovr+Math.round(2+((p.id*7)%7))):p.ovr;return p.pot}
 function loanFee(p){return Math.round(buyPrice(p)*.28)}
 
@@ -59332,21 +59416,22 @@ function twBanner(){try{const i=twInfo();return i.open?`<div style="margin:0 0 8
 function mkTab(t){MK.tab=t;hub('market')}
 function mkBadge(o){const c=o>=85?'#f5c542':o>=75?'#46c37b':o>=65?'#4aa3ff':'#7d89a8';return `<div style="flex:none;width:40px;height:40px;border-radius:10px;background:${c};color:#10162b;font-weight:900;font-size:19px;display:flex;align-items:center;justify-content:center">${o}</div>`}
 function tMarket(){
+  try{ensureExt();syncClubs()}catch(e){console.error(e)}
   ensureStars();const tab=MK.tab||'buy';
   const fb=(k,v,l,cur)=>`<button onclick="mkSet('${k}','${v}')" style="flex:none;white-space:nowrap;padding:6px 11px;margin:0 3px 0 0;border-radius:16px;border:1px solid #2c3a66;${cur===v?'background:#f5c542;color:#10162b;font-weight:bold':'background:#141c3a;color:#dbe4ff'}">${l}</button>`;
   const tb=(t,l)=>`<button onclick="mkTab('${t}')" style="flex:1;padding:9px;font-size:15px;font-weight:bold;border-radius:10px 10px 0 0;border:0;${tab===t?'background:#f5c542;color:#10162b':'background:#1a2448;color:#dbe4ff'}">${l}</button>`;
   const PN={GK:'حارس',DF:'مدافع',MF:'وسط',FW:'مهاجم'};
   let inner='';
   if(tab==='buy'){
-    let ls=G.market.slice();if(MK.pos!=='ALL')ls=ls.filter(p=>p.pos===MK.pos);
-    if(MK.dv!=='ALL'){const dd=MK.dv==='MY'?(G.tier||1):+MK.dv;ls=ls.filter(p=>divOf(p)===dd)}
+    let ls=mkAll();if(MK.pos!=='ALL')ls=ls.filter(p=>p.pos===MK.pos);
+    if(MK.dv!=='ALL'){const dd=MK.dv==='MY'?(G.tier||1):+MK.dv;ls=ls.filter(p=>divOf(p)===dd);if(MK.cb&&MK.cb!=='ALL')ls=ls.filter(p=>p.cl===MK.cb)}
     if(MK.lg!=='ALL')ls=ls.filter(p=>MK.lg==='STAR'?p.star:p.lg===MK.lg);
     if(MK.q){const q=nrm(MK.q);ls=ls.filter(p=>nrm(p.name+' '+(p.al||'')).includes(q))}
     ls.sort((a,b)=>MK.sort==='price'?buyPrice(a)-buyPrice(b):MK.sort==='age'?a.age-b.age:b.ovr-a.ovr);
     let hid=0;if(MK.aff!=='0'){const n0=ls.length;try{ensureCt()}catch(e){}const cap=G.budget,wr=wageRoom();ls=ls.filter(p=>buyPrice(p)<=cap&&pwage(p)<=wr&&!marketEligibility(p));hid=n0-ls.length}const lsAll=ls.length;ls=ls.slice(0,MK.n||60);
     const rows=ls.map(p=>{const pr=buyPrice(p);return `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid #1d2850"><div onclick="mkCard(${p.id})" style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;cursor:pointer">${mkBadge(p.ovr)}<div style="min-width:0"><div style="font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.star?'⭐ ':''}${esc(p.name)}</div><div class="mut" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${PN[p.pos]||p.pos} · ${p.age} سنة${p.cl?' · '+esc(p.cl):''}</div></div></div><div class="mut" style="flex:none;font-size:12px;text-align:center">راتب<br>${money(Math.round(pwage(p)))}</div><button onclick="mkCard(${p.id})" style="flex:none;padding:8px 14px;font-weight:bold;background:#1f7a46;color:#fff;border:0;border-radius:8px">${money(pr)}</button></div>`}).join('')||'<div style="padding:18px;text-align:center" class="mut">مفيش نتايج. جرّب فلتر تاني أو بحث تاني.</div>';
     inner=`<div style="display:flex;gap:6px;margin-bottom:6px"><input id="mkQ" value="${esc(MK.q||'')}" placeholder="🔍 ابحث باسم لاعب (مثلاً مبابي)" style="flex:1;min-width:0;padding:8px;border-radius:8px" onkeydown="if(event.key==='Enter')mkFind()"><button onclick="mkFind()" style="padding:8px 16px">بحث</button>${MK.q?'<button onclick="mkClear()" style="padding:8px">مسح</button>':''}</div>
-    <div style="display:flex;overflow-x:auto;padding-bottom:5px"><span style="flex:none;align-self:center;margin:0 0 0 6px;color:#9fb0d8;font-size:12px">الدرجة:</span>${[['ALL','كل الدرجات'],['MY','درجتي ('+DVN[G.tier||1]+')'],['1',DVN[1]],['2',DVN[2]],['3',DVN[3]],['4',DVN[4]]].map(([k,l])=>fb('dv',k,l,MK.dv)).join('')}</div>
+    <div style="display:flex;overflow-x:auto;padding-bottom:5px"><span style="flex:none;align-self:center;margin:0 0 0 6px;color:#9fb0d8;font-size:12px">الدرجة:</span>${[['ALL','كل الدرجات'],['MY','درجتي ('+DVN[G.tier||1]+')'],['1',DVN[1]],['2',DVN[2]],['3',DVN[3]],['4',DVN[4]]].map(([k,l])=>fb('dv',k,l,MK.dv)).join('')}</div>${MK.dv!=='ALL'?clubSel():''}
     <div style="display:flex;overflow-x:auto;padding-bottom:5px">${[['ALL','كل اللاعبين'],['STAR','⭐ النجوم'],...Object.keys(LGN).map(k=>[k,LGN[k]])].map(([k,l])=>fb('lg',k,l,MK.lg)).join('')}</div>
     <div style="display:flex;overflow-x:auto;padding-bottom:6px"><button onclick="mkSet('aff','${MK.aff==='0'?'1':'0'}')" style="flex:none;white-space:nowrap;padding:6px 11px;margin:0 3px 0 0;border-radius:16px;border:1px solid #2c3a66;${MK.aff==='0'?'background:#141c3a;color:#dbe4ff':'background:#2ec27e;color:#06240f;font-weight:bold'}">💰 اللي أقدر أشتريه${MK.aff==='0'?'':' ✓'}</button>${['ALL','GK','DF','MF','FW'].map(x=>fb('pos',x,x==='ALL'?'كل المراكز':PN[x],MK.pos)).join('')}<span style="flex:none;width:10px"></span>${fb('sort','ovr','الأعلى تقييم',MK.sort)}${fb('sort','price','الأرخص',MK.sort)}${fb('sort','age','الأصغر',MK.sort)}</div>
     <div style="max-height:calc(100vh - 185px);min-height:150px;overflow-y:auto;background:#0f1733;border-radius:10px">${rows}${lsAll>(MK.n||60)?`<button onclick="mkSet('n',${(MK.n||60)+60})" style="width:100%;padding:12px;font-weight:bold;background:#1a2448;color:#f5c542;border:0">عرض ${Math.min(60,lsAll-(MK.n||60))} لاعب كمان (من ${lsAll})</button>`:''}</div>
@@ -59359,20 +59444,20 @@ function tMarket(){
   body(budgetCard()+`<div class="card" style="color:#b9d3ca">سعر الشراء الأساسي 1.4 من قيمة اللاعب.${G.tier>1?' سقف الصفقة لدرجتك '+money(divisionTransferLimit())+'، بجانب رصيد النادي والرواتب. السقف يشمل الإعارة ومنع التحايل بعرض مخفض.':' ميزانية النادي والرواتب هي الحد في الممتاز.'}</div><div class="card" style="padding:8px">${twBanner()}<div style="display:flex;gap:4px;margin-bottom:8px">${tb('buy','🛒 شراء وإعارة')}${tb('sell','💰 بيع لاعبين')}</div>${inner}</div>`);
 }
 function bidFor(id,f){
-  if(twBlock())return;const p=G.market.find(x=>x.id===id);if(!p)return;const denied=marketEligibility(p);if(denied){toast(denied);return}const c=Math.round(buyPrice(p)*f);
+  if(twBlock())return;const p=mkGet(id);if(!p)return;const denied=marketEligibility(p);if(denied){toast(denied);return}const c=Math.round(buyPrice(p)*f);
   if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}
   const chance=f>=.85?.55:.25;
-  if(Math.random()<chance){G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name+' بعرض مخفض');save();toast('✔ تم قبول العرض: '+money(c));hub('market')}
+  if(Math.random()<chance){G.budget-=c;mkTake(id);p.ct=4;G.squad.push(p);G.log.unshift('تم التعاقد مع '+p.name+' بعرض مخفض');save();toast('✔ تم قبول العرض: '+money(c));hub('market')}
   else{p.vm=Math.min(1.5,(p.vm||1)*1.04);toast('النادي رفض العرض، والسعر زاد شوية');hub('market')}
 }
 function loanIn(id){
-  if(twBlock())return;const p=G.market.find(x=>x.id===id);if(!p)return;const denied=marketEligibility(p);if(denied){toast(denied);return}const c=loanFee(p);
+  if(twBlock())return;const p=mkGet(id);if(!p)return;const denied=marketEligibility(p);if(denied){toast(denied);return}const c=loanFee(p);
   if(G.budget<c){toast('الميزانية لا تكفي');return}if(G.squad.length>=32){toast('الفريق ممتلئ');return}
-  G.budget-=c;G.market=G.market.filter(x=>x.id!==id);p.loan=1;G.loans=(G.loans||[]).concat(p.id);G.squad.push(p);G.log.unshift('تم استعارة '+p.name+' لحد نهاية الموسم');save();toast('✔ تمت الإعارة');hub('market')
+  G.budget-=c;mkTake(id);p.loan=1;G.loans=(G.loans||[]).concat(p.id);G.squad.push(p);G.log.unshift('تم استعارة '+p.name+' لحد نهاية الموسم');save();toast('✔ تمت الإعارة');hub('market')
 }
 function loanReturn(){
   if(!G.loans||!G.loans.length)return;const ids=G.loans.slice();
-  G.squad=G.squad.filter(p=>!ids.includes(p.id));G.loans=[];
+  G.squad.filter(p=>ids.includes(p.id)).forEach(mkBack);G.squad=G.squad.filter(p=>!ids.includes(p.id));G.loans=[];
   if(G.lineup.some(i=>i!=null&&!G.squad.find(p=>p.id===i)))G.lineup=autoPick(G.squad,G.formation);
   try{msgAdd('الإدارة','انتهت إعارة '+ids.length+' لاعب ورجعوا لأنديتهم.')}catch(e){}
 }
@@ -59736,7 +59821,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=122,APP_VN='4.9.62';
+const APP_VC=123,APP_VN='4.9.63';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -60390,8 +60475,8 @@ function goldCard(p,fl,sm){return `<div class="gc2${p.leg?' leg':''}${fl?' fl':'
 const gdTicket=(s)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.2a2.8 2.8 0 0 0 0 5.6V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.2a2.8 2.8 0 0 0 0-5.6z" fill="#f5c542" stroke="#fff3b0" stroke-width="1.2"/><path d="M14 6v12" stroke="#7a5200" stroke-width="1.4" stroke-dasharray="2 2"/><path d="M8.5 9.5l1 2 2.2.3-1.6 1.6.4 2.2-2-1-2 1 .4-2.2-1.6-1.6 2.2-.3z" fill="#7a5200"/></svg>`;
 function gdMake(def){
   if(def.leg){const p=genPlayer(def.pos,95,28);p.name=def.name;p.ovr=100;p.pot=100;p.age=28;p.leg=1;p.gold=1;p.star=1;p.ct=99;p.wg=200;p.val=pval(p);return p}
-  const row=STAR_DB.find(x=>x[0]===def.name);let p=G.market.find(x=>x.name===def.name);
-  if(p)G.market=G.market.filter(x=>x!==p);else{p=genPlayer(row?row[1]:'MF',row?row[2]:85,row?row[3]:26);p.name=def.name;if(row)p.ovr=row[2];p.star=1}
+  const row=STAR_DB.find(x=>x[0]===def.name);let p=mkGetN(def.name);
+  if(p)mkTake(p.id);else{p=genPlayer(row?row[1]:'MF',row?row[2]:85,row?row[3]:26);p.name=def.name;if(row)p.ovr=row[2];p.star=1}
   p.gold=1;p.ct=Math.max(p.ct||0,4);p.val=pval(p);return p}
 function gdCred(){ovBox(`<div style="max-width:560px;text-align:right"><h3 style="margin:0 0 6px;color:#f5c542">حقوق الصور</h3><div class="mut" style="font-size:12px;margin-bottom:6px">صور اللاعيبة من ويكيميديا كومنز بتراخيص حرة (CC BY / CC BY-SA / ملكية عامة)، اتقصّت واتضغطت. اللاعب اللي مفيش له صورة حرة بيظهر برسم عام.</div>${GD_CRED.map(c=>`<div style="font-size:11px;padding:3px 0;border-bottom:1px solid #24396b;direction:ltr;text-align:left"><b>${esc(c[0])}</b>: ${esc(c[1])} · ${esc(c[2])}<br><span style="opacity:.6">${esc(c[3])}</span></div>`).join('')}</div>`)}
 function gdPull(n){
@@ -61510,7 +61595,7 @@ function render(dt){
 
 
 /* ================= v4.0: persistent squads, match data, ratings ================= */
-const PKEYS=['id','name','pos','ovr','age','goals','ast','ap','rn','rt','yc','rc','mm','cup','cg','cap','inj','mor','ct','wg','lr','tr','req','tf'];
+const PKEYS=['id','name','pos','ovr','age','goals','ast','ap','rn','rt','yc','rc','mm','cup','cg','cap','inj','mor','ct','wg','lr','tr','req','tf','star','cl','lg'];
 function packP(p){return PKEYS.map(k=>p[k]==null?0:p[k])}
 function unpackP(a){const p={stam:100,form:0,val:0};PKEYS.forEach((k,i)=>{if(a[i]!==0&&a[i]!=null)p[k]=a[i]});return p}
 function packRep(k,v){if(k==='sq'&&Array.isArray(v)&&v.length&&!Array.isArray(v[0]))return v.map(packP);return v}
@@ -61520,6 +61605,7 @@ function unpackAll(d){
   if(d.league&&d.league.teams)d.league.teams.forEach(unpackSq);
   if(d.cup&&d.cup.teams)d.cup.teams.forEach(unpackSq);
   if(d.pool)Object.keys(d.pool).forEach(k=>unpackSq(d.pool[k]));
+  if(d.ext)Object.keys(d.ext).forEach(k=>unpackSq(d.ext[k]));
 }
 function fixPID(g){
   let mx=0;const seen=new Set();
@@ -61539,10 +61625,11 @@ function ensureSq(t){
   if(!t||t.user)return null;
   if(Array.isArray(t.sq)&&t.sq.length&&Array.isArray(t.sq[0]))t.sq=t.sq.map(unpackP);
   if(Array.isArray(t.sq)&&t.sq.length>=14)return t.sq;
+  if(G.ext&&G.ext[t.name]){const e=G.ext[t.name];unpackSq(e);t.sq=e.sq;delete G.ext[t.name];return t.sq}
   if(!G.pool)G.pool={};
   const pl=G.pool[t.name];
   if(pl&&pl.sq&&pl.sq.length>=14){unpackSq(pl);t.sq=pl.sq;t.str=Math.round(strOf(t.sq)*10)/10;return t.sq}
-  t.sq=makeSquad((t.str||55)-SQ_OFF);
+  t.sq=makeClubSquad(t.name,(t.str||55)-SQ_OFF,G.country);
   return t.sq;
 }
 function squadOf(t){
@@ -61570,6 +61657,7 @@ function rivalSeason(){
   if(!G.pool)G.pool={};
   G.league.teams.forEach(t=>{if(t.user)return;const sq=ensureSq(t);if(!sq)return;devRival(sq);G.pool[t.name]={s:G.season,sq}});
   Object.keys(G.pool).forEach(k=>{if(G.pool[k].s<G.season-1)delete G.pool[k]});
+  if(G.ext)Object.keys(G.ext).forEach(k=>{try{unpackSq(G.ext[k]);devRival(G.ext[k].sq)}catch(e){}});
 }
 function migrate(d){
   if(!d||!d.league)return d;
@@ -62179,7 +62267,7 @@ function budgetCard(){
   ['buy','bidFor','loanIn'].forEach(k=>{
     const f=o[k];
     ACT[k]=function(...a){
-      ensureCt();const p=G.market.find(x=>x.id===a[0]);if(!p)return f(...a);
+      ensureCt();const p=mkGet(a[0]);if(!p)return f(...a);
       const denied=marketEligibility(p);if(denied){toast(denied);return}const c=cost[k](p,a);
       if(c>G.budget){toast('رصيد النادي لا يكفي ('+money(G.budget)+' متاح)');return}
       const w=pwage(p);if(w>wageRoom()){toast('ميزانية الرواتب لا تكفي لراتب '+p.name+' ('+money(w)+' أسبوعيًا)');return}
