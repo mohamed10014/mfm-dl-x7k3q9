@@ -1,0 +1,60 @@
+diff -ruN a/t4/index.html b/t4/index.html
+--- a/t4/index.html	2026-12-04 18:14:41.840619635 +0200
++++ b/t4/index.html	2026-12-04 18:14:41.918559499 +0200
+@@ -50902,6 +50902,7 @@
+     p.x=wx(T,p.fx);p.z=wz(T,p.fz);p.tx=p.x;p.tz=p.z;p.mesh.position.set(p.x,0,p.z)})});
+   M={fx,H,A,U,O,teams:[H,A],score:[0,0],min:0,sec:0,state:'play',speed:1,paused:false,owner:null,anim:null,log:[],scorers:{},
+      ev:[],ps:{},stats:[{sh:0,on:0,poss:0,foul:0,co:0},{sh:0,on:0,poss:0,foul:0,co:0}],half:1,dur:0,over:false,instant:false,kick:true,pauseT:0,hold:0,userSubs:0};
++  if(!MODELS.ubl&&!MODELS.ubc&&typeof loadModels==='function'){try{loadModels();let _t=0;const _iv=setInterval(()=>{_t++;if(MODELS.ubl||MODELS.ubc){clearInterval(_iv);try{R.players.forEach(p=>{try{R.scene.remove(p.mesh)}catch(e){}p.mesh=mkPlayerMesh(p.team.col,p.pos==='GK',p,p.team);R.scene.add(p.mesh);addBlobShadow(p.mesh,2.0,0.78)});window.__rb='done'}catch(e){window.__rb='err '+e.message}}else if(_t>240)clearInterval(_iv)},250)}catch(e){window.__rb='err0 '+e.message}}
+   H.idx=0;A.idx=1;try{[U,O].forEach(T=>T.pl.forEach(p=>PS(p)));M.slots=U.pl.map(p=>({id:p.id,n:p.name,pos:p.pos,z:Math.round(p.z)}))}catch(e){}
+   kickoff(H);
+   $('#sbH').textContent=H.name;$('#sbA').textContent=A.name;
+@@ -57638,7 +57639,7 @@
+   else{const b=new THREE.Box3().setFromObject(gl.scene);gl.h=Math.max(.3,b.max.y-b.min.y);gl.y0=b.min.y}
+ }
+ let MLOADING=null;
+-function loadModels(onprog,timeoutMs){
++function loadModels(onprog,timeoutMs){try{window.__load=loadModels}catch(e){}
+   if(MLOADING)return MLOADING;
+   const keys=Object.keys(MFILES).filter(k=>(k!=='ubl'||SET.q===0)&&(k!=='ubh'||SET.q===2));let done=0;const keysN=keys.length;
+   const one=k=>new Promise(res=>{
+@@ -58062,7 +58063,7 @@
+       p.needsUpdate=true;g.computeBoundingSphere&&g.computeBoundingSphere();g.computeBoundingBox&&g.computeBoundingBox()});
+   }catch(e){window.__momoErr&&window.__momoErr('fixHair '+e.message)}
+ }
+-function makeFootballer(o){
++function makeFootballer(o){try{window.__models=function(){return Object.keys(MODELS)};window.__setq=function(){return SET.q}}catch(e){}
+   const gl=(SET.q===0&&MODELS.ubl)?MODELS.ubl:(SET.q===2&&MODELS.ubh)?MODELS.ubh:MODELS.ubc;if(!gl)return makeHuman(o);
+   const hd=gl===MODELS.ubh;
+   fixHair(gl);
+@@ -60735,6 +60736,7 @@
+   (btns||[]).forEach(b=>w.appendChild(b));d.appendChild(w);
+ }
+ function csProg(txt,p){const t=document.getElementById('csMsg'),f=document.getElementById('csBar');if(t)t.textContent=txt;if(f)f.style.width=Math.max(3,Math.min(100,p))+'%'}
++try{window.__ensureWorld=ensureWorld;window.__getModels=function(){return MODELS}}catch(e){}
+ const nextTick=()=>new Promise(r=>setTimeout(r,60));
+ let WORLD_BUSY=false;
+ async function ensureWorld(cb,skipModels){
+@@ -63446,10 +63448,4 @@
+ }
+ 
+ boot();
+-</script><script>
+-(function(){setTimeout(()=>{try{splashGo()}catch(e){}},1200);
+-setTimeout(()=>{try{newCareer('ahly')}catch(e){}},3200);
+-setTimeout(()=>{try{startMatch()}catch(e){}},6500);
+-})();
+-</script>
+-</body></html>
+\ No newline at end of file
++</script></body></html>
+\ No newline at end of file
+diff -ruN a/t4/sw.js b/t4/sw.js
+--- a/t4/sw.js	2026-12-04 18:14:41.842433122 +0200
++++ b/t4/sw.js	2026-12-04 18:14:41.920329163 +0200
+@@ -1,4 +1,4 @@
+-const V='momo-fm-4.9.67';
++const V='momo-fm-4.9.67-t5';
+ self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./title/logo.jpg']).catch(()=>{})))});
+ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+ self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
