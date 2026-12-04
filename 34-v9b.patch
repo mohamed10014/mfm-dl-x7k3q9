@@ -1,0 +1,34 @@
+--- a/t4/index.html	2026-12-05 00:22:13.177903582 +0200
++++ b/t4/index.html	2026-12-05 00:22:13.178891503 +0200
+@@ -59840,7 +59840,7 @@
+   const pr=own?Math.round(pval(p)*.8):buyPrice(p);
+   const btn=own?`<button onclick="ovClose();sellAsk(${p.id})" style="padding:10px 12px;margin:3px;font-weight:bold">بيع فوري ${money(pr)}</button><button onclick="ovClose();listGo(${p.id})" style="padding:10px 12px;margin:3px">${p.lst?'إلغاء العرض':'📢 اعرضه للبيع (سعر أعلى)'}</button>`:`<div style="background:#0d1530;border:1px solid #2c3a66;border-radius:12px;padding:10px;margin:2px 0 6px;text-align:right">
+     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px"><b style="color:#f5c542">عرضك للنادي</b><span id="mkOfAmt" style="font-weight:bold"></span></div>
+-    <input id="mkOf" type="range" min="70" max="100" step="5" value="85" oninput="mkOfferUpd(${p.id})" style="width:100%;margin:8px 0;accent-color:#f5c542">
++    <input id="mkOf" dir="ltr" type="range" min="70" max="100" step="5" value="85" oninput="mkOfferUpd(${p.id})" style="width:100%;margin:8px 0;accent-color:#f5c542">
+     <div style="display:flex;justify-content:space-between;font-size:12px;gap:6px"><span id="mkOfCh" style="font-weight:bold"></span><span id="mkOfRest"></span></div>
+     <button id="mkOfGo" onclick="mkOfferGo(${p.id})" style="width:100%;margin-top:8px;padding:12px;font-weight:bold;font-size:15px;background:#1fa855;color:#fff;border:0;border-radius:10px"></button>
+     <div style="display:flex;gap:6px;margin-top:6px"><button onclick="mkAct('buy',${p.id})" style="flex:1;padding:10px;font-weight:bold">اشتري فورًا ${money(pr)}</button><button onclick="mkAct('loanIn',${p.id})" style="flex:1;padding:10px">إعارة ${money(loanFee(p))}</button></div></div>`;
+@@ -64435,19 +64435,19 @@
+   const swing=(to)=>{if(anim)clearInterval(anim);const from=piv.rotation.y;let k=0;anim=setInterval(()=>{k++;const u=Math.min(1,k/22);piv.rotation.y=from+(to-from)*(1-Math.pow(1-u,3));if(u>=1){clearInterval(anim);anim=null}},16)};
+   const addI=()=>{[z-s*1.0,z+s*1.0].forEach(zz=>{addInt(xm,zz,1.5,'افتح الباب',open,'🚪');d.ints.push(loc.ints[loc.ints.length-1])})};
+   const close=()=>{if(!d.open)return;d.open=false;if(watch){clearInterval(watch);watch=null}
+-    if(!loc.col.includes(col))loc.col.push(col);swing(0);if(W.cur===loc)addI()};
++    if(!loc.col.includes(col))loc.col.push(col);piv.visible=true;swing(0);if(W.cur===loc)addI()};
+   const open=()=>{
+     if(d.open)return;d.open=true;
+     const i=loc.col.indexOf(col);if(i>=0)loc.col.splice(i,1);
+     loc.ints=loc.ints.filter(x=>!d.ints.includes(x));d.ints=[];
+-    swing(-sgn*s*82*Math.PI/180);
++    d.side=(W.pos.z>=z?1:-1);piv.visible=true;swing(d.side*sgn*92*Math.PI/180);
+     try{toast('🚪 فتحت الباب')}catch(e){}
+     let away=0;
+     watch=setInterval(()=>{if(W.cur!==loc){clearInterval(watch);watch=null;d.open=false;piv.rotation.y=0;if(!loc.col.includes(col))loc.col.push(col);{const pv=W.cur;W.cur=loc;addI();W.cur=pv}return}
+       const dx=W.pos.x-xm,dz=W.pos.z-z;if(Math.hypot(dx,dz)>3.4){away++;if(away>=4)close()}else away=0},400);
+   };
+   addI();
+-  d.auto=setInterval(function(){try{if(d.open||W.cur!==loc)return;if(Math.hypot(W.pos.x-xm,W.pos.z-z)<2.6)open()}catch(e){}},280);
++  d.auto=setInterval(function(){try{if(d.open&&W.cur===loc&&d.side){const pd=(W.pos.z-z)*d.side;piv.visible=!(pd<-0.9)}if(d.open||W.cur!==loc)return;if(Math.hypot(W.pos.x-xm,W.pos.z-z)<2.6)open()}catch(e){}},280);
+   DOORS.push(d);
+ }
+ 
