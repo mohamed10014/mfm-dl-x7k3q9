@@ -1,0 +1,387 @@
+--- a/t4/index.html	2026-12-04 21:13:47.458410825 +0200
++++ b/t4/index.html	2026-12-04 21:13:47.462410825 +0200
+@@ -129,6 +129,11 @@
+ .momo .cmt-in button{background:#1d3a5c;border:1px solid #2a3a63;border-radius:10px;padding:6px 14px;font-size:13px;color:#cfe6ff}
+ @media(max-width:700px){.momo .post-img{height:110px}.momo .post-t{font-size:14.5px}}
+ </style>
++<style>
++.momo .cmt-more{font-size:12.5px;color:#2de2c4;font-weight:800;cursor:pointer;padding:5px 0 2px}
++.momo #feedMoreBtn{padding:9px 18px;font-size:13.5px;border-radius:22px;border:0}
++.momo .feed-hd h3{margin-bottom:8px}
++</style>
+ </head><body><div class="momo" id="momo-root" dir="rtl">
+ <div id="app"></div>
+ <div id="game">
+@@ -62917,80 +62922,191 @@
+ }
+ function notifF(k){G.nf2=k;hub('notif')}
+ Object.assign(window,{notifF,genWorldNews,newsOpen});Object.assign(ACT,{newsOpen});
+-/* ===== v6: كورة في الجول - فيد اجتماعي ===== */
++/* ===== v8: كورة في الجول - توليد تركيبي متنوع ===== */
+ function fHash(s){let h=0;s=String(s);for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h}
+-const FAN_NAMES=['أحمد المصري','ميدو','حسن الشامي','عمرو صلاح','سلمى','كريم عبد الله','نور','طارق','يوسف حسن','شادي','بسنت','مصطفى','زياد','هاني','محمود عبد الستار'];
+-const FAN_LINES=['يا جماعة الفريق ده فيه روح والله','المدرب لازم يلعب بالتشكيل ده كل ماتش','الدفاع محتاج تعديل بصراحة','اللاعب ده موهبة بس عايز وقت','لو كملنا كده هناخد الدوري بسهولة','هاتولنا مهاجم بجد بقى','الجمهور هو السر','كورة في الجول أحسن حاجة حصلت','الواحد بقى بيفرح بجد','الفريق محتاج صبر شوية','الحكم كان ظالم والله','الجول ده يستاهل أحسن من كده'];
+-const FAN_REPLY=['اتفق','كلام سليم','بجد؟','الله ينور','تمام','😂','والله صح'];
++function vRng(seed){let s=(seed>>>0)||1;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
++const vFN=['أحمد','محمد','مصطفى','كريم','عمرو','حسن','طارق','يوسف','شادي','محمود','هاني','سيف','زياد','رضا','إسلام','وليد','جمال','عبده','شريف','سامح','علاء','أيمن','بلال','تامر','خالد','سيد','عصام','فتحي','مينا','نادر'];
++const vLN=['المصري','عبد الله','الشامي','صلاح','حسن','السيد','النجار','البحيري','الجندي','منصور','الشرقاوي','عبد الرحمن','الطحاوي','المرسي','سليم','فهمي','قنديل','الشيخ','رمضان','بدوي','شعراوي','سعفان','جابر','الحلواني','الشاذلي'];
++const vNICK=['','','','','كابتن ','بيبو ','ميدو ','حمادة ','زيكا ','أستاذ '];
++const vPOS=['مهاجم','جناح أيسر','جناح أيمن','صانع ألعاب','وسط مدافع','قلب دفاع','ظهير أيسر','حارس مرمى'];
++const vCOMP=['الدوري الممتاز','كأس مصر','دوري أبطال أفريقيا','السوبر المحلي'];
++const vVEN=['استاد القاهرة','ملعب برج العرب','استاد الإسماعيلية','ملعب السلام','استاد السويس','ملعب المقاولون'];
++const vREFS=['محمد عادل','أحمد الغندور','محمود البنا','أمين عمر','طارق مجدي','محمد معروف'];
++const vAGES=[17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34];
++function vFan(r){return vNICK[Math.floor(r()*vNICK.length)]+vFN[Math.floor(r()*vFN.length)]+' '+vLN[Math.floor(r()*vLN.length)]}
++function vTeam(r,not){const ts=(G&&G.league&&G.league.teams)||[];let n=(G&&G.club)||'الفريق';for(let i=0;i<8;i++){const t=ts[Math.floor(r()*ts.length)];if(t&&t.name&&t.name!==not){n=t.name;break}}return n}
++function vPlayer(r){const sq=(G&&G.squad)||[];if(sq.length&&r()<0.4){const p=sq[Math.floor(r()*sq.length)];if(p&&p.name)return p.name}return vFan(r)}
++function vMoney(r,a,b){const v=Math.round((a+r()*(b-a))/100)*100;return v.toLocaleString('en-US')}
++const vKINDS=['result','transfer','injury','board','leak','sack','derby','award','youth','stadium','ref','poll','quote'];
++const vKLAB={result:'نتائج',transfer:'انتقالات',injury:'إصابات',board:'الإدارة',leak:'تسريبات',sack:'إقالات',derby:'ديربي',award:'جوائز',youth:'ناشئين',stadium:'ملعب',ref:'تحكيم',poll:'استفتاء',quote:'تصريحات'};
++/* ---- بانى البوستات: كل نوع بقالبه الخاص ---- */
++function vBuild(i,salt){
++  const r=vRng(fHash('p'+i+'_'+(salt||0)));
++  const kind=vKINDS[Math.floor(r()*vKINDS.length)];
++  const a=vTeam(r),b=vTeam(r,a),pl=vPlayer(r),pos=vPOS[Math.floor(r()*vPOS.length)];
++  const comp=vCOMP[Math.floor(r()*vCOMP.length)],ven=vVEN[Math.floor(r()*vVEN.length)],ref=vREFS[Math.floor(r()*vREFS.length)];
++  const x=Math.floor(r()*4),y=Math.floor(r()*3),sc=x+'-'+y,min=1+Math.floor(r()*90);
++  const mgr=(G&&G.coach)||'المدرب',fee=vMoney(r,300000,12000000),age=vAGES[Math.floor(r()*vAGES.length)];
++  const wk=1+Math.floor(r()*34),rk=1+Math.floor(r()*18),att=vMoney(r,4000,60000),inj=1+Math.floor(r()*10);
++  const ctx={kind:kind,a:a,b:b,pl:pl,pos:pos,comp:comp,ven:ven,ref:ref,sc:sc,min:min,mgr:mgr,fee:fee,age:age,wk:wk,rk:rk,att:att,inj:inj,win:x>=y?a:b,lose:x>=y?b:a,scorer:vPlayer(r),gk:vPlayer(r)};
++  let t='',bd='';
++  if(kind==='result'){
++    const T=['%A يفوز على %B %S في %C','%B يسقط أمام %A %S','%A يحسمها أمام %B %S بفضل هدف %M','%S… %A يخطف النقاط من %B في %C','هدف في الدقيقة %M يمنح %A فوزاً على %B','%A يواصل الضغط بثلاثية في مرمى %B','%B يهدر فرصة ثمينة بعد خسارة %S أمام %A','%C: %A يتجاوز %B بصعوبة %S'];
++    const B=['حسم %A المباراة لصالحه بعد شوط أول متكافئ، وجاء الهدف الحاسم في الدقيقة %M عبر %P. %B حاول الرجوع في النتيجة لكن دفاع %A صمد حتى النهاية.','أهدر %B أكثر من فرصة واضحة أمام المرمى، ودفع الثمن بهدف %P في الدقيقة %M. المباراة أقيمت على %V وسط حضور %N متفرج.','سيطر %A على الكرة بنسبة واضحة، وترجم ذلك بهدفين قبل الاستراحة. %B قلّص الفارق في الدقيقة %M لكن الوقت لم يكف.','اللقاء الذي أداره %R شهد ثلاث بطاقات صفراء واحتساب ركلة جزاء في الشوط الثاني، قبل أن يحسم %A النتيجة %S.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='transfer'){
++    const T=['%A يقترب من ضم %P من %B','%P يوقع لـ%A مقابل %F يورو','عرض رسمي من %A لضم %P','%B ترفض عرض %A لضم %P','%P يجري الفحص الطبي قبل الانتقال لـ%A','صفقة تبادلية بين %A و%B تشمل %P','%A يحسم صفقة %P في الساعات الأخيرة','%P يطلب الرحيل عن %B بعد عرض %A'];
++    const B=['الاتفاق وصل لمراحله الأخيرة، والصفقة تنتظر موافقة اللاعب على الشروط الشخصية. %P يلعب في مركز %O وعمره %G سنة.','إدارة %A قدمت %F يورو مقابل الحصول على خدمات %P، مع بند بيع مستقبلي. %B تدرس العرض قبل الرد النهائي.','اللاعب %P تدرب منفرداً اليوم في انتظار إنهاء الإجراءات، والجهاز الفني لـ%A يضعه ضمن خطته للموسم المقبل.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='injury'){
++    const T=['إصابة تُبعد %P عن %A لمدة %J أسابيع','%A يفقد جهود %P قبل مواجهة %B','%P يخرج مصاباً من مران %A','فحص طبي يؤكد إصابة %P في العضلة الخلفية','%P يعود للتدريبات بعد غياب %J أسابيع','إصابة %P تثير قلق الجهاز الفني في %A'];
++    const B=['الفحص الأولي أشار إلى إجهاد في العضلة الخلفية، وسيخضع %P لأشعة لتحديد مدة الغياب بدقة. الجهاز الطبي في %A يتابع الحالة يومياً.','اللاعب %P غادر المران مبكراً بعد شعوره بآلام، ويغيب عن مواجهة %B في %C. البديل المرشح في مركز %O لم يُحدد بعد.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='board'){
++    const T=['مجلس إدارة %A يعقد جلسة طارئة','%A يعلن عن خطة تطوير للمرافق','إدارة %A تحسم ملف المستحقات قبل نهاية الشهر','%A يبحث ملف التعاقدات في اجتماع الليلة','مجلس %A يقر زيادة ميزانية الفريق الأول','%A يعلن نتائج الاجتماع الفني مع الجهاز'];
++    const B=['الاجتماع ناقش ميزانية الموسم وملف الرواتب، وانتهى بتفويض الجهاز الفني بتحديد احتياجاته في مركزين. القرارات النهائية تُعلن بعد اعتماد الميزانية.','المجلس اعتمد صرف المستحقات المتأخرة على دفعتين، وطالب بتقرير شهري عن الإنفاق. ملف %P كان الأبرز على الطاولة.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='leak'){
++    const T=['تسريب: %A يستهدف %P من %B','تسريب: خلاف داخل %A حول مركز %O','مصدر: اجتماع سري في %A لبحث تغيير الجهاز','تسريب: قائمة مرشحين لتدعيم هجوم %A','تسريب: بند جزائي في عقد %P يثير جدلاً','مصدر مقرب: %A يفكر في تغيير الخطة أمام %B'];
++    const B=['المصدر تحدث بشرط عدم ذكر اسمه، والمعلومة لم تتأكد من %A حتى الآن. ما تسرب يتحدث عن %F يورو وراتب سنوي مرتفع.','ما رشح حتى الآن لا يعدو كونه كلاماً داخل أروقة النادي، وقد ينفيه المسؤولون صباح الغد. لا توجد أوراق رسمية تثبت الصفقة.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='sack'){
++    const T=['إقالة مدرب %A بعد سلسلة نتائج مخيبة','%A يستقر على إقالة الجهاز الفني','استقالة مدرب %A بعد ضغط الجماهير','%B تبحث عن بديل بعد رحيل المدرب','إدارة %A تحسم مصير المدرب خلال ساعات','رحيل مفاجئ لمدرب %A قبل قمة %B'];
++    const B=['القرار جاء بعد %J مباريات دون فوز، ومجلس الإدارة بدأ اتصالاته بمدربين متاحين. أسماء المرشحين تُعلن خلال أيام.','الجهاز الفني رحل بالتراضي بعد جلسة مع الإدارة، ويقود التدريبات مؤقتاً المدرب المساعد حتى التعاقد مع بديل.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='derby'){
++    const T=['قمة مرتقبة بين %A و%B على %V','ديربي %A و%B: كل ما تحتاج معرفته','%A يدخل القمة بمعنويات مرتفعة أمام %B','%B يستعد للديربي بتدريبات مغلقة','قمة %C: %A و%B وجهاً لوجه','حضور جماهيري كبير في ديربي %A و%B'];
++    const B=['الفريقان يدخلان اللقاء بفارق نقطتين في الجدول، والمدربان يفضلان الحذر في الشوط الأول. التذاكر نفدت قبل 48 ساعة من المباراة.','%A يفتقد جهود %P للإصابة، بينما %B يستعيد حارسه الأساسي. اللقاء يُدار تحكيمياً بواسطة %R وسط حضور يقترب من %N متفرج.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='award'){
++    const T=['%P مرشح لجائزة أفضل لاعب في %C','%A يرشح %P لجائزة الجمهور','جوائز %C: %P على رأس القائمة','%P يفوز بجائزة هدف الشهر','جائزة أفضل مدرب: %M ضمن المرشحين','%P يدخل تاريخ %A بجائزة جديدة'];
++    const B=['التصويت مفتوح لمدة أسبوع، ويشارك فيه الجمهور والصحافة. %P سجل %J أهداف في %W جولة حتى الآن.','الجائزة تُمنح بناء على أرقام الموسم، و%P يتقدم على أقرب منافسيه بفارق واضح في التقييم الفني.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='youth'){
++    const T=['%A يصعد %P (١٨ سنة) للفريق الأول','أكاديمية %A تخرج موهبة جديدة في مركز %O','%P يقود ناشئي %A للفوز في الدوري','عقد احترافي أول لـ%P مع %A','ناشئو %A يتأهلون لنهائي بطولة الشباب','%P: من فريق الشباب إلى قائمة %A'];
++    const B=['اللاعب %P ظهر في تدريبات الفريق الأول خلال الأسبوعين الماضيين، وأقنع الجهاز الفني بقدرته على المشاركة. عمره %G سنة ويلعب في مركز %O.','الأكاديمية اعتمدت على تصعيد ثلاثة لاعبين هذا الموسم، و%P هو الأبرز بينهم بأرقام جيدة في بطولة الشباب.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='stadium'){
++    const T=['%A يبدأ أعمال تطوير %V','توسعة المدرجات في %V ترفع الطاقة لـ%N متفرج','ملعب %A جاهز لاستضافة %C','أرضية جديدة في %V قبل مواجهة %B','%A يعلن موعد افتتاح المرحلة الأولى من التطوير','إضاءة جديدة في %V قبل القمة'];
++    const B=['الأعمال تشمل تجديد المدرجات وأرضية الملعب وغرف خلع الملابس، على أن ينتهي الجزء الأول قبل الجولة المقبلة من %C.','إدارة %A أكدت أن المباريات ستُقام كما هو مقرر، وأن التطوير سيجري على مراحل دون تعطيل جدول الفريق.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='ref'){
++    const T=['%R يدير قمة %A و%B','جدل تحكيمي في مباراة %A و%B','%C تعتمد تقنية الفيديو في مباريات الجولة','%R: قرار ركلة الجزاء كان صحيحاً','انتقادات لقرارات %R في مباراة %A','لجنة الحكام تعلن طاقم مباراة %A و%B'];
++    const B=['اللجنة راجعت اللقطات وأكدت صحة القرارات المؤثرة، مع ملاحظة تحذيرية لطاقم التحكيم في الشوط الثاني.','%A تقدم باحتجاج رسمي على إدارة اللقاء، وطلبت مراجعة لقطة ركلة الجزاء في الدقيقة %M.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else if(kind==='poll'){
++    const T=['استفتاء الجمهور: من الأحق بمركز %O في %A؟','تصويت: هل يحتاج %A لضم %P؟','استفتاء: من أفضل لاعب في %A هذا الشهر؟','تصويت الجمهور: هل يقدر %A على الفوز بـ%C؟','استفتاء: نتيجة %A و%B القادمة؟','تصويت: أكثر لحظة مؤثرة في مباراة %A'];
++    const B=['التصويت متاح لكل الجماهير، والنتيجة الأولية تميل لصالح %P بنسبة %J بالمئة حتى الآن. التصويت يُغلق قبل المباراة بساعات.','الخيارات مطروحة للنقاش، وأرقام الموسم تشير لتقارب كبير بين المرشحين. شارك برأيك في التعليقات.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  } else {
++    const T=['%M: نحن مطالبون بالفوز في كل مباراة','%M يوضح سبب تغييراته أمام %B','%M: %P يستحق الفرصة كاملة','تصريحات %M قبل مواجهة %B','%M: الجمهور يستحق أفضل من ذلك','%M يرد على الانتقادات بعد مباراة %A'];
++    const B=['المدرب أكد في المؤتمر الصحفي أن الفريق يعمل على تصحيح الأخطاء الدفاعية، وأن التغييرات جاءت بدافع فني لا أكثر.','%M قال إن %P في حالة بدنية جيدة، وإن مركز %O هو الأكثر احتياجاً للتدعيم في الفترة المقبلة.'];
++    t=T[Math.floor(r()*T.length)];bd=B[Math.floor(r()*B.length)];
++  }
++  const fill=function(s){return s.replace(/%A/g,ctx.a).replace(/%B/g,ctx.b).replace(/%C/g,ctx.comp).replace(/%V/g,ctx.ven).replace(/%R/g,ctx.ref).replace(/%P/g,ctx.pl).replace(/%O/g,ctx.pos).replace(/%M/g,ctx.min).replace(/%F/g,ctx.fee).replace(/%J/g,ctx.inj).replace(/%W/g,ctx.wk).replace(/%G/g,ctx.age).replace(/%N/g,ctx.att).replace(/%S/g,ctx.sc)};
++  ctx.title=fill(t);ctx.body=fill(bd);
++  return {id:'a'+i+'_'+(salt||0),k:kind,club:ctx.a,s:1,w:ctx.wk,when:'قبل '+(1+Math.floor(r()*11))+(r()<.4?' ساعة':' يوم'),likes:60+Math.floor(r()*2400),ncmt:8+Math.floor(r()*30),t:ctx.title,b:ctx.body,ctx:ctx};
++}
++/* ---- التعليقات: مبنية من موضوع البوست ---- */
++const vOPEN=['بصراحة','والله','يا جماعة','أنا شايف','من رأيي','بجد','صدقني','بالعقل كده','مش عارف ليه','اللي أنا متأكد منه','على فكرة','خلينا نتكلم بصراحة'];
++const vCLOSE=['والدوري هييجي','والماتش الجاي أهم','وربنا يستر','ومحتاجين صبر','وكملوا كده','والحساب في الآخر','وأنا معاهم في الكلام ده','وخلاص بقى','ومش عايزين كلام زيادة','والأرقام مش بتكدب'];
++function vMiddles(c,r){
++  const k=c.kind,a=c.a,b=c.b,pl=c.pl,pos=c.pos,sc=c.sc,min=c.min,mg=c.mgr,comp=c.comp,ven=c.ven,ref=c.ref;
++  const M={
++    result:[a+' كان أحسن من '+b+' بفرق واضح','لو '+b+' كان استغل الفرص كان زمانه فايز','الهدف بتاع '+pl+' في الدقيقة '+min+' ده مش طبيعي','دفاع '+a+' لعب مباراة كبيرة','خط الوسط هو اللي كسب '+a+' الماتش','بعد '+sc+' كده مفيش كلام عن حظ','الحكم كان المفروض يحسب وقت بدل ضايع أكتر','أنا قلت من الأول إن '+a+' هيكسب','الملعب '+ven+' دايماً بيجيب لنا نتايج كويسة','غياب '+b+' عن مستواه واضح من أول الجولة'],
++    transfer:[a+' لو خد '+pl+' يبقى قفل المركز','السعر '+c.fee+' يورو مبالغ فيه بصراحة',''+pl+' عنده '+c.age+' سنة وده السن المناسب','أنا مش مقتنع إن '+b+' هتوافق تفرط فيه','الصفقة دي محتاجة بند إعادة بيع','مركز '+pos+' هو اللي محتاج تدعيم مش الهجوم','لو الصفقة تمت لازم يلعب أساسي مش بديل','إدارة '+a+' بتشتغل صح المرة دي','فلوس '+c.fee+' يورو كانت تجيب اتنين في نفس المركز','مش هنحكم قبل ما نشوفه في الملعب'],
++    injury:[a+' بلا '+pl+' هتلاقي مشكلة في '+pos,'الإصابة دي جت في وقت غلط قبل '+b,''+pl+' دايماً بيتعب في العضلة الخلفية','الجهاز الطبي محتاج مراجعة',''+c.inj+' أسابيع غياب رقم كبير','البديل لازم ياخد فرصته كاملة','كنا محتاجينه في القمة الجاية','المران الزيادة هي سبب الإصابات دي','ربنا يقومه بالسلامة','من غير '+pl+' الخطة لازم تتغير'],
++    board:['اجتماع '+a+' ده كان لازم من زمان','ملف المستحقات هو الأهم','يا ريت القرارات تتنفذ مش تفضل كلام','الميزانية محتاجة توزيع صح',''+a+' محتاج خطة واضحة مش تصريحات','التطوير في المرافق هيفرق مع الفريق','لو الدعم مكمل كده الفريق هيقف','أهم حاجة نثبت '+mg+' في مكانه','محتاجين شفافية في الأرقام','القرارات دي بتأثر على اللاعيبة نفسياً'],
++    leak:['تسريبات كل يوم ومفيش حاجة بتتحقق','لو الخبر صح يبقى '+a+' بيكسب حاجة كبيرة','مصدر مجهول يعني مش موثوق','كلام جرانين لحد ما النادي يعلن',''+pl+' مش هيقبل يقعد بديل','أنا مش مصدق غير لما يوقع','الصحافة بتحب تبيع أخبار','لو ده حصل يبقى '+pos+' اتقفل خلاص','المفروض النادي يطلع ينفي أو يأكد','أنا مستني البيان الرسمي'],
++    sack:['القرار صح لو النتايج مش موجودة',''+mg+' كان محتاج وقت أكتر بصراحة','تغيير المدرب مش دايماً حل',''+a+' بيدور على اسم كبير مش على حل','لازم الجهاز المعاون يراجع نفسه','اللاعيبة هي اللي قصرت مش المدرب','مين البديل بقى؟',''+c.inj+' ماتش من غير فوز رقم يخوف','قرار متأخر بصراحة','الجمهور صبره خلص'],
++    derby:['الديربي ده مش ماتش عادي',''+a+' و'+b+' الاتنين محتاجين النقاط','التذاكر خلصت وأنا مش لاقي مكان',''+ven+' هيكون مليان ومش هينفع حد يغلط','التعادل مش وحش في قمة زي دي',''+pl+' لازم يبدأ أساسي','الحماس الزيادة بتبوظ الماتشات دي','أنا متوقع '+sc+' بصراحة',''+mg+' لازم يلعب حذر في الأول','أي نتيجة غير الفوز مش هتعدي'],
++    award:[''+pl+' يستاهل الجايزة','التصويت كله بيروح للنجوم الكبيرة',''+a+' عنده لاعبين أحسن من كده','الجوايز مبتعبرش عن المجهود الحقيقي',''+pl+' أرقامه بتتكلم','مفيش حد قريب من مستواه السنة دي','الجايزة دي محتاجة معايير واضحة',''+mg+' كان يستاهل أفضل مدرب','أنا مصوت لـ'+pl,'الجايزة مش هتغير حاجة في الملعب'],
++    youth:[''+pl+' ده مستقبل '+a,'عمره '+c.age+' سنة ومستواه كده؟','الأكاديمية بتشتغل صح','لازم ياخد دقايق لعب مش يقعد على الدكة','موهبة بس محتاج جسم','الناشئين هم الحل في الأزمة المالية','يا ريت الأندية تهتم بالناشئين أكتر',''+pl+' لازم يلعب في مركز '+pos+' مش غيره','كده كده هيتحول للاحتراف بره','أنا متابع '+pl+' من سنة'],
++    stadium:['التطوير ده مهم للجمهور',''+ven+' محتاج توسعة من زمان','الطاقة الاستيعابية '+c.att+' مش كفاية','الأرضية الجديدة هتفرق في اللعب','يا ريت يخلصوا قبل '+comp,'المدرجات محتاجة مظلات','إضاءة '+ven+' كانت مشكلة في الماتشات الليلية','الملعب ده تاريخ وبيتطور','التذاكر هتغلى بعد التطوير','أهم حاجة الأمان في المدرجات'],
++    ref:['قرارات '+ref+' كانت غريبة','الفار موجود ومش بيستخدم صح','ركلة الجزاء دي مش موجودة',''+a+' بيتظلم في التحكيم كل جولة','الحكام محتاجين معسكرات تدريب','مش كل خطأ تحسبه مؤامرة','لو القرار صح مفيش كلام',''+b+' استفاد من قرار مؤثر','التحكيم المصري محتاج تطوير','لجنة الحكام لازم تطلع توضح'],
++    poll:['أنا مصوت لـ'+pl,''+pos+' هو المركز اللي محتاج تدعيم فعلاً','الاستفتاء ده هيحل حاجة؟',''+a+' محتاج لاعب في المركز ده من زمان','رأيي إن '+b+' مش قد المنافسة','التصويت بيبان فيه التحيز',''+pl+' مش جاهز لضغط الماتشات','الجمهور شايف اللي الإدارة مش شايفاه','لو الاختيار بإيدي هختار '+pl,'أنا مع '+mg+' في الاختيار'],
++    quote:[''+mg+' بيتكلم صح بس التنفيذ صفر','تصريحات قبل الماتشات بقت عادة','المدرب محتاج يدعم '+pl+' أكتر','كلام جميل ومفيش نتيجة',''+a+' محتاج يشتغل على الدفاع الأول','لو الكلام ده اتنفذ كنا فوق','المدرب بيداري على اللاعيبة','أنا مع المدرب في النقطة دي',''+comp+' مش سهل زي ما بيتقال','الماتش الجاي هو اللي هيحكم']
++  };
++  return (M[k]||M.result);
++}
++function vArchC(p,n,seen){
++  const out=[];const r=vRng(fHash(p.id+'cm')+((seen&&seen.size)||0));
++  let guard=0;
++  while(out.length<n&&guard<n*14){
++    guard++;
++    const M=vMiddles(p.ctx||{kind:p.k},r);
++    const core=M[Math.floor(r()*M.length)];
++    const shape=Math.floor(r()*6);
++    let line;
++    if(shape===0)line=vOPEN[Math.floor(r()*vOPEN.length)]+' '+core;
++    else if(shape===1)line=core+'، '+vCLOSE[Math.floor(r()*vCLOSE.length)];
++    else if(shape===2)line=vOPEN[Math.floor(r()*vOPEN.length)]+' '+core+'، '+vCLOSE[Math.floor(r()*vCLOSE.length)];
++    else if(shape===3)line=core+'!';
++    else if(shape===4)line=core+'؟';
++    else line=core;
++    if(seen&&seen.has(line))continue;
++    if(seen)seen.add(line);
++    out.push({n:vFan(r),t:line,l:Math.floor(r()*46),r:r()<0.3?vCLOSE[Math.floor(r()*vCLOSE.length)]:''});
++  }
++  while(out.length<n){out.push({n:vFan(r),t:(vMiddles(p.ctx||{kind:p.k},r))[Math.floor(r()*8)]+' '+vCLOSE[Math.floor(r()*vCLOSE.length)],l:Math.floor(r()*30),r:''})}
++  return out;
++}
++
++/* ---- واجهة الفيد ---- */
++const vHRT='<svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:12px;height:12px"><path d="M12 21s-7-4.6-9.3-8.2C.6 9.6 2.2 6 5.6 6c2 0 3.2 1.1 4.4 2.6C11.2 7.1 12.4 6 14.4 6c3.4 0 5 3.6 2.9 6.8C19 16.4 12 21 12 21z"/></svg>';
++const vARCHN=640;
+ function feedSrc(k){
+-  const m={me:['فريقك','#2de2c4'],club:['النادي','#39b7ff'],league:['الدوري','#f5c542'],world:['عالمي','#9b7bff'],leak:['مصدر خاص','#ffb86b'],sack:['أخبار الأندية','#ff5d73'],coach:['المدرب','#7ee787']};
++  const m={result:['نتائج','#2de2c4'],transfer:['انتقالات','#39b7ff'],injury:['إصابات','#ff8f6b'],board:['الإدارة','#f5c542'],leak:['مصدر خاص','#ffb86b'],sack:['إقالات','#ff5d73'],derby:['ديربي','#ff6bd6'],award:['جوائز','#ffd166'],youth:['ناشئين','#7ee787'],stadium:['ملعب','#8ab4ff'],ref:['تحكيم','#c792ea'],poll:['استفتاء','#2de2c4'],quote:['تصريحات','#9fd9ff']};
+   return m[k]||['كورة في الجول','#2de2c4'];
+ }
+-function feedTime(n){
+-  const k=fHash((n.s||0)+'|'+(n.w||0)+'|'+(n.t||''));
+-  const h=1+(k%11),u=k%3===0?'دقيقة':(k%3===1?'ساعة':'ساعتين');
+-  return 'قبل '+h+' '+u;
+-}
+-function feedLikesBase(k){return 40+(fHash(k+'likes')%960)}
+-function feedImg(n){
+-  const k=fHash(n.t||'');
+-  let club=G.club;
+-  if(n.k!=='me'&&n.k!=='club'&&G.league&&G.league.teams&&G.league.teams.length)club=(G.league.teams[k%G.league.teams.length]||{}).name||G.club;
++function feedImgFor(p){
++  const k=fHash((p.t||'')+p.k);
+   const c1=['#0f2a3f','#132a4a','#0d2b33','#221a3a'][k%4];
+   const c2=['#1b6d78','#1e4f8a','#14624f','#3a2a63'][k%4];
+-  const cap=n.k==='me'?G.club+' · ملعب النادي':(n.k==='world'?'مباريات الأسبوع':club);
+-  let cr='';
+-  try{cr=crest(club,64)}catch(e){cr=''}
+-  return '<div class="post-img" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+cr+'<div class="cap">'+esc(cap)+'</div></div>';
+-}
+-function feedComments(key){
+-  const k=fHash(key+'cmt'),out=[],cnt=2+(k%3);
+-  for(let i=0;i<cnt;i++){
+-    out.push({n:FAN_NAMES[(k+i*7)%FAN_NAMES.length],t:FAN_LINES[(k+i*13)%FAN_LINES.length],l:2+((k+i*17)%38),r:i===1?FAN_REPLY[(k+5)%FAN_REPLY.length]:''});
+-  }
+-  return out;
+-}
+-function feedBody(n){
+-  const m={world:'المباراة كانت متكافئة في الشوط الأول، وانحلت في الربع ساعة الأخير بعد تغييرات المدرب.',league:'النتيجة تعكس أسبقية واضحة في الاستحواذ، والمنافس أهدر فرصتين في الشوط الثاني.',me:'الفريق واصل التحضير في المران، والجهاز الفني راضٍ عن الحالة البدنية قبل المباراة القادمة.',club:'إدارة النادي اجتمعت اليوم لمتابعة ملفات الفريق، وأهمها الرواتب والتعاقدات القادمة.',leak:'المصدر تحدث بشرط عدم ذكر اسمه، والمعلومة لم تتأكد من النادي حتى الآن.',sack:'القرار جاء بعد سلسلة نتائج ضعيفة، ومجلس الإدارة بدأ البحث عن بديل خلال الأيام القادمة.',coach:'تصريحات المدرب بعد المران، مع تأكيد على أهمية النقاط الثلاث في المباراة المقبلة.'};
+-  return m[n.k]||'خبر من عالم اللعبة، والتفاصيل بتتضح مع نتايج الأسبوع.';
++  let cr='';try{cr=crest(p.club||G.club,60)}catch(e){}
++  return '<div class="post-img" style="background:linear-gradient(135deg,'+c1+','+c2+')">'+cr+'<div class="cap">'+esc(p.club||G.club)+'</div></div>';
+ }
+ function feedCmtHTML(c){
+   const ini=String(c.n||'؟').trim().charAt(0);
+-  const hrt='<svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="width:12px;height:12px"><path d="M12 21s-7-4.6-9.3-8.2C.6 9.6 2.2 6 5.6 6c2 0 3.2 1.1 4.4 2.6C11.2 7.1 12.4 6 14.4 6c3.4 0 5 3.6 2.9 6.8C19 16.4 12 21 12 21z"/></svg>';
+-  return '<div class="cmt"><div class="cmt-av">'+esc(ini)+'</div><div class="cmt-b"><div class="cmt-n">'+esc(c.n)+'</div><div class="cmt-t">'+esc(c.t)+'</div>'+(c.r?'<div class="cmt-l">رد · '+esc(c.r)+'</div>':'')+'</div><div class="cmt-l" style="display:flex;align-items:center;gap:3px">'+hrt+(c.l||0)+'</div></div>';
++  return '<div class="cmt"><div class="cmt-av">'+esc(ini)+'</div><div class="cmt-b"><div class="cmt-n">'+esc(c.n)+'</div><div class="cmt-t">'+esc(c.t)+'</div>'+(c.r?'<div class="cmt-l">رد · '+esc(c.r)+'</div>':'')+'</div><div class="cmt-l" style="display:flex;align-items:center;gap:3px">'+vHRT+(c.l||0)+'</div></div>';
+ }
+-function feedPostHTML(ix){
+-  const n=G.news[ix];
+-  if(!n)return '';
+-  const key='p'+ix+'_'+(n.s||0)+'_'+(n.w||0);
++function feedPostHTML(p,seen){
++  const key=p.id;
+   if(!G.likeN)G.likeN={};
+   if(!G.likes)G.likes={};
+-  if(G.likeN[key]==null)G.likeN[key]=feedLikesBase(key);
++  if(G.likeN[key]==null)G.likeN[key]=p.likes||120;
+   const on=!!G.likes[key];
+-  const src=feedSrc(n.k),srcName=src[0],srcCol=src[1];
+-  const bd=String(n.b||'').split('\n').filter(Boolean);
+-  const lines=bd.length?bd:[feedBody(n)];
+-  const open=G.nopen===ix;
+-  const short=esc(lines[0]).slice(0,150);
++  const src=feedSrc(p.k),srcName=src[0],srcCol=src[1];
+   const mine=(G.cmts&&G.cmts[key])||[];
+-  const all=mine.concat(feedComments(key));
++  const total=(p.ncmt||3)+mine.length;
++  const first=mine.concat(vArchC(p,Math.min(3,p.ncmt||3),seen));
+   return '<div class="post" data-post="'+key+'">'
+-    +'<div class="post-hd"><div class="post-av" style="border-color:'+srcCol+'66">'+(function(){try{return crest(G.club,24)}catch(e){return ''}})()+'</div>'
+-    +'<div style="flex:1;min-width:0"><div class="post-src">'+esc(srcName)+' <span style="color:'+srcCol+'">•</span> <span class="post-tm">'+feedTime(n)+'</span></div>'
+-    +'<div class="post-tm">الموسم '+(n.s||1)+' · الأسبوع '+(n.w||0)+'</div></div></div>'
+-    +feedImg(n)
+-    +'<div class="post-bd"><div class="post-t">'+esc(n.t)+'</div>'
+-    +(short?'<div class="post-x">'+short+(String(lines[0]).length>150?'…':'')+'</div>':'')
+-    +(bd.length>1?'<div class="post-more" onclick="newsOpen('+ix+')">'+(open?'إخفاء المقال':'اقرأ المقال كامل')+'</div>':'')
+-    +(open?'<div class="post-full">'+bd.map(function(x){return '<p>'+esc(x)+'</p>'}).join('')+'</div>':'')
+-    +'</div>'
+-    +'<div class="post-ft"><button class="pact like'+(on?' on':'')+'" data-like="'+key+'" onclick="heartPost(\''+key+'\')"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 21s-7-4.6-9.3-8.2C.6 9.6 2.2 6 5.6 6c2 0 3.2 1.1 4.4 2.6C11.2 7.1 12.4 6 14.4 6c3.4 0 5 3.6 2.9 6.8C19 16.4 12 21 12 21z"/></svg><span class="n">'+G.likeN[key]+'</span></button>'
+-    +'<button class="pact" onclick="newsOpen('+ix+')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 01-8 8H7l-4 3V12a8 8 0 018-8h2a8 8 0 018 8z"/></svg><span>'+all.length+'</span></button>'
+-    +'<div style="flex:1"></div>'+(n.k==='leak'?'<span class="post-tm">تسريب غير مؤكد</span>':'')+'</div>'
+-    +'<div class="cmts" id="cm_'+key+'">'+all.map(feedCmtHTML).join('')
++    +'<div class="post-hd"><div class="post-av" style="border-color:'+srcCol+'66">'+(function(){try{return crest(p.club||G.club,24)}catch(e){return ''}})()+'</div>'
++    +'<div style="flex:1;min-width:0"><div class="post-src">'+esc(srcName)+' <span style="color:'+srcCol+'">•</span> <span class="post-tm">'+esc(p.when||'')+'</span></div>'
++    +'<div class="post-tm">'+esc(p.club||'')+' · الأسبوع '+(p.w||0)+'</div></div></div>'
++    +feedImgFor(p)
++    +'<div class="post-bd"><div class="post-t">'+esc(p.t)+'</div><div class="post-x">'+esc(p.b||'')+'</div></div>'
++    +'<div class="post-ft"><button class="pact like'+(on?' on':'')+'" data-like="'+key+'" onclick="heartPost(\''+key+'\')"><svg class="ic" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 21s-7-4.6-9.3-8.2C.6 9.6 2.2 6 5.6 6c2 0 3.2 1.1 4.4 2.6C11.2 7.1 12.4 6 14.4 6c3.4 0 5 3.6 2.9 6.8C19 16.4 12 21 12 21z"/></svg><span class="n">'+fmt(G.likeN[key])+'</span></button>'
++    +'<button class="pact" onclick="expandCmts(\''+key+'\')"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 01-8 8H7l-4 3V12a8 8 0 018-8h2a8 8 0 018 8z"/></svg><span>'+fmt(total)+'</span></button>'
++    +'<div style="flex:1"></div>'+(p.k==='leak'?'<span class="post-tm">تسريب غير مؤكد</span>':'')+'</div>'
++    +'<div class="cmts" id="cm_'+key+'">'+first.map(feedCmtHTML).join('')
++    +(total>first.length?'<div class="cmt-more" onclick="expandCmts(\''+key+'\')">عرض كل التعليقات ('+fmt(total)+')</div>':'')
+     +'<div class="cmt-in"><input id="ci_'+key+'" placeholder="اكتب تعليق…" onkeydown="if(event.key===\'Enter\')addCmt(\''+key+'\')"><button class="pact" onclick="addCmt(\''+key+'\')">نشر</button></div>'
+     +'</div></div>';
+ }
++function expandCmts(key){
++  const box=document.getElementById('cm_'+key);
++  if(!box)return;
++  const p=(window.__feedMap&&window.__feedMap[key])||null;
++  const n=p?(p.ncmt||10):10;
++  const mine=(G.cmts&&G.cmts[key])||[];
++  const all=mine.concat(vArchC(p||{id:key,k:'result',ctx:{kind:'result'}},n,null));
++  const inRow=box.querySelector('.cmt-in');
++  box.querySelectorAll('.cmt').forEach(function(e){e.remove()});
++  const more=box.querySelector('.cmt-more');if(more)more.remove();
++  const html=all.map(feedCmtHTML).join('');
++  if(inRow)inRow.insertAdjacentHTML('beforebegin',html);else box.insertAdjacentHTML('beforeend',html);
++}
+ function heartPost(key){
+   if(!G.likes)G.likes={};
+   if(!G.likeN)G.likeN={};
+@@ -63001,7 +63117,7 @@
+   for(let i=0;i<nodes.length;i++){
+     nodes[i].classList.toggle('on',on);
+     const c=nodes[i].querySelector('.n');
+-    if(c)c.textContent=G.likeN[key];
++    if(c)c.textContent=fmt(G.likeN[key]);
+   }
+ }
+ function addCmt(key){
+@@ -63015,27 +63131,104 @@
+   const box=document.getElementById('cm_'+key);
+   if(box){
+     const d=document.createElement('div');
+-    d.innerHTML=feedCmtHTML({n:'أنت',t:v,l:0});
++    d.innerHTML=conv(feedCmtHTML({n:'أنت',t:v,l:0}));
+     box.insertBefore(d.firstChild,box.firstChild);
+   }
+ }
++const FEED={page:0,filter:'all',list:[],done:false};
++const PER_PAGE=8;
++function realKind(k){return k==='me'||k==='world'||k==='league'?'result':k==='club'?'board':k==='coach'?'quote':k==='leak'?'leak':k==='sack'?'sack':'result'}
++function feedRealPosts(){
++  const out=[];
++  (G.news||[]).forEach(function(n,ix){
++    const k=realKind(n.k||'league');
++    const r=vRng(fHash('r'+ix));
++    const a=(n.k==='me'||n.k==='club')?G.club:vTeam(r);
++    const ctx={kind:k,a:a,b:vTeam(r,a),pl:vPlayer(r),pos:vPOS[Math.floor(r()*vPOS.length)],comp:vCOMP[0],ven:vVEN[0],ref:vREFS[0],sc:'2-1',min:1+Math.floor(r()*90),fee:'',age:24,inj:3,att:'',wk:n.w||1,mgr:(G&&G.coach)||'المدرب'};
++    out.push({id:'r'+ix,k:k,club:a,s:n.s||1,w:n.w||0,t:n.t,b:String(n.b||'').split('\n')[0]||'',when:'قبل '+(1+fHash('w'+ix)%9)+' ساعة',likes:40+(fHash('l'+ix)%900),ncmt:5+(fHash('n'+ix)%12),ctx:ctx,real:true});
++  });
++  return out;
++}
++function feedBuildList(filter){
++  const real=feedRealPosts().filter(function(p){return filter==='all'||p.k===filter});
++  const arch=[];
++  for(let i=0;i<vARCHN;i++){
++    const p=vBuild(i,0);
++    if(filter!=='all'&&p.k!==filter)continue;
++    arch.push(i);
++  }
++  return {real:real,arch:arch};
++}
++function feedTotals(){
++  let posts=vARCHN+(G.news||[]).length,cmts=0;
++  for(let i=0;i<vARCHN;i++)cmts+=8+(fHash('c'+i)%30);
++  (G.news||[]).forEach(function(n,ix){cmts+=5+(fHash('n'+ix)%12)});
++  return {posts:posts,cmts:cmts};
++}
++function feedPageHTML(){
++  const L=FEED.list;
++  const seen=new Set();
++  const titles=new Set();
++  const start=FEED.page*PER_PAGE,end=(FEED.page+1)*PER_PAGE;
++  const out=[];
++  for(let j=start;j<end;j++){
++    const d=L[j];
++    if(!d)break;
++    let p;
++    if(d.t==='real'){p=d.p}
++    else{
++      p=vBuild(d.i,0);
++      let tries=0;
++      while(titles.has(p.t)&&tries<9){tries++;p=vBuild(d.i,tries)}
++    }
++    if(titles.has(p.t))continue;
++    titles.add(p.t);
++    out.push(feedPostHTML(p,seen));
++    window.__feedMap=window.__feedMap||{};
++    window.__feedMap[p.id]=p;
++  }
++  FEED.page++;
++  FEED.done=FEED.page*PER_PAGE>=L.length;
++  return out.join('');
++}
++function feedMore(){
++  const box=document.getElementById('feedList');
++  if(!box||FEED.done)return;
++  box.insertAdjacentHTML('beforeend',conv(feedPageHTML()));
++  const b=document.getElementById('feedMoreBtn');
++  if(b){if(FEED.done)b.remove();else b.textContent='تحميل المزيد ('+fmt(Math.max(0,FEED.list.length-FEED.page*PER_PAGE))+')'}
++}
++function feedFilter(k){
++  G.nf=k;
++  FEED.filter=k;FEED.page=0;FEED.done=false;
++  const built=feedBuildList(k);
++  FEED.list=built.real.map(function(p){return {t:'real',p:p}}).concat(built.arch.map(function(i){return {t:'arch',i:i}}));
++  hub('news');
++}
+ function tNews(){
+-  const f=G.nf||'all',ns=(G.news||[]).filter(function(n){return f==='all'||n.k===f}).slice(0,40);
+-  const fb=function(k,l){return '<button class="chip'+(f===k?' on':'')+'" onclick="newsF(\''+k+'\')">'+l+'</button>'};
++  const f=G.nf||'all';
++  if(!FEED.list.length||FEED.filter!==f){
++    FEED.filter=f;FEED.page=0;FEED.done=false;
++    const built=feedBuildList(f);
++    FEED.list=built.real.map(function(p){return {t:'real',p:p}}).concat(built.arch.map(function(i){return {t:'arch',i:i}}));
++  }
++  const fb=function(k,l){return '<button class="chip'+(f===k?' on':'')+'" onclick="feedFilter(\''+k+'\')">'+l+'</button>'};
++  const tot=feedTotals();
+   const fx=nextFixture();let sc='';
+   if(fx){const opp=fx.userHome?fx.away:fx.home,I=rivalInfo(opp);
+     sc='<div class="card"><h3>🔭 الخصم القادم: '+opp.name+'</h3><div>👔 المدرب: <b>'+I.coach+'</b> · الخطة <b>'+I.fm+'</b> · الأسلوب <b>'+I.style+'</b> · القوة '+Math.round(opp.str)+'</div>'
+     +'<div>⭐ أبرز لاعبيهم: '+I.top.map(function(p){return p.name+' ('+p.pos+' '+p.ovr+')'}).join('، ')+'</div>'
+-    +'<div class="good" style="margin-top:4px">نصيحة: '+I.adv+'</div>'
+-    +'<div class="mut">الأسلوب والخطة ثابتين للفريق طول الموسم ومتولدين من اسمه.</div></div>'}
+-  const idxs=ns.map(function(n){return G.news.indexOf(n)});
+-  const posts=idxs.length?idxs.map(feedPostHTML).join(''):'<div class="card"><div class="mut">مفيش بوستات لسه. العب ماتشات وهتلاقي الفيد مليان.</div></div>';
++    +'<div class="good" style="margin-top:4px">نصيحة: '+I.adv+'</div></div>'}
++  const first=feedPageHTML();
++  const more=FEED.done?'':'<div style="text-align:center;margin:14px 0"><button id="feedMoreBtn" class="chip on" onclick="feedMore()">تحميل المزيد ('+fmt(Math.max(0,FEED.list.length-FEED.page*PER_PAGE))+')</button></div>';
+   body(sc+'<div class="card feed-hd"><h3>📰 كورة في الجول</h3><div class="row chips">'
+-    +fb('all','الكل')+fb('me','فريقي')+fb('world','عالمي')+fb('club','النادي')+fb('league','الدوري')+fb('coach','المدرب '+coachNm())+fb('leak','تسريبات')+fb('sack','إقالات')
+-    +'</div><div class="mut" style="font-size:11.5px;margin-top:6px">بوستات من عالم اللعبة: نتايجك وانتقالاتك وأخبار الدوري. مش أخبار حقيقية من النت.</div></div>'
+-    +'<div class="feedwrap">'+posts+'</div>');
++    +fb('all','الكل')+fb('result','نتائج')+fb('transfer','انتقالات')+fb('injury','إصابات')+fb('board','الإدارة')+fb('derby','ديربي')+fb('leak','تسريبات')+fb('sack','إقالات')+fb('award','جوائز')+fb('youth','ناشئين')+fb('stadium','ملعب')+fb('ref','تحكيم')+fb('poll','استفتاء')+fb('quote','تصريحات')
++    +'</div><div class="mut" style="font-size:11.5px;margin-top:6px">'+fmt(tot.posts)+' بوست · '+fmt(tot.cmts)+' تعليق. كلها من عالم اللعبة، مش من النت.</div></div>'
++    +'<div class="feedwrap"><div id="feedList">'+first+'</div>'+more+'</div>');
+ }
+-try{Object.assign(window,{heartPost:heartPost,addCmt:addCmt,feedPostHTML:feedPostHTML,tNews:tNews,fHash:fHash,__v6seed:function(n){for(let i=0;i<(n||6);i++){try{genWorldNews()}catch(e){}try{newsRich()}catch(e){}}return (G.news||[]).length}})}catch(e){}
++try{Object.assign(window,{heartPost:heartPost,addCmt:addCmt,feedFilter:feedFilter,feedMore:feedMore,expandCmts:expandCmts,tNews:tNews,vBuild:vBuild,vArchC:vArchC,__feedInfo:function(){return {list:FEED.list.length,page:FEED.page,shown:document.querySelectorAll('.post').length,tot:feedTotals()}},__v6seed:function(n){for(let i=0;i<(n||6);i++){try{genWorldNews()}catch(e){}try{newsRich()}catch(e){}}return (G.news||[]).length}})}catch(e){}
++
++
+ 
+ function newsF(k){G.nf=k;hub('news')}
+ /* ---- الأصدقاء ---- */
