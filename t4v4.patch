@@ -1,0 +1,122 @@
+--- a/t4/index.html	2026-12-04 20:24:42.044932155 +0200
++++ b/t4/index.html	2026-12-04 20:24:42.047887720 +0200
+@@ -58259,6 +58259,21 @@
+   const axv=U._ax||(U._ax=new THREE.Vector3(ax[0],ax[1],ax[2]));for(const [b,k,th,r0,sp] of U.fing){q2.setFromAxisAngle(zA,k===1?sp:0);q.setFromAxisAngle(axv,(th?.35:1)*(U.gk?.18:1)*FCURL.ang*(k===1?.7:k===2?1:.8));b.quaternion.copy(r0).multiply(q2).multiply(q)}
+ }
+ 
++/* ===== rooms_test GLB loader (Blender room models) ===== */
++const ROOMS={};
++function loadRoom(name,cb){
++  if(ROOMS[name])return cb&&cb(ROOMS[name]);
++  const done=gl=>{if(gl)ROOMS[name]=gl;cb&&cb(gl||null)};
++  try{
++    fetch('rooms_test/'+name+'.glb').then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.arrayBuffer()}).then(buf=>{
++      new GLTFLoader().parse(buf,'',gl=>{
++        try{gl.scene.traverse(o=>{if(o.isMesh){const m=o.material;const n=new THREE.MeshLambertMaterial({map:m&&m.map||null,color:m&&m.color?m.color.clone():0xffffff});if(n.map)n.map.encoding=THREE.sRGBEncoding;o.material=n;o.castShadow=false;o.receiveShadow=false;o.frustumCulled=false}})}catch(e){}
++        done(gl);
++      },e=>done(null));
++    }).catch(e=>done(null));
++  }catch(e){done(null)}
++}
++try{window.__rooms=ROOMS}catch(e){}
+ /* ================= العالم (مبنى النادي) ================= */
+ const W={scene:null,cam:null,loc:null,locs:{},pos:{x:5,z:-5},yaw:0,pitch:0,keys:{},joy:{x:0,y:0},near:null,talk:null,t:0,ctx:null,fixed:false,bob:0};
+ const Hh=3.2;const PLIGHTS=false;
+@@ -58375,7 +58390,31 @@
+   const frame=(x,z,ry,txt)=>{const t=canvasTex(256,160,(g,w,h)=>{g.fillStyle='#0c1530';g.fillRect(0,0,w,h);g.fillStyle='#f5c542';g.fillRect(8,8,w-16,6);g.font='bold 22px Tahoma';g.textAlign='center';g.fillText(txt,128,90);g.fillStyle='#fff';g.fillText('MOMO FM',128,130)});PL2(1.5,.95,x,1.7,z,MS({map:t,roughness:.5}),ry)};
+   frame(12,-1.86,0,'أبطال النادي');frame(22,1.86,Math.PI,'تاريخ النادي');frame(38,-1.86,0,'كأس الدوري');
+   // ===== مكتب المدرب =====
+-  officeRoom();bedRoom();boardRoom();gkRoom();analystRoom();lockerRoom();pressRoom();pressDecor();
++  (function(){
++  const seq=[['office',function(){officeRoom()}],['bedroom',function(){bedRoom()}],['mgmt',function(){boardRoom()}],['gk',function(){gkRoom()}],['analyst',function(){analystRoom()}],['locker',function(){lockerRoom()}],['press',function(){pressRoom();pressDecor()}]];
++  seq.forEach(function(pair){
++    const name=pair[0],fn=pair[1];
++    const g=W.cur.group, n0=g.children.length;
++    try{fn()}catch(e){window.__momoErr&&window.__momoErr('room '+name+': '+e.message);return}
++    const added=g.children.slice(n0);
++    loadRoom(name,function(gl){
++      if(!gl||!added.length)return;
++      try{
++        const box=new THREE.Box3();
++        added.forEach(function(o){try{box.expandByObject(o)}catch(e){}});
++        if(!isFinite(box.min.x))return;
++        const cx=(box.min.x+box.max.x)/2, cz=(box.min.z+box.max.z)/2;
++        added.forEach(function(o){try{g.remove(o)}catch(e){}});
++        const m=gl.scene.clone(true);
++        m.position.set(0,0,0);
++        g.add(m);
++        window.__roomPos=window.__roomPos||{};
++        window.__roomPos[name]={x:cx,z:cz,w:(box.max.x-box.min.x),d:(box.max.z-box.min.z)};
++        window.__roomPlaced=(window.__roomPlaced||0)+1;
++      }catch(e){window.__momoErr&&window.__momoErr('place '+name+': '+e.message)}
++    });
++  });
++})();
+   try{roomProps()}catch(e){window.__momoErr&&window.__momoErr('props '+e.message)}
+   // أبواب الطرفين
+   const dm=matS(0x2b3d63,.5);
+@@ -58383,7 +58422,26 @@
+   addInt(-3,0,1.8,'بوابة الملعب (يوم المباراة)',()=>gotoStadium(),'🏟');
+   addInt(43,0,1.8,'ملعب التدريب',()=>gotoTraining(),'⚽');
+   entrances();
+-  L.spawn={x:5,z:0,yaw:0};
++  L.spawn={x:5,z:0,yaw:-Math.PI/2};
++  // ===== corridor: Blender model =====
++  if(1){
++    const g=W.cur.group, pre=g.children.slice();
++    loadRoom('corridor',function(gl){
++      if(!gl)return;
++      try{
++        const m=gl.scene.clone(true);
++        m.position.set(0,0,0);
++        g.add(m);
++        pre.forEach(function(o){if(!o.isLight)o.visible=false});
++        // navy carpet runner down the middle, above the GLB floor
++        try{
++          const rm=new THREE.Mesh(new THREE.BoxGeometry(48,.01,1.7),matS(0x1b2a4a,.85));
++          rm.position.set(20,.038,0);rm.receiveShadow=true;g.add(rm);
++        }catch(e){}
++        window.__corridorSwapped=1;
++      }catch(e){window.__momoErr&&window.__momoErr('corridor: '+e.message)}
++    });
++  }
+ }
+ /* ===== v4.9.57: تجهيز الغرف: عفش وديكور خفيف (كل المجسمات الملونة بتتدمج في مش واحد) ===== */
+ function PKit(){
+@@ -58866,6 +58924,24 @@
+   const ball=new THREE.Mesh(new THREE.SphereGeometry(.22,14,10),matS(0xffffff,.5));ball.position.set(ox+14,.22,0);gr.add(ball);
+   L.ball=ball;L.ox=ox;
+   L.spawn={x:ox+15,z:18,yaw:-.45};
++  // ===== training ground: Blender model replaces the procedural pitch =====
++  if(1){
++    const t0=gr.children.length;
++    loadRoom('training',function(gl){
++      if(!gl)return;
++      try{
++        const keep=gr.children.slice(0,t0);
++        keep.forEach(function(o){if(o.isLight)return;o.visible=false});
++        const m=gl.scene.clone(true);
++        m.position.set(0,0,0);
++        m.traverse(function(o){
++          if(o.isMesh&&!/^mesh_(grass|line|net|ad\d|dsteel|lamp_em|roof|glass_b|seat|conc|stand|b_)/.test(o.name||''))o.visible=false;
++        });
++        gr.add(m);
++        window.__trainingSwapped=1;
++      }catch(e){window.__momoErr&&window.__momoErr('training: '+e.message)}
++    });
++  }
+   L.upd.push((dt,t)=>trainUpdate(L,dt,t));
+   addInt(ox-3,16,1.8,'صافرة: إنهاء التدريب والرجوع',()=>trnEnd(),'📣');
+ }
+@@ -59041,8 +59117,9 @@
+       let d=2.6;const bx=Math.sin(W.yaw),bz=Math.cos(W.yaw);
+       while(d>.5&&(blocked(W.pos.x+bx*d,W.pos.z+bz*d)||W.pos.x+bx*d<W.loc.bounds.x1||W.pos.x+bx*d>W.loc.bounds.x2||W.pos.z+bz*d<W.loc.bounds.z1||W.pos.z+bz*d>W.loc.bounds.z2))d-=.3;
+       W.cdist=W.cdist==null?d:W.cdist+(d-W.cdist)*Math.min(1,dt*8);
+-      W.cam.position.set(W.pos.x+bx*W.cdist,1.85+Math.sin(W.pitch)*-1.2,W.pos.z+bz*W.cdist);
+-      W.cam.rotation.set(W.pitch-.14,W.yaw,0,'YXZ');
++      const _nr=Math.max(0,Math.min(1,(1.9-W.cdist)/1.1));
++      W.cam.position.set(W.pos.x+bx*W.cdist,1.85+_nr*.85+Math.sin(W.pitch)*-1.2*(1-_nr*.5),W.pos.z+bz*W.cdist);
++      W.cam.rotation.set(W.pitch-.14-_nr*.45,W.yaw,0,'YXZ');
+       const A=W.avatar;A.visible=true;A.position.set(W.pos.x,0,W.pos.z);
+       if(W.mvOn){const want=Math.atan2(W.mvx,W.mvz);let df=want-A.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));A.rotation.y+=df*Math.min(1,dt*10)}
+       animHuman(A,W.mvOn?(W.fast?.85:.58):0,W.t,false);
