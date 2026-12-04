@@ -1,0 +1,136 @@
+--- a/t4/index.html	2026-12-04 21:57:35.075604033 +0200
++++ b/t4/index.html	2026-12-04 21:57:35.076934913 +0200
+@@ -58584,59 +58584,91 @@
+         }catch(e){}
+         g.add(m);
+         try{
+-          const hw=Math.max(1,(box.max.x-box.min.x)/2), hd=Math.max(1,(box.max.z-box.min.z)/2);
++          const RB={office:[0,-12,10,-2],bedroom:[0,2,10,12],mgmt:[10,-12,20,-2],gk:[20,-12,30,-2],analyst:[30,-12,40,-2],locker:[10,2,24,12],press:[24,2,36,12]};
++          const bb=RB[name]||[box.min.x,box.min.z,box.max.x,box.max.z];
++          const rcx=(bb[0]+bb[2])/2, rcz=(bb[1]+bb[3])/2, hw=Math.max(1,(bb[2]-bb[0])/2), hd=Math.max(1,(bb[3]-bb[1])/2);
++          const cx2=rcx, cz2=rcz;
+           // one warm light per room so the interior is not flat
+           const pl=new THREE.PointLight(0xfff1dd,0.9,Math.max(hw,hd)*3,1.5);
+-          pl.position.set(cx,2.95,cz);g.add(pl);
++          pl.position.set(cx2,2.95,cz2);g.add(pl);
++          const KILL={office:[['mesh_ottoman',4.6,-4.4]],bedroom:[['mesh_ballw',3,5.2],['mesh_slip',2.58,11.03]],locker:[['mesh_bkc1121f',12.2,3.0]],press:[]};
++          let kh=0;
++          (KILL[name]||[]).forEach(function(kk2){
++            m.traverse(function(o){if(!o.isMesh)return;if((o.name||'')!==kk2[0])return;
++              const b5=new THREE.Box3().setFromObject(o);const c5=b5.getCenter(new THREE.Vector3());
++              if(Math.abs(c5.x-kk2[1])<0.9&&Math.abs(c5.z-kk2[2])<0.9){o.visible=false;kh++}});
++          });
++          window.__strayHidden=(window.__strayHidden||0)+kh;
++          let fh=0;
++          m.traverse(function(o){if(!o.isMesh||!o.visible)return;
++            const b6=new THREE.Box3().setFromObject(o);if(!isFinite(b6.min.x))return;
++            const sz6=new THREE.Vector3();b6.getSize(sz6);
++            if(sz6.y<0.12&&b6.min.y<0.09&&Math.max(sz6.x,sz6.z)<1.2){o.visible=false;fh++}});
++          window.__flatHidden=(window.__flatHidden||0)+fh;
++          let yh=0;
++          m.traverse(function(o){if(!o.isMesh)return;const b4=new THREE.Box3().setFromObject(o);if(!isFinite(b4.min.x))return;
++            const sz=new THREE.Vector3();b4.getSize(sz);const c=o.material&&o.material.color;
++            if(c&&Math.max(sz.x,sz.y,sz.z)<0.8&&b4.min.y<0.15&&c.r>0.6&&c.g>0.55&&c.b<0.4){o.visible=false;yh++}});
++          window.__yellowHidden=(window.__yellowHidden||0)+yh;
+           if(name==='locker'){
+-            const mx=matS(0x36404f,.6),dr=matS(0x4a5666,.5),gd=matS(0xd9b44a,.35,.75),wd=matS(0x7a4b2a,.7);
+-            const zW=cz+hd-0.55, x1=cx-hw+0.5, x2=cx+hw-0.5;
+-            let k=0;
+-            for(let x=x1+0.47;x<x2-0.4&&false;x+=0.94){
+-              k++;
+-              B(0.9,1.95,0.52,x,0.975,zW,mx,null,false);
+-              B(0.78,1.66,0.04,x,1.02,zW-0.27,dr,null,false);
+-              B(0.42,0.05,0.05,x,1.22,zW-0.31,gd,null,false);
+-              const nt=canvasTex(64,64,(g2,w,h)=>{g2.fillStyle='#1b2330';g2.fillRect(0,0,w,h);g2.fillStyle='#f5c542';g2.font='bold 38px Tahoma';g2.textAlign='center';g2.textBaseline='middle';g2.fillText(String(k),w/2,h/2+2)});
+-              PL2(0.16,0.16,x,1.74,zW-0.31,MS({map:nt,emissive:0xffffff,emissiveMap:nt,emissiveIntensity:.35}),0);
+-            }
+-            B(7.2,0.09,0.48,cx,0.46,zW-1.25,wd,null,false);
+-            [cx-3,cx-1,cx+1,cx+3].forEach(function(bx){B(0.09,0.42,0.42,bx,0.21,zW-1.25,matS(0x1d2230,.5),null,false)});
+-            const zF=cz-hd+0.28;
+-            for(let x=x1+0.6;x<x2-0.5;x+=1.05){B(0.05,0.05,0.16,x,1.78,zF,gd,null,false)}
+-            B(2.8,1.55,0.07,cx+1.2,1.72,zF+0.06,matS(0x0f3324,.65),null,false);
+-            B(2.5,0.04,0.05,cx+1.2,1.05,zF+0.12,matS(0xffffff,.4),null,false);
+-            // coloured floor cubes are not lockers
++            const mx=matS(0x46536a,.6),dr=matS(0x5d6b80,.5),gd=matS(0xd9b44a,.35,.75),wd=matS(0x7a4b2a,.7);
++            const zW=bb[1]+0.62; let kk=0;
++            [[bb[0]+0.6,bb[0]+4.2],[bb[2]-4.2,bb[2]-0.6]].forEach(function(rr){
++              for(let x=rr[0]+0.47;x<rr[1]-0.35;x+=0.94){
++                kk++;
++                B(0.94,0.26,0.56,x,0.13,zW,mx,g,false);
++                B(0.9,1.8,0.52,x,1.16,zW,mx,g,false);
++                B(0.78,1.6,0.04,x,1.09,zW+0.27,dr,g,false);
++                B(0.42,0.05,0.05,x,1.26,zW+0.31,gd,g,false);
++                B(0.14,0.14,0.03,x,1.8,zW+0.31,MS({color:0xf5c542,emissive:0xf5c542,emissiveIntensity:.5}),g,false);
++              }
++              const bc=(rr[0]+rr[1])/2;
++              B(3.4,0.09,0.48,bc,0.46,zW+1.2,wd,g,false);
++              [bc-1.3,bc+1.3].forEach(function(bx){B(0.09,0.42,0.42,bx,0.21,zW+1.2,matS(0x1d2230,.5),g,false)});
++              for(let x=rr[0]+0.7;x<rr[1]-0.5;x+=1.05){B(0.05,0.05,0.16,x,1.86,zW+0.18,gd,g,false)}
++            });
++            B(0.07,1.5,2.6,bb[0]+0.14,1.72,cz2+0.6,matS(0x0f3324,.65),g,false);
++            B(0.05,0.04,2.3,bb[0]+0.2,1.05,cz2+0.6,matS(0xffffff,.4),g,false);
++            B(1.1,0.75,0.55,bb[0]+0.95,0.38,bb[1]+3.4,matS(0xdedad2,.6),g,false);
++            B(1.1,0.06,0.55,bb[0]+0.95,0.78,bb[1]+3.4,matS(0x2f8f46,.5),g,false);
+             let hid=0;
+             m.traverse(function(o){if(!o.isMesh)return;
+-              const b=new THREE.Box3().setFromObject(o);if(!isFinite(b.min.x))return;
+-              const sz=new THREE.Vector3();b.getSize(sz);const mx2=Math.max(sz.x,sz.y,sz.z);
++              const b2=new THREE.Box3().setFromObject(o);if(!isFinite(b2.min.x))return;
++              const sz=new THREE.Vector3();b2.getSize(sz);const mxd=Math.max(sz.x,sz.y,sz.z);
++              const c=o.material&&o.material.color;
++              if(mxd<0.95&&b2.min.y<0.2&&c){const ar=[c.r,c.g,c.b];const hi=Math.max.apply(null,ar),lo=Math.min.apply(null,ar);
++                if(hi>0.55&&lo<0.4){o.visible=false;hid++}}});
++            g.traverse(function(o){if(!o.isMesh||o===m)return;
++              const b3=new THREE.Box3().setFromObject(o);if(!isFinite(b3.min.x))return;
++              const sz=new THREE.Vector3();b3.getSize(sz);
+               const c=o.material&&o.material.color;
+-              if(mx2<0.95&&b.min.y<0.2&&c){const ar=[c.r,c.g,c.b];const hi=Math.max.apply(null,ar),lo=Math.min.apply(null,ar);
++              if(Math.max(sz.x,sz.y,sz.z)<0.95&&b3.min.y<0.22&&c){const ar=[c.r,c.g,c.b];const hi=Math.max.apply(null,ar),lo=Math.min.apply(null,ar);
+                 if(hi>0.55&&lo<0.4){o.visible=false;hid++}}});
+-            window.__cubesHidden=hid;
++            B(1.9,0.78,0.72,bb[0]+2.6,0.39,bb[1]+4.6,matS(0xf2efe8,.6),g,false);
++            B(1.85,0.1,0.68,bb[0]+2.6,0.82,bb[1]+4.6,matS(0x2f8f46,.5),g,false);
++            B(0.55,1.35,0.5,bb[2]-1.2,0.68,bb[1]+4.4,matS(0xdfe4ea,.5),g,false);
++            B(0.4,0.42,0.4,bb[2]-1.2,1.55,bb[1]+4.4,matS(0x2d6cdf,.6),g,false);
++            [[0x2d6cdf,-1.05],[0xc94f3d,0.15],[0xd9b44a,1.15]].forEach(function(bg){
++              B(0.42,0.34,0.3,bb[0]+2.4+bg[1],0.68,zW+1.2,matS(bg[0],.6),g,false)});
++            window.__cubesHidden=hid; window.__lockersAdded=kk; window.__chairsTouched=0;
+           }
+           if(name==='press'){
++            const chA=matS(0x3d5c8a,.6),chB=matS(0x7a5138,.6),chC=matS(0x2f6a4f,.6),lg=matS(0x101418,.5);
+             const wd=matS(0x1b2a4a,.75),gd=matS(0xd9b44a,.4,.6);
+-            const zF=cz-hd+0.6;
+-            B(7.0,0.92,0.8,cx,0.46,zF,wd,null,false);
+-            B(7.1,0.06,0.9,cx,0.95,zF,gd,null,false);
+-            const bt=canvasTex(512,192,(g2,w,h)=>{g2.fillStyle='#0b1730';g2.fillRect(0,0,w,h);g2.strokeStyle='#f5c542';g2.lineWidth=8;g2.strokeRect(6,6,w-12,h-12);g2.fillStyle='#f5c542';g2.font='bold 54px Tahoma';g2.textAlign='center';g2.fillText('MOMO FM',w/2,84);g2.fillStyle='#fff';g2.font='30px Tahoma';g2.fillText('مؤتمر صحفي',w/2,140)});
+-            const bd=PL2(5.4,2.0,cx,1.9,cz-hd+0.35,MS({map:bt,emissive:0xffffff,emissiveMap:bt,emissiveIntensity:.5}),0);
+-            // something on the black screen instead of a black rectangle
+-            const st=canvasTex(512,288,(g2,w,h)=>{g2.fillStyle='#08122a';g2.fillRect(0,0,w,h);g2.strokeStyle='#2ec27e';g2.lineWidth=5;g2.beginPath();g2.moveTo(40,220);g2.lineTo(150,140);g2.lineTo(250,175);g2.lineTo(360,80);g2.lineTo(470,110);g2.stroke();g2.fillStyle='#fff';g2.font='bold 34px Tahoma';g2.fillText('أرقام الأسبوع',40,60)});
+-            m.traverse(function(o){if(!o.isMesh)return;if(!/screen|board|tv|scr/i.test(o.name||''))return;
+-              const b=new THREE.Box3().setFromObject(o);if(!isFinite(b.min.x))return;
+-              const sz=new THREE.Vector3();b.getSize(sz);
+-              if(sz.x>1.2&&sz.y>0.6){o.material=new THREE.MeshBasicMaterial({map:st});o.material.needsUpdate=true}});
+-            // break the one-chair-copied look
+-            let ci=0;
+-            m.traverse(function(o){if(!o.isMesh)return;if(!/chair/i.test(o.name||''))return;
+-              ci++;o.rotation.y+=(ci%5-2)*0.11;
+-              const b=new THREE.Box3().setFromObject(o);if(!isFinite(b.min.x))return;
+-              o.position.x+=((ci%3)-1)*0.07;o.position.z+=((ci%4)-1.5)*0.06});
+-            window.__chairsTouched=ci;
++            const zF=bb[1]+4.2;
++            for(let row=0;row<4;row++)for(let col=0;col<7;col++){
++              const x=cx2-3.3+col*1.1+((row%2)?0.18:0), z=zF+row*1.05;
++              const cm=[chA,chB,chC][(row+col)%3];
++              B(0.5,0.07,0.5,x,0.45,z,cm,g,false);
++              B(0.5,0.5,0.06,x,0.7,z-0.22,cm,g,false);
++              [[-0.2,-0.2],[0.2,-0.2],[-0.2,0.2],[0.2,0.2]].forEach(function(o){B(0.04,0.44,0.04,x+o[0],0.22,z+o[1],lg,g,false)});
++            }
++            B(5.4,2.0,0.08,cx2,1.9,bb[1]+0.34,MS({color:0x0b1020,emissive:0x101c33,emissiveIntensity:.4}),g,false);
++            B(4.0,1.5,0.06,cx2,2.3,bb[1]+0.42,MS({color:0x0a1220}),g,false);
++            B(3.7,1.2,0.05,cx2,2.3,bb[1]+0.5,MS({color:0x8fb4e8,emissive:0x5b86c9,emissiveIntensity:.55}),g,false);
++            window.__chairsTouched=0;
+           }
++
+         }catch(e){window.__momoErr&&window.__momoErr('dress '+name+': '+e.message)}
+         window.__roomPos=window.__roomPos||{};
+         window.__roomPos[name]={x:cx,z:cz,w:(box.max.x-box.min.x),d:(box.max.z-box.min.z)};
