@@ -1,0 +1,25 @@
+name: patch-t4
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply t4 v2 patch
+        run: |
+          if [ -f t4v2.patch ]; then
+            patch -p1 < t4v2.patch
+            grep -q "momo-fm-4.9.67-t5" t4/sw.js
+            rm t4v2.patch
+            git config user.name "mohamed10014"
+            git config user.email "mohamed10014@users.noreply.github.com"
+            git add -A
+            git commit -m "t4 test build v2 (model loading fix)"
+            git push
+          else
+            echo "no patch present"
+          fi
