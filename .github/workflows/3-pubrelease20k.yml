@@ -1,0 +1,52 @@
+name: pubrelease
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish build v20k to the public /play/ page
+        run: |
+          set -e
+          test "$(md5sum t4/index.html | cut -d' ' -f1)" = "7fd86c0e429b9a6123946eb27c18033d"
+          test "$(md5sum play/index.html | cut -d' ' -f1)" = "86132979fe709093a6eb65a58b4f0af8"
+          test "$(md5sum play/manifest.webmanifest | cut -d' ' -f1)" = "744d71cfa4eff0117d256f7554eafced"
+          find t4 -type f ! -name codes.json ! -name sw.js ! -name manifest.webmanifest ! -name 'icon-*.png' -print0 | while IFS= read -r -d '' f; do
+            rel="${f#t4/}"
+            mkdir -p "play/$(dirname "$rel")"
+            cp "$f" "play/$rel"
+          done
+          sed 's#<meta name="robots" content="noindex,nofollow">##' t4/index.html > play/index.html
+          test "$(md5sum play/index.html | cut -d' ' -f1)" = "1e58e6f2b9a909c9fc2dc6413085eeb0"
+          cat > play/sw.js <<'SW'
+          const V='momo-fm-4.9.67-20k';
+          self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(V).then(c=>c.addAll(['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./title/logo.jpg']).catch(()=>{})))});
+          self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
+          self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+           e.respondWith(caches.open(V).then(c=>c.match(r,{ignoreSearch:true}).then(hit=>{
+            const net=fetch(r).then(res=>{if(res&&res.ok)c.put(r,res.clone());return res}).catch(()=>hit);
+            return hit||net})))});
+          SW
+          test "$(grep -c "momo-fm-4.9.67-20k" play/sw.js)" = "1"
+          test "$(find play -type f | wc -l)" = "198"
+          ! grep -q noindex play/index.html
+          ! grep -q 'T4-' play/index.html
+          test ! -f play/codes.json
+          test -f play/manifest.webmanifest
+          test -f play/icon-192.png
+          test -f play/title/logo.jpg
+          test -d play/rooms_test
+          test -f google0e5004de1888d5a2.html
+          test -f sitemap.xml
+          test -f robots.txt
+          test "$(md5sum version.json | cut -d' ' -f1)" = "79e3deb6eba41582bc6d3651cdfd5e60"
+          for f in .github/workflows/*.yml; do if grep -q "name: pubrelease" "$f"; then rm -f "$f"; fi; done
+          git config user.name momo-bot
+          git config user.email momo-bot@users.noreply.github.com
+          git add -A
+          git commit -m "public: release build v20k to /play/"
+          git push
