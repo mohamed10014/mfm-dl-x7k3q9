@@ -51297,11 +51297,18 @@ function liveDecision(){
     if(k!=='x')opts[+k][1]();
     o.style.display='none';M.panel=false;M.paused=false;try{updHud()}catch(e){}});
 }
+function htBtn(){
+  if(document.getElementById('htGo'))return;
+  const b=document.createElement('button');b.id='htGo';b.textContent='▶ ابدأ الشوط الثاني';
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:99999;min-height:48px;padding:0 22px;border-radius:14px;border:0;background:#f5c542;color:#10162b;font:bold 17px Tahoma;box-shadow:0 4px 16px #000a';
+  b.onclick=()=>{b.remove();try{closePanel()}catch(e){}fade(()=>resumeSecondHalf())};
+  document.body.appendChild(b);
+}
 function halfTime(){
   M.half=2;M.state='ht';M.min=45;M.sec=0;M.xm=0;
   if(window.__noHT){M.state='play';M.panel=false;M.paused=false;return}
   say('نهاية الشوط الأول');M.panel=true;M.paused=true;
-  goLoc('building',{ctx:'ht',spawn:{x:17,z:4,yaw:Math.PI}},()=>{setTimeout(()=>dlg({who:'المدرب المساعد',text:'الشوط الأول خلص يا كابتن. كلّم اللاعبين، وعدّل التكتيك من السبورة، وبعدها اطلع من البوابة الغربية.',choices:[['▶ ابدأ الشوط الثاني',()=>fade(()=>resumeSecondHalf())],['تمام',null]]}),600)});
+  goLoc('building',{ctx:'ht',spawn:{x:17,z:4,yaw:Math.PI}},()=>{setTimeout(()=>dlg({who:'المدرب المساعد',text:'الشوط الأول خلص يا كابتن. كلّم اللاعبين، وعدّل التكتيك من السبورة، وبعدها اطلع من البوابة الغربية.',choices:[['▶ ابدأ الشوط الثاني',()=>fade(()=>resumeSecondHalf())],['تمام',()=>htBtn()]]}),600)});
 }
 function fullTime(){
   M.over=true;M.state='end';sndStop();if(!SET.firstDone){SET.firstDone=true;try{saveSet()}catch(e){}}
@@ -57767,8 +57774,10 @@ function nameSprite(txt,sub,col){
   const c=document.createElement('canvas');c.width=256;c.height=72;const g=c.getContext('2d');
   g.fillStyle='rgba(8,12,28,.78)';const r=14;g.beginPath();g.moveTo(r,6);g.lineTo(256-r,6);g.quadraticCurveTo(250,6,250,r);g.lineTo(250,66-r);g.quadraticCurveTo(250,66,256-r,66);g.lineTo(r,66);g.quadraticCurveTo(6,66,6,66-r);g.lineTo(6,r);g.quadraticCurveTo(6,6,r,6);g.fill();
   g.fillStyle=col||'#2de2c4';g.fillRect(6,6,9,60);
-  g.fillStyle='#fff';g.font='bold 30px Tahoma,Arial';g.textAlign='center';g.direction='rtl';g.fillText(txt,138,38);
-  if(sub){g.fillStyle='#8aa3c7';g.font='20px Tahoma';g.fillText(sub,138,60)}
+  const fitT=(t,px,bold)=>{let f=px;g.font=(bold?'bold ':'')+f+'px Tahoma,Arial';while(f>12&&g.measureText(t).width>210){f--;g.font=(bold?'bold ':'')+f+'px Tahoma,Arial'}};
+  txt=String(txt||'');const mm=txt.match(/^(.*?)\s*\((.+)\)\s*$/);if(mm){txt=mm[1];sub=sub?mm[2]+' · '+sub:mm[2]}
+  g.fillStyle='#fff';g.textAlign='center';g.direction='rtl';fitT(txt,30,1);g.fillText(txt,135,38);
+  if(sub){g.fillStyle='#8aa3c7';fitT(sub,20,0);g.fillText(sub,135,60)}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(2.6,.73,1);s.renderOrder=10;return s;
 }
@@ -60348,6 +60357,7 @@ function gotoStadium(){
   dlg({who:'البوابة',text:`مباراة اليوم: ${fx.home.name} × ${fx.away.name} · الساعة ${hourStr(kickHour())} (${todName(kickHour())})`,say:false,choices:[['⚽ ادخل الملعب',()=>{fade(()=>{MODE='match';$('#whud').style.display='none';$('#hud').style.display='block';startMatch()})},1],['⏩ محاكاة سريعة',()=>{quickSim()}],['لسه',null]]});
 }
 function resumeSecondHalf(){
+  {const hb=document.getElementById('htGo');if(hb)hb.remove()}
   W.ctx=null;MODE='match';$('#whud').style.display='none';$('#hud').style.display='block';
   Object.values(W.locs).forEach(l=>l.group.visible=false);
   M.min=45;M.sec=0;M.xm=0;M.state='play';M.panel=false;M.paused=false;kickoff(M.H);R.last=performance.now();updHud();
@@ -60479,7 +60489,7 @@ function titleNew(){__titleUp=true;try{setTimeout(updCheck,2500);setTimeout(updP
    ${sv&&!sv.over?bt('newStory()','🎬 مسيرة جديدة'):bt('newMenu()','👑 بداية سريعة')}
    ${bt('openSet0()','⚙ الإعدادات')}
    ${sv&&!sv.over?bt('newMenu()','👑 بداية سريعة'):bt('codeBox()','💾 استرجاع كود')}
-   ${bt('about()','ℹ️ عن اللعبة')}${bt('restoreBox()','🕘 نسخ احتياطية')}
+   ${bt('about()','ℹ️ عن اللعبة')}${bt('restoreBox()','🕘 نسخ احتياطية')}${bt('cerAbout()','🎙 شكر الأصوات')}
    </div></div>
   ${FB_URL?`<button id="ttfb" onclick="openFB()" style="position:absolute;right:2.5%;bottom:20px;border:1px solid #5b8bff;border-radius:12px;min-height:38px;padding:0 16px;font:bold 13px Tahoma,Arial;color:#fff;background:#1a3a8aE6;touch-action:manipulation">صفحتنا على الفيس</button>`:''}
   <div class="ttp" style="position:absolute;left:2.5%;top:50%;transform:translateY(-50%);text-align:center"><img src="title/neymar.jpg" style="display:block;height:min(58vh,240px);border-radius:16px;border:3px solid #7db4ff;box-shadow:0 0 28px #7db4ff88"><div style="margin-top:4px;font:bold 18px Tahoma;color:#fff;text-shadow:0 2px 6px #000">نيمار جونيور</div></div>
@@ -60631,7 +60641,7 @@ function offerBriefHtml(o){
 }
 function afterSeason(){if(cerOK()){try{return cerInvite(afterSeason2)}catch(e){console.error(e)}}afterSeason2()}
 function afterSeason2(){
-  if(!G.stage){hub('home');return}
+  if(!G.stage){G.stage='play';G.day=0;G.fans=G.fans||60;G.inbox=G.inbox||[]}
   seasonPrep();seasonGo();
 }
 function seasonPrep(){
@@ -60644,7 +60654,9 @@ function seasonPrep(){
   save();
 }
 function seasonGo(){
-  goLoc('building',{spawn:{x:5,z:-5.5,yaw:0}},()=>setTimeout(openPhone,700));
+  let ok=0;const ph=()=>{if(ok++)return;setTimeout(()=>{try{openPhone()}catch(e){console.error(e)}},700)};
+  try{goLoc('building',{spawn:{x:5,z:-5.5,yaw:0}},ph)}catch(e){console.error(e);hub('home');ph()}
+  setTimeout(()=>{if(!ok){console.error('seasonGo: building callback never ran');ph()}},12000);
 }
 
 function kickHour(){if(window.__hr)return window.__hr;const L=G&&G.league;const w=L?L.week:0;return [14,16,18,19,20,21][(((G&&G.season)||1)*7+w*13+w*w)%6]}
@@ -61764,7 +61776,8 @@ function commentate(t){
 function speak(text,o){
   if(o&&o.lang==='en'&&/^Welcome coach/.test(text||'')&&SND.vox('welcome'))return;
   if(o&&o.lang==='en'&&/Come on boys|goal|finish/i.test(text||'')&&SND.buf.cheer){SND.play('cheer',.5);return}
-  return speakOrig(text,o);
+  if(o&&o.cer)return speakOrig(text,o);
+  /* v20d: robotic browser voice removed everywhere except the ceremony */
 }
 /* حوار عام + كتابة حرة */
 function dlg(o){
@@ -62178,10 +62191,11 @@ function rpStart(){
     let tot=0,cut=B.length;M.rpFr=B.slice();M.rpLen=M.rpFr.reduce((a,f)=>a+f.sd,0);
     M.rpT=0;M.rpSlow=1.0;M.state='replay';
     try{$('#goal').style.display='none'}catch(e){}
+    try{$('#log').style.visibility='hidden'}catch(e){}
     const root=$('#momo-root');
     let el=document.getElementById('rpBar');if(el)el.remove();
     el=document.createElement('div');el.id='rpBar';
-    el.style.cssText='position:absolute;left:0;right:0;top:0;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:linear-gradient(to bottom,rgba(3,6,16,.85),rgba(3,6,16,0));direction:rtl;pointer-events:none';
+    el.style.cssText='position:absolute;left:0;right:0;top:calc(62px + env(safe-area-inset-top));z-index:30;display:flex;justify-content:space-between;align-items:center;padding:6px 12px;background:linear-gradient(to bottom,rgba(3,6,16,.7),rgba(3,6,16,0));direction:rtl;pointer-events:none';
     el.innerHTML='<span style="color:#f5c542;font-weight:bold;font-size:16px;text-shadow:0 1px 4px #000">🎥 إعادة الهدف</span><button id="rpSkip" style="pointer-events:auto;min-height:38px;padding:0 16px;border-radius:10px;border:1px solid #fff6;background:#0b1429cc;color:#fff;font-size:14px">تخطي ⏭</button>';
     root.appendChild(el);
     document.getElementById('rpSkip').onclick=()=>rpEnd();
@@ -62203,6 +62217,7 @@ function rpEnd(){
     if(S){Object.assign(b,S.b);let i=0;M.teams.forEach(T=>T.pl.forEach(p=>{const a=S.p[i++];if(!a)return;p.x=a[0];p.z=a[1];p.face=a[2];p.vx=a[3];p.vz=a[4];p.kick=a[5];p.fall=a[6];p.slide=a[7];p.dive=a[8];p.hd=a[9];p.trap=a[10]}))}
   }catch(e){}
   M.rpSave=null;M.rpFr=null;M.rpBuf=[];M.rpTot=0;
+  try{$('#log').style.visibility=''}catch(e){}
   const el=document.getElementById('rpBar');if(el)el.remove();
   M.state='goal';resumeAfterGoal();
 }
@@ -63820,7 +63835,7 @@ function t4Jump(){
   try{const cur=localStorage.getItem(SAVE);if(cur&&!(G&&G.t4test)){localStorage.setItem(SAVE+'_t4orig',cur)}}catch(e){t4Msg('مقدرتش أحفظ نسخة احتياطية. اتلغى الاختبار',0);return}
   t4Msg('⏳ جاري تجهيز موسم الأهلي...',1);
   setTimeout(()=>{
-    try{newCareer('ahly');G.t4test=1;G.squad.forEach(p=>{p.ovr=Math.max(p.ovr,95)});try{G.lineup=autoPick(G.squad,G.formation)}catch(e){}
+    try{newCareer('ahly');G.t4test=1;G.stage='play';G.day=0;G.fans=60;G.inbox=G.inbox||[];G.squad.forEach(p=>{p.ovr=Math.max(p.ovr,95)});try{G.lineup=autoPick(G.squad,G.formation)}catch(e){}
       let guard=0;const step=()=>{
         for(let k=0;k<6;k++){const fx=nextFixture();if(!fx||guard++>260){fin();return}const L=G.league;if(L.week>=L.rounds.length-1&&!fx.cup&&!fx.cont&&!fx.friendly){fin();return}G.noSkip=false;quickSim(true)}
         setTimeout(step,20)};
@@ -63920,10 +63935,20 @@ function cerCalc(force){
   const coach={win:cand[0].n,me:!!cand[0].me,nom:cand.slice(0,3).map(x=>x.n),rec:cand.slice(0,5).map(x=>({n:x.n,pts:x.pts,t:x.title,c:x.cup,k:x.cont,m:Math.round(x.merit),me:!!x.me})),mine:{pts:mine.pts,t:mine.title,c:mine.cup,k:mine.cont,m:Math.round(mine.merit)}};
   G.cer={s:sd,sc:topScorers(4).map(x=>({n:x.p.name,club:x.t,g:x.p.goals,a:x.p.ast||0,own:!!x.u})),bd:bd.map(x=>({n:x.n,pos:x.pos,club:x.club,g:x.g,a:x.a,own:x.own,src:x.src,m:Math.round(x.score)})),gk:gk.slice(0,1).map(x=>({n:x.n,club:x.club,own:x.own,src:x.src,m:Math.round(x.score)})),coach:coach,top10:top10,myRank:myRank,eu:eu,must:myRank<=10||ownTop.length>0,mustWhy:myRank<=10?'coach':ownTop.length?'player':'',ownNom:ownTop.map(x=>x.n),gl:(G.gl||[]).filter(x=>x.s===sd),svl:(G.svl||[]).filter(x=>x.s===sd),tro:(G.trophies||[]).filter(t=>t.s===sd).map(t=>t.k),done:false};
 }
-function cerPlay(id,cb){try{if(window.__cerA){window.__cerA.pause();window.__cerA=null}}catch(e){}setTimeout(()=>{try{cb&&cb()}catch(e){}},300)}
+function cerPlay(id,cb){
+  try{
+    if(window.__cerA){window.__cerA.pause();window.__cerA=null}
+    fetch('snd/cer_'+id+'.mp3').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{
+      const u=URL.createObjectURL(b),a=new Audio(u);window.__cerA=a;a.volume=1;
+      a.onended=()=>{try{URL.revokeObjectURL(u)}catch(e){}if(window.__cerA===a){window.__cerA=null;cb&&cb()}};
+      a.onerror=()=>{cb&&cb()};
+      const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{cb&&cb()});
+    }).catch(()=>{cb&&cb()});
+  }catch(e){cb&&cb()}
+}
 const CER_VR={player:[.98,1.2,1.0,1.12],keeper:[.8,.95,.94,1.02],coach:[.68,.84,.88,.98],press:[1.12,1.32,1.02,1.14],me:[.9,.9,1,1]};
 function voiceFor(role,name){const r=CER_VR[role]||CER_VR.player;let h=0;String(name||'').split('').forEach(ch=>{h=(h*31+ch.charCodeAt(0))%1009});const u=(h%101)/100,w=((h>>3)%101)/100;return {pitch:+(r[0]+(r[1]-r[0])*u).toFixed(2),rate:+(r[2]+(r[3]-r[2])*w).toFixed(2)}}
-function cerSayName(n){}
+function cerSayName(n){try{speak(n,{lang:'ar',pitch:1,cer:1})}catch(e){}}
 /* ---- رسم القاعة ---- */
 const CER_SK=['#f1c27d','#e0ac69','#c68642','#8d5524','#ffdbac','#b07a4f'],CER_SUIT=['#14161c','#1b2338','#232323','#2a1f2e','#0f2a3a','#3a3a44'],CER_HAIR=['#1a1410','#2b1d12','#3b2a1a','#0e0e0e','#5a4328','#6b6b6b'];
 function cerMix(c,t,k){const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)),a=p(c),b=p(t);return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*k)).join(',')+')'}
@@ -64456,7 +64481,7 @@ function cerOK(){return !!(G&&G.cer&&G.cer.s===(G.season-1)&&!G.cer.done&&G.leag
 function cerInvite(cont){
   const C=G.cer;C.done=true;
   const why=C.must?(C.mustWhy==='coach'?`أنت ضمن أفضل 10 مدربين في العالم، فحضورك الحفل <b>إلزامي</b>.`:`لاعبك <b>${esc(C.ownNom[0])}</b> ضمن أفضل 10 مرشحين للكرة الذهبية، فحضورك الحفل <b>إلزامي</b>.`):C.eu?'ترشحت لجايزة أفضل مدرب. تحب تحضر؟':'وصلتك دعوة حضور حفل الكرة الذهبية كضيف. تحب تحضر؟';
-  show(`<div class="card" style="text-align:center;margin-top:8vh"><h1 class="gold">🏆 دعوة حفل الكرة الذهبية</h1><p class="big">${why}</p><p class="mut">هتشوف توزيع الجوايز وتسمع الخطابات.</p><div class="row" style="justify-content:center;margin-top:10px"><button class="pri" id="cerY">🎩 احضر الحفل</button>${C.must?'':'<button id="cerN">أعتذر</button>'}</div></div>`);
+  show(`<div class="card" style="text-align:center;margin-top:8vh"><h1 class="gold">🏆 دعوة حفل الكرة الذهبية</h1><p class="big">${why}</p><p class="mut">هتشوف توزيع الجوايز وتسمع الخطابات. وفيه شاشة الشكر للأصوات.</p><div class="row" style="justify-content:center;margin-top:10px"><button class="pri" id="cerY">🎩 احضر الحفل</button>${C.must?'':'<button id="cerN">أعتذر</button>'}</div></div>`);
   const y=document.getElementById('cerY'),n=document.getElementById('cerN');
   try{if(!W.scene&&y){const t0=y.textContent;y.disabled=true;y.style.opacity='.55';y.textContent='⏳ جاري تجهيز القاعة...';ensureWorld(()=>{setTimeout(()=>{const yy=document.getElementById('cerY');if(yy){yy.disabled=false;yy.style.opacity='';yy.textContent=t0}},8000)},false)}}catch(e){}
   if(y)y.onclick=()=>cerScene(cont);
@@ -64474,7 +64499,7 @@ function cerScene(cont){
    <div id="cers" style="font-size:15px;line-height:1.45;min-height:34px;max-height:18vh;overflow:auto;text-align:center;text-shadow:0 1px 4px #000"></div>
    <div id="cera" style="display:none"><div class="row"><input id="ceri" type="text" maxlength="160" placeholder="اكتب إجابتك..." style="flex:1;min-height:42px;border-radius:10px;border:1px solid #3a4d86;background:#0f1733;color:#fff;padding:0 10px;font-size:16px"><button class="pri" id="cerS" style="min-height:42px">إرسال ✉</button></div></div>
    <div class="row" style="justify-content:space-between;align-items:center">${C.must?'':'<button id="cerK" style="min-height:40px;padding:0 14px">تخطي الحفل ⏭</button>'}<button class="pri" id="cerX" style="min-height:40px;padding:0 20px">التالي ▶</button></div>
-   
+   <div id="cerC" class="mut" style="font-size:9.5px;line-height:1.3;text-align:center;opacity:.7">أصوات الحفل: Piper TTS · نموذج ar_JO clartts · رخصة CC BY 4.0 (Rhasspy / Piper). المذيع والمذيعة بنفس النموذج، وصوت المذيعة نفس الصوت بدرجة أعلى (+4). أسماء اللاعبين وإجاباتك بصوت تليفونك.</div>
   </div>
 </div>`);
   try{const oc=document.getElementById('cerc');if(oc&&C3){oc.width=C3.cv.width;oc.height=C3.cv.height}}catch(e){}
@@ -64492,10 +64517,10 @@ function cerScene(cont){
   xb.onclick=next;
   ob.onclick=()=>{const inp=document.getElementById('ceri'),tx=(inp.value||'').trim().slice(0,160);const q=steps[i];let done=false;
     const after=()=>{if(done)return;done=true;cerPlay('r'+(1+(q.ask%4)),null)};
-    
+    if(tx){try{speak(tx,{lang:'ar',pitch:.95,onend:after,cer:1})}catch(e){}}
     if(!C.ans)C.ans=[];C.ans.push([cerStrip(CER_LINES['q'+q.ask]||(q&&q.sub)||''),tx]);document.getElementById('cers').textContent='🗣 '+tx;
     document.getElementById('cera').style.display='none';
-    setTimeout(after,200)};
+    setTimeout(after,tx?Math.min(14000,2500+tx.length*130):200)};
   const _kb=document.getElementById('cerK');if(_kb)_kb.onclick=()=>end(false);
   const origEnd=end;
   steps.push=steps.push;
