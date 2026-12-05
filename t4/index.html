@@ -58565,6 +58565,7 @@ function buildBuilding(){
         const m=gl.scene.clone(true);
         m.position.set(0,0,0);
         try{
+          if(name==='mgmt'){box.min.set(10,0,-12);box.max.set(20,3.2,-2)}
           const bx=box.clone().expandByScalar(0.9);
           const lim=Math.max(box.max.x-box.min.x,box.max.z-box.min.z)*1.45;
           let hid=0;
@@ -58600,6 +58601,17 @@ function buildBuilding(){
               if(Math.abs(c5.x-kk2[1])<0.9&&Math.abs(c5.z-kk2[2])<0.9){o.visible=false;kh++}});
           });
           window.__strayHidden=(window.__strayHidden||0)+kh;
+          if(name==='bedroom'){try{window.__bkFront=0;m.updateMatrixWorld(true);
+            m.traverse(function(o){if(!o.isMesh||o.name!=='mesh_wood_dark')return;
+              const bb0=new THREE.Box3().setFromObject(o);if(bb0.min.x>1||bb0.max.z<5.3)return;
+              const g0=o.geometry,p0=g0.attributes.position,ix0=g0.index;if(!p0)return;
+              const nT=ix0?ix0.count/3:p0.count/3,keep=[],vv=new THREE.Vector3();let rm=0;
+              for(let t=0;t<nT;t++){let ok=true,mnx=1e9,mxx=-1e9,mnz=1e9,mxz=-1e9,mny=1e9,mxy=-1e9;const ids=[];
+                for(let k=0;k<3;k++){const i=ix0?ix0.getX(t*3+k):t*3+k;ids.push(i);vv.fromBufferAttribute(p0,i).applyMatrix4(o.matrixWorld);mnx=Math.min(mnx,vv.x);mxx=Math.max(mxx,vv.x);mnz=Math.min(mnz,vv.z);mxz=Math.max(mxz,vv.z);mny=Math.min(mny,vv.y);mxy=Math.max(mxy,vv.y)}
+                if(mnx>0.37&&mxx<0.39&&mnz>5.3&&mxz<6.7&&mny>0.02&&mxy<1.68&&(mxz-mnz)>0.5&&(mxy-mny)>0.5){rm++;continue}
+                keep.push(ids[0],ids[1],ids[2])}
+              if(rm){g0.setIndex(keep);window.__bkFront+=rm}});
+          }catch(e){}}
           let fh=0;
           m.traverse(function(o){if(!o.isMesh||!o.visible)return;
             const b6=new THREE.Box3().setFromObject(o);if(!isFinite(b6.min.x))return;
@@ -58731,6 +58743,11 @@ function buildBuilding(){
         m.position.set(0,0,0);
         g.add(m);
         pre.forEach(function(o){if(!o.isLight)o.visible=false});
+        try{const RBP=[[0,-12,10,-2],[0,2,10,12],[10,-12,20,-2],[20,-12,30,-2],[30,-12,40,-2],[10,2,24,12],[24,2,36,12]];window.__picShown=0;
+          pre.forEach(function(p0){p0.traverse(function(o){if(!o.isMesh||!o.geometry||o.geometry.type!=='PlaneGeometry'||!o.material||!o.material.map)return;
+            const pw=new THREE.Vector3();o.getWorldPosition(pw);
+            if(pw.y<1.2||pw.y>3.0)return;
+            if(RBP.some(function(r){return pw.x>=r[0]-.4&&pw.x<=r[2]+.4&&pw.z>=r[1]-.4&&pw.z<=r[3]+.4})){o.visible=true;let q=o.parent;while(q&&q!==g){q.visible=true;q=q.parent}window.__picShown++}})})}catch(e){}
         try{DOORS.forEach(function(d){d.piv.visible=true;d.piv.traverse(function(o){o.visible=true})});window.__DOORS=DOORS}catch(e){}
         // navy carpet runner down the middle, above the GLB floor
         try{
