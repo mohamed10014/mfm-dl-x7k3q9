@@ -63829,6 +63829,7 @@ const CODE_S='MOMO.FM.v44.k7q2x9',OWNER_PINH=hsh('4456'+CODE_S,9);
 function codeMake(amtK){const a=Math.max(1,Math.min(999999,Math.round(amtK))).toString(36).toUpperCase().padStart(4,'0');let id='';for(let i=0;i<5;i++)id+='ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)];const ck=(hsh(a+id+CODE_S,5)%60466176).toString(36).toUpperCase().padStart(5,'0');return a+'-'+id+'-'+ck}
 /* v4.9.68: أكواد المكافآت عن بعد (codes.json على نفس الدومين) + كود داخلي احتياطي */
 const SHARED_RC=[77,79,77,79,50,48,77].map(c=>String.fromCharCode(c)).join('');
+const SHARED_RC2=[77,79,77,79,49,48,48,77].map(c=>String.fromCharCode(c)).join('');
 let RCODES=null;
 function codesNorm(x){return String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'')}
 function codesLoad(){try{const s=localStorage.getItem('momo_codes_v1');if(s){const j=JSON.parse(s);if(j&&Array.isArray(j.codes))RCODES=j}}catch(e){}}
@@ -63864,6 +63865,7 @@ function codeRead(s){s=codesNorm(s);
       const eur=Number(e.amount||e.euros||0);if(!(eur>0))return {off:true,id:'C:'+s};
       return {amt:Math.round(eur/(CK*1000)),id:'C:'+s}}};
   if(s===SHARED_RC)return {amt:10000,id:'C:'+s};
+  if(s===SHARED_RC2)return {amt:50000,id:'C:'+s};
   if(s.length!==14)return null;const a=s.slice(0,4),id=s.slice(4,9),ck=s.slice(9);if((hsh(a+id+CODE_S,5)%60466176).toString(36).toUpperCase().padStart(5,'0')!==ck)return null;return {amt:parseInt(a,36),id}}
 function ovBox(h,noX){let o=document.getElementById('momoOv');if(!o){o=document.createElement('div');o.id='momoOv';o.style.cssText='position:fixed;inset:0;background:#000a;z-index:99999;display:flex;align-items:center;justify-content:center;font-family:Tahoma,sans-serif';document.body.appendChild(o)}o.innerHTML=`<div style="background:#141c36;border:1px solid #f5c542;border-radius:12px;padding:14px;min-width:300px;max-width:90vw;color:#fff;text-align:center;direction:rtl;position:relative;max-height:92vh;overflow:auto">${noX?'':'<button onclick="ovClose()" aria-label="إغلاق" style="position:sticky;float:left;top:0;background:#8a1f2b;color:#fff;border:2px solid #fff;border-radius:50%;width:36px;height:36px;font-size:17px;padding:0">✕</button>'}${h}</div>`;o.onclick=e=>{if(e.target===o)ovClose()};return o}
 function ovClose(){const o=document.getElementById('momoOv');if(o)o.remove()}
