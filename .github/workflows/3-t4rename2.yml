@@ -1,0 +1,24 @@
+name: t4patch
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Name 5.0.2 test APK and remove 5.0.0
+        run: |
+          set -e
+          test -f t4/2-momo-fm-5.0.2.apk || { echo "nothing to do"; exit 0; }
+          test "$(md5sum t4/2-momo-fm-5.0.2.apk | cut -d' ' -f1)" = "62ed30ff38b1ed453816b5e0ac5d251f"
+          git mv t4/2-momo-fm-5.0.2.apk t4/momo-fm-5.0.2.apk
+          git rm -q t4/momo-fm-5.0.0.apk
+          for f in .github/workflows/*.yml; do if grep -q "name: t4patch" "$f"; then rm -f "$f"; fi; done
+          git config user.name momo-bot
+          git config user.email momo-bot@users.noreply.github.com
+          git add -A
+          git commit -m "t4: test apk 5.0.2"
+          git push
