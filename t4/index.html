@@ -50834,6 +50834,7 @@ function newMenu(){return newStory();
 function hubKeepGet(){const o={items:[]};try{const r=document.documentElement;document.querySelectorAll('body *').forEach(e=>{if(e.scrollTop>0||e.scrollLeft!==0){let p=[],n=e;while(n&&n!==r&&n.parentNode){p.unshift(Array.prototype.indexOf.call(n.parentNode.children,n));n=n.parentNode}o.items.push({p:p,t:e.scrollTop,l:e.scrollLeft})}})}catch(e){}return o}
 function hubKeepSet(o){try{(o.items||[]).forEach(it=>{let n=document.documentElement;for(const i of it.p){n=n&&n.children[i]}if(n){n.scrollTop=it.t;n.scrollLeft=it.l}})}catch(e){}}
 function hub(tab){const keep=(tab==='market'&&typeof TAB!=='undefined'&&TAB==='market')?hubKeepGet():null;hub0(tab);if(keep){hubKeepSet(keep);setTimeout(()=>hubKeepSet(keep),60)}try{hubXAdd()}catch(e){}try{if(G&&G.goldPending&&G.goldPending.length&&!window.__gdAsk)setTimeout(goldMoveAsk,400)}catch(e){}}
+setInterval(()=>{try{const hx=document.getElementById('hubXBar');if(!hx)return;const wh=document.getElementById('whud');if(MODE!=='menu'||(wh&&wh.style.display==='block'))hx.remove()}catch(e){}},400);
 function hubXAdd(){const o=document.getElementById('hubXBar');if(o)o.remove();if(!G||!G.stage||G.over||MODE!=='menu')return;const bar=document.createElement('div');bar.id='hubXBar';bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(11,18,38,.97);border-top:1px solid #1e3355;padding:5px 10px;display:flex;pointer-events:none';const b=document.createElement('button');b.id='hubX';b.innerHTML=iconize('🏢 رجوع للمبنى');b.style.cssText='pointer-events:auto;display:flex;align-items:center;gap:6px;background:#b02a37;color:#fff;border:1px solid #ffffff44;border-radius:10px;padding:7px 12px;font:bold 13px Tahoma;min-height:36px';b.onclick=()=>{bar.remove();toWorld()};bar.appendChild(b);document.body.appendChild(bar)}
 function hub0(tab){
   if(tab)TAB=tab;
@@ -59428,7 +59429,7 @@ function pickCoach(e){
   if(best>=0)selectCoach(best);
 }
 /* ===== التنقل ===== */
-function goLoc(name,opt,cb){__titleUp=false;
+function goLoc(name,opt,cb){__titleUp=false;try{const hx=document.getElementById('hubXBar');if(hx)hx.remove()}catch(e){}
   sndStop();
   opt=opt||{};if(!W.scene){ensureWorld(()=>goLoc(name,opt,cb));return}
   const f=$('#wFade');f.style.opacity=1;
@@ -59757,7 +59758,7 @@ function openPhone(){
   const offers=G.offers||[];
   if(offers.length){
     h+=`<div class="who" style="margin-top:8px">${G.offerKind==='season'?'عروض نهاية الموسم':'عروض الأندية'}</div>`;
-    h+='<div class="offers">';offers.forEach((o,i)=>{h+=`<div class="offer"><b>${o.club}</b> <span style="color:#9fb0d8">· ${o.nt?'منتخب وطني (بتسيب ناديك)':o.cc?LG[o.cc].n+(o.tier>1?' · '+['','','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]:''):['','الدوري الممتاز','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]}</span><br><span style="font-size:13px">قوة الفريق ~${o.str} · ${o.nt?'استدعاء لاعبين بدل الانتقالات':'الميزانية '+money(o.budget)}</span>${offerBriefHtml(o)}<div class="ch" style="margin-top:6px"><button class="c p" data-o="${i}">افتح العرض</button></div></div>`});
+    h+='<div class="offers">';offers.forEach((o,i)=>{h+=`<div class="offer"><b>${o.club}</b> <span style="color:#9fb0d8">· ${o.nt?'منتخب وطني (بتسيب ناديك)':o.cc?LG[o.cc].n+(o.tier>1?' · '+['','','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]:''):['','الدوري الممتاز','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]}</span><br><span style="font-size:13px">قوة الفريق ~${Math.round(o.str)} · ${o.nt?'استدعاء لاعبين بدل الانتقالات':'الميزانية '+money(o.budget)}</span>${offerBriefHtml(o)}<div class="ch" style="margin-top:6px"><button class="c p" data-o="${i}">افتح العرض</button></div></div>`});
     h+='</div>';
     if(G.offerKind==='season'&&!G.fired)h+=`<div class="ch"><button class="c" id="stay">أفضل أكمل مع ${esc(G.club)}</button></div>`;
   }else if(!(G.inbox||[]).length)h+=`<div class="bub">مفيش رسايل جديدة.</div>`;
@@ -60372,6 +60373,7 @@ function afterMatch(ha,us,fx){
   goLoc('building',{spawn:{x:30,z:3.3,yaw:Math.PI}},()=>{setTimeout(()=>startPress(),700)});
 }
 function toWorld(){
+  try{const hx=document.getElementById('hubXBar');if(hx)hx.remove()}catch(e){}
   if(G&&G.stage&&G.stage!=='lobby'){const sp=W.back||W.locs&&W.locs.building&&W.locs.building.spawn;goLoc(W.backLoc||'building',{spawn:sp})}else title();
 }
 /* القائمة */
@@ -60599,7 +60601,7 @@ function offerFor(tier,cc,exclude,minS,maxS){
     const useEG=!cc||cc==='eg'||!LG[cc];
     const list=useEG?EG1.map(n=>[n,EGSTR[n]||rnd(66,72),(KITDB[n]||['#1d4ed8'])[0]]):LGLIST(cc,tier).map(x=>[x[0],x[1],(KITDB[x[0]]||['#1d4ed8'])[0]]);
     const c=list.filter(x=>x[0]!==exclude&&x[1]>=lo&&x[1]<=hi);const q=c.length?pick(c):pick(list.filter(x=>x[0]!==exclude));
-    const str=q[1];return {club:q[0],tier,cc:useEG?null:cc,col:q[2],budget:Math.round((12000+(str-66)*3000)/100)*100,str};
+    const str=Math.round(q[1]);return {club:q[0],tier,cc:useEG?null:cc,col:q[2],budget:Math.round((12000+(str-66)*3000)/100)*100,str};
   }
   const b=BASE[tier];return {club:'نادي '+pick(PRE)+' '+pick(CITY),tier,col:pick(COL),budget:Math.round(rnd(5000,9000)/100)*100,str:Math.round(rnd(b[0],b[1]))};
 }
@@ -60628,7 +60630,7 @@ function seasonOffers0(){
 Object.assign(window,{seasonOffers,signed,trnEnd,skipTraining,trnDue});
 function offerBrief(o){
   const h=G.history[G.history.length-1]||{},n=Math.max(10,(G.league&&G.league.teams.length)||16);
-  const str=o.str||65,rk=clamp(Math.round(n+1-(str-55)/(40/n)+rnd(-2,2)),1,n),cn=['','الدوري الممتاز','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]||'';
+  const str=Math.round(o.str||65),rk=clamp(Math.round(n+1-(str-55)/(40/n)+rnd(-2,2)),1,n),cn=['','الدوري الممتاز','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]||'';
   const wage=Math.round(coachWage()*(1+Math.max(0,(G.tier-o.tier))*.35+(str-60)/120)),yrs=2+(str%2);
   const want=o.tier<G.tier?'نجاحك في الصعود/النتائج الأخيرة مع '+G.club:(h.rank&&h.rank<=3?'خلصت المركز '+h.rank+' مع '+G.club+' وده لفت نظرهم':'عايزين مدرب يبني فريق ويحسّن النتايج');
   const goal=clamp(Math.round(rk*.7),1,n);
