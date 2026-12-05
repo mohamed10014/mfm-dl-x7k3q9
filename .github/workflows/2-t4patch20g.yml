@@ -1,0 +1,30 @@
+name: t4patch
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply t4 v20g patch
+        run: |
+          set -e
+          P=$(ls -1 *.patch 2>/dev/null | head -1)
+          if [ -z "$P" ]; then echo "no patch file, nothing to do"; exit 0; fi
+          echo "using $P"
+          test "$(md5sum t4/index.html | cut -d' ' -f1)" = "a0be3c99e50712fff00714ec032a8cd2"
+          patch -p1 < "$P"
+          test "$(md5sum t4/index.html | cut -d' ' -f1)" = "24b6db53ef93a49454086aba0fe11125"
+          grep -q "noindex,nofollow" t4/index.html
+          grep -q "kill-switch" t4/sw.js
+          test -f t4/codes.json
+          rm -f "$P"
+          for f in .github/workflows/*.yml; do if grep -q "name: t4patch" "$f"; then rm -f "$f"; fi; done
+          git config user.name momo-bot
+          git config user.email momo-bot@users.noreply.github.com
+          git add -A
+          git commit -m "t4: publish v20g build"
+          git push
