@@ -63639,12 +63639,13 @@ const PER_PAGE=8;
 function realKind(k){return k==='me'||k==='world'||k==='league'?'result':k==='club'?'board':k==='coach'?'quote':k==='leak'?'leak':k==='sack'?'sack':'result'}
 function feedRealPosts(){
   const out=[];
-  (G.news||[]).forEach(function(n,ix){
+  const ord=(G.news||[]).map(function(n,ix){return {n:n,ix:ix}}).sort(function(a,b){return ((b.n.s||0)-(a.n.s||0))||(a.ix-b.ix)});
+  ord.forEach(function(o,rank){const n=o.n,ix=o.ix;
     const k=realKind(n.k||'league');
     const r=vRng(fHash('r'+ix));
     const a=(n.k==='me'||n.k==='club')?G.club:vTeam(r);
     const ctx={kind:k,a:a,b:vTeam(r,a),pl:vPlayer(r),pos:vPOS[Math.floor(r()*vPOS.length)],comp:vCOMP[0],ven:vVEN[0],ref:vREFS[0],sc:'2-1',min:1+Math.floor(r()*90),fee:'',age:24,inj:3,att:'',wk:n.w||1,mgr:(G&&G.coach)||'المدرب'};
-    out.push({id:'r'+ix,k:k,club:a,s:n.s||1,w:n.w||0,t:n.t,b:String(n.b||'').split('\n')[0]||'',when:'قبل '+(1+fHash('w'+ix)%9)+' ساعة',likes:40+(fHash('l'+ix)%900),ncmt:5+(fHash('n'+ix)%9),ctx:ctx,real:true});
+    out.push({id:'r'+ix,k:k,club:a,s:n.s||1,w:n.w||0,t:n.t,b:String(n.b||'').split('\n')[0]||'',when:(function(){const h=1+rank*2;return h<24?'قبل '+h+' ساعة':'قبل '+Math.floor(h/24)+' يوم'})(),likes:40+(fHash('l'+ix)%900),ncmt:5+(fHash('n'+ix)%9),ctx:ctx,real:true});
   });
   return out;
 }
@@ -63705,11 +63706,13 @@ function feedFilter(k){
 }
 function tNews(){
   const f=G.nf||'all';
-  if(!FEED.list.length||FEED.filter!==f){
-    FEED.filter=f;FEED.page=0;FEED.done=false;
+  const nsig=(G.news||[]).length+':'+((G.news&&G.news[0])?G.news[0].t:'')+':'+G.season;
+  if(!FEED.list.length||FEED.filter!==f||FEED.sig!==nsig){FEED.sig=nsig;
+    FEED.filter=f;
     const built=feedBuildList(f);
     FEED.list=built.real.map(function(p){return {t:'real',p:p}}).concat(built.arch.map(function(i){return {t:'arch',i:i}}));
   }
+  FEED.page=0;FEED.done=false;
   const fb=function(k,l){return '<button class="chip'+(f===k?' on':'')+'" onclick="feedFilter(\''+k+'\')">'+l+'</button>'};
   const tot=feedTotals();
   const fx=nextFixture();let sc='';
