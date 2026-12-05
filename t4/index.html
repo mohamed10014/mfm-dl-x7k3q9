@@ -50622,7 +50622,7 @@ function playWeek(userRes){ // userRes=[homeGoals,awayGoals] لمباراة ال
 }
 function applyUserMatch(res,m){ // res من منظور المستخدم، m = بيانات المباراة (اختياري)
   const [us,them]=res;
-  if(us>them&&us>=3){G.tickets=(G.tickets||0)+1;setTimeout(()=>{try{toast('🎫 +1 تذكرة سحب ذهبي (عندك '+G.tickets+')')}catch(e){}},1200)}
+  if(us>them&&us>=3&&!G.nt){G.tickets=(G.tickets||0)+1;setTimeout(()=>{try{toast('🎫 +1 تذكرة سحب ذهبي (عندك '+G.tickets+')')}catch(e){}},1200)}
   try{G.cvSM=(G.cvSM||0)+1;if(us<them)G.cvSL=(G.cvSL||0)+1;
     if(us>them){G.cvStreak=(G.cvStreak||0)+1;if(G.cvStreak>(G.cvBest||0))G.cvBest=G.cvStreak;if(us-them>((G.cvBig&&G.cvBig.d)||0))G.cvBig={d:us-them,s:us+'-'+them}}else G.cvStreak=0}catch(e){}
   if(us>them)G.mw=(G.mw||0)+1;else if(us===them)G.md=(G.md||0)+1;else G.ml=(G.ml||0)+1;
@@ -60368,7 +60368,7 @@ function coachWage(){if(G.wage)return G.wage;const t=G.league&&G.league.teams&&G
 function payCoach(us){if(!G||!us)return;const w=us[0]>us[1]?1:us[0]<us[1]?-1:0,pay=Math.round(coachWage()*(w>0?1.5:1));G.coachCash=(G.coachCash||0)+pay;G.coachPaid=(G.coachPaid||0)+pay;const tot=G.coachCash;setTimeout(()=>{try{msgAdd('الإدارة','تم تحويل راتب المباراة: '+fmt(pay)+' ألف ج.م'+(w>0?' (شامل مكافأة الفوز)':'')+' · رصيدك الشخصي '+fmt(tot)+' ألف');toast('💰 +'+fmt(pay)+' ألف راتب مباراة · رصيدك '+fmt(tot))}catch(e){}},250)}
 function afterMatch(ha,us,fx){
   const w=us[0]>us[1]?1:us[0]<us[1]?-1:0;
-  G.fans=clamp((G.fans||60)+(w>0?6:w<0?-6:0),0,100);G.postPending=true;try{const o=fx.userHome?fx.away:fx.home;newsAdd('me',(w>0?'✅ فوز ':w<0?'❌ خسارة ':'➖ تعادل ')+us[0]+'-'+us[1]+' أمام '+(o&&o.name||'الخصم')+' | الجماهير '+fanWord());if(w>0&&Math.random()<.5)newsAdd('me','📣 الصحافة تشيد بأداء '+G.club+' بقيادة '+coachNm());if(w<0&&Math.random()<.5)newsAdd('me','⚠ ضغط على '+coachNm()+' بعد الخسارة');genWorldNews()}catch(e){}
+  G.fans=clamp((G.fans||60)+(w>0?6:w<0?-6:0),0,100);G.postPending=true;try{const o=fx.userHome?fx.away:fx.home;newsAdd('me',(w>0?'✅ فوز ':w<0?'❌ خسارة ':'➖ تعادل ')+us[0]+'-'+us[1]+' أمام '+(o&&o.name||'الخصم')+' | '+(w>0?'الجماهير مبسوطة بالفوز'+((G.fans||60)<50?' ولسه عايزة نتايج أحسن':''):w<0?'الجماهير زعلانة من الخسارة':'الجماهير مش مقتنعة بالتعادل'));if(w>0&&Math.random()<.5)newsAdd('me','📣 الصحافة تشيد بأداء '+G.club+' بقيادة '+coachNm());if(w<0&&Math.random()<.5)newsAdd('me','⚠ ضغط على '+coachNm()+' بعد الخسارة');genWorldNews()}catch(e){}
   save();
   goLoc('building',{spawn:{x:30,z:3.3,yaw:Math.PI}},()=>{setTimeout(()=>startPress(),700)});
 }
@@ -61122,6 +61122,7 @@ function gdMake(def){
   p.gold=1;p.ct=Math.max(p.ct||0,4);p.val=pval(p);return p}
 function gdCred(){ovBox(`<div style="max-width:560px;text-align:right"><h3 style="margin:0 0 6px;color:#f5c542">حقوق الصور</h3><div class="mut" style="font-size:12px;margin-bottom:6px">صور اللاعيبة من ويكيميديا كومنز بتراخيص حرة (CC BY / CC BY-SA / ملكية عامة)، اتقصّت واتضغطت. اللاعب اللي مفيش له صورة حرة بيظهر برسم عام.</div>${GD_CRED.map(c=>`<div style="font-size:11px;padding:3px 0;border-bottom:1px solid #24396b;direction:ltr;text-align:left"><b>${esc(c[0])}</b>: ${esc(c[1])} · ${esc(c[2])}<br><span style="opacity:.6">${esc(c[3])}</span></div>`).join('')}</div>`)}
 function gdPull(n){
+  if(G.nt){toast('السحب الذهبي غير متاح في وضع المنتخب');return}
   if((G.tickets||0)<n){toast('تذاكرك مش كفاية');return}
   if(G.squad.length+n>32&&G.squad.length+Math.min(n,2)>32){toast('الفريق ممتلئ (32). بيع لاعبين الأول');return}
   G.tickets-=n;const out=[];let refund=0;
@@ -61141,6 +61142,7 @@ function gdPull(n){
 function gdTog(k){const O=window.__gdOP||(window.__gdOP={leg:0,cat:0,own:12});if(k==='own')O.own+=12;else O[k]=O[k]?0:1;G.gdFresh=0;tDraw()}
 window.gdTog=gdTog;
 function tDraw(){
+  if(G.nt){body(`<div class="card" style="text-align:center;margin:18px 0"><h3 class="gold">🎫 السحب الذهبي</h3><p class="big">السحب الذهبي غير متاح في وضع المنتخب.</p><p class="mut">هو بس لأندية. لاعبين المنتخب بتتختار من قايمة الاستدعاء، ومفيش كروت ذهبية ولا تذاكر هنا.</p></div>`);return}
   const T=G.tickets||0,pt=G.gpity||0,last=G.gdLast||[],fresh=G.gdFresh;G.gdFresh=0;
   const OP=window.__gdOP||(window.__gdOP={leg:0,cat:0,own:12}),gl=G.squad.filter(p=>p.gold),R=31,C=2*Math.PI*R,pf=Math.min(1,pt/GD_PITY);
   body(`<div class="gd-hero"><h3>السحب الذهبي</h3>
@@ -63106,7 +63108,7 @@ function rivalInfo(t){
   return {coach:t.cn,fm:t.fm,style:st.n,top,adv};
 }
 /* ---- الأخبار ---- */
-window.__newsAdd0=function(){return newsAdd.apply(null,arguments)};function newsAdd(k,t,b){if(!G.news)G.news=[];G.nopen=-1;G.news.unshift({k,t,b:b||undefined,s:G.season,w:G.league?G.league.week:0});if(G.news.length>160)G.news.pop()}
+window.__newsAdd0=function(){return newsAdd.apply(null,arguments)};function newsAdd(k,t,b){if(!G.news)G.news=[];G.nopen=-1;G.news.unshift({k,t,b:b||undefined,s:G.season,w:G.league?G.league.week:0});if(G.news.length>240)G.news.pop()}
 function coachNm(){return (G.coach||'المدرب').replace('كابتن ','')}
 function newsMatch(mr){
   if(!G.res)G.res=[];
@@ -63162,13 +63164,48 @@ function bdNews(){
     else if(it.ph!==ph||it.b!==body){it.b=body;it.ph=ph;it.t=title}
   }catch(e){}
 }
+
+/* ===== v20g: أخبار عنك وعن ناديك كل أسبوع (من بيانات اللعبة الحقيقية) ===== */
+function newsMine(){
+  if(!G||!G.league)return;
+  const L=G.league,ts=L.teams,w=L.week,NT=!!G.nt,club=G.club,c=coachNm(),R=G.res||[];
+  const pk=a=>a[Math.floor(Math.random()*a.length)];
+  const fans=Math.round(G.fans==null?60:G.fans),board=Math.round(G.board==null?60:G.board);
+  let rk=0;try{rk=rankNow()}catch(e){}
+  const sq=(G.squad||[]).slice(),oth=ts.filter(t=>!t.user);
+  const top=sq.slice().sort((a,b)=>(b.goals||0)-(a.goals||0))[0];
+  const inj=sq.filter(p=>p.inj>0).sort((a,b)=>b.ovr-a.ovr)[0];
+  const star=sq.slice().sort((a,b)=>b.ovr-a.ovr)[0];
+  const r5=R.slice(0,5),W5=r5.filter(x=>x.r==='W').length,L5=r5.filter(x=>x.r==='L').length;
+  const items=[];
+  if(NT){
+    items.push(['club',fans>=70?`الشارع المصري مبسوط من أداء المنتخب بقيادة ${c}`:fans>=45?`الجماهير بتتابع المنتخب بحذر وعايزة نتايج أوضح`:`غضب في الشارع الرياضي من نتايج المنتخب وأسئلة عن ${c}`,`رضا الجماهير الحالي ${fans}%. ${r5.length?'آخر '+r5.length+' مباريات: '+W5+' فوز و'+L5+' خسارة.':''}`]);
+    items.push(['club',`اتحاد الكرة: ثقة ${board}% في ${c}`,board>=65?'الاتحاد راضي عن شغل المدرب وعن خطة المنتخب في البطولة.':board>=40?'الاتحاد بيتابع النتايج وعايز تحسن واضح في الجولات الجاية.':'الاتحاد قلقان، وأي نتيجة سيئة جاية ممكن تفتح باب الكلام عن مصير المدرب.']);
+    if(star)items.push(['club',`أندية أوروبية بتتابع ${star.name} مع المنتخب`,`${star.name} (${star.age} سنة، تقييم ${star.ovr}) على قوايم المراقبين في الأيام دي. ده كلام صحافة، مفيش عرض رسمي، واللاعب مرتبط بالمنتخب في البطولة.`]);
+    if(top&&(top.goals||0)>=2)items.push(['club',`${top.name} هداف المنتخب بـ${top.goals} أهداف`]);
+    if(inj)items.push(['club',`قلق في معسكر المنتخب: ${inj.name} مصاب وغيابه ${inj.inj} أسبوع`]);
+    else if(w%2===0)items.push(['coach',`${c} قبل المباراة الجاية: لازم نحافظ على التركيز`]);
+  }else{
+    items.push(['club',fans>=70?`جماهير ${club} مبسوطة وبتملا المدرجات`:fans>=45?`جماهير ${club} متفائلة بحذر والمدرجات هادية`:`غضب في مدرجات ${club} وجماهير بتطالب بتغيير`,`رضا الجماهير الحالي ${fans}%. الفريق في المركز ${rk} من ${ts.length}.`]);
+    items.push(['club',`مجلس إدارة ${club}: ثقة ${board}% في ${c}`,board>=65?'الإدارة راضية وبتفكر في دعم الفريق في الانتقالات.':board>=40?'الإدارة بتتابع النتايج وعايزة تحسن واضح.':'الإدارة قلقانة وأي تعثر تاني ممكن يهدد منصب المدرب.']);
+    if(star&&oth.length){const o=pk(oth);items.push(['leak',`شائعات: ${o.name} بيتابع ${star.name}`,`مصادر صحفية بتتكلم عن اهتمام ${o.name} بضم ${star.name} (${star.age} سنة، تقييم ${star.ovr}). ده مجرد كلام لحد دلوقتي ومفيش عرض رسمي وصل للنادي.`])}
+    if(top&&(top.goals||0)>=2)items.push(['club',`${top.name} هداف ${club} بـ${top.goals} أهداف`]);
+    if(inj)items.push(['club',`إصابة ${inj.name}: غياب ${inj.inj} أسبوع`,`الجهاز الطبي في ${club} أكد غيابه عن المباريات الجاية. المدرب ${c} هيحتاج بديل.`]);
+    const ex=sq.filter(p=>p.ct!=null&&p.ct<=1&&p.ovr>=60)[0];
+    if(ex)items.push(['club',`عقد ${ex.name} على وشك الانتهاء`,`${ex.name} (تقييم ${ex.ovr}) باقي له موسم أو أقل. الإدارة بتنتظر قرار المدرب ${c}.`]);
+  }
+  if(r5.length>=3)items.push(['coach',W5>=3?`${c}: الفريق ماشي صح، لكن مفيش وقت للراحة`:L5>=3?`${c} تحت الضغط بعد ${L5} هزائم في آخر ${r5.length}`:`${c}: عايزين ثبات في النتايج`]);
+  const n=Math.min(items.length,3+(w%3===0?1:0));
+  const rec=new Set((G.news||[]).slice(0,14).map(x=>x.t));items.filter(a=>!rec.has(a[1])).sort(()=>Math.random()-.5).slice(0,n).forEach(a=>newsAdd(a[0],a[1],a[2]));
+}
 function newsWeek(){
   if(!G||!G.league)return;const L=G.league,ts=L.teams;
+  try{newsMine()}catch(e){console.error(e)}
   ts.forEach(rival);
   if(L.week>=8&&Math.random()<.04){const b=ts.filter(t=>!t.user).sort((a,b)=>a.pts-b.pts)[0];if(b){const old=b.cn;b.cv=(b.cv||0)+1;b.cn=rcName(b);b.cs=null;rival(b);newsAdd('league',`${b.name} يقيل ${old} ويعين ${b.cn} مدربًا جديدًا`)}}
-  if(L.week>=4&&L.week%4===0){try{const s=topScorers(1)[0];if(s)newsAdd('league',`متصدر الهدافين: ${s.n||s.name} (${s.g||s.goals}) هدف`)}catch(e){}
+  if(L.week>=4&&L.week%4===0){try{const s=topScorers(1)[0],sp=s&&(s.p||s);if(sp&&(sp.name||sp.n))newsAdd('league',`متصدر الهدافين: ${sp.name||sp.n} (${sp.goals!=null?sp.goals:sp.g}) هدف`)}catch(e){}
     const top=ts.slice().sort((a,b)=>b.pts-a.pts)[0],sec=ts.slice().sort((a,b)=>b.pts-a.pts)[1];if(top&&sec)newsAdd('league',top.pts-sec.pts<=3?`صراع مشتعل على اللقب بين ${top.name} و${sec.name}`:`${top.name} يبتعد في الصدارة بفارق ${top.pts-sec.pts} نقاط`)}
-  if(Math.random()<.18&&G.squad.length){const p=G.squad.filter(x=>x.ovr>=62).sort(()=>Math.random()-.5)[0],o=ts.filter(t=>!t.user)[Math.floor(Math.random()*(ts.length-1))+1];if(p&&o)newsAdd('club',`شائعات: ${o.name} مهتم بضم ${p.name}`)}
+  if(!G.nt&&Math.random()<.18&&G.squad.length){const p=G.squad.filter(x=>x.ovr>=62).sort(()=>Math.random()-.5)[0],o=ts.filter(t=>!t.user)[Math.floor(Math.random()*(ts.length-1))+1];if(p&&o)newsAdd('club',`شائعات: ${o.name} مهتم بضم ${p.name}`)}
   if(L.week%6===3){const w=(G.res||[]).filter(x=>x.r==='W').length,n=(G.res||[]).length;if(n>=4)newsAdd('coach',`المدرب ${coachNm()}: ${w} انتصارات في آخر ${n} مباريات، ورخصة ${LIC_NAMES[licLvl()]}`)}
   try{newsRich()}catch(e){console.error(e)}
   try{bdNews()}catch(e){}
@@ -63195,7 +63232,7 @@ function newsRich(){
     else P('me',`ملف خاص: ${c} بين الطموح وضغط المباريات`,[`يمر ${club} بمرحلة متذبذبة، فالفريق حقق ${W5} انتصارات وخسر ${L5} من آخر ${last5.length} مباريات، ويقف حاليًا في المركز ${rk}.`,last+' '+sc,`المدرب ${c} قال في تصريحات سابقة إنه يعمل على بناء فريق متوازن، بينما تتفاوت آراء الجماهير (${fans}% رضا) بين التفاؤل والقلق.`,'الأسابيع القادمة ستحدد إن كان الفريق سيدخل صراع المقدمة أم سيكتفي بمنتصف الجدول.'])
   }
   /* 2) تسريبات: تفاوض وفسخ عقود (شائعات، مش أحداث مؤكدة) */
-  if(w>=2&&ok('leak',3)){
+  if(!G.nt&&w>=2&&ok('leak',3)){
     const cand=sq.filter(p=>p.ovr>=60&&(p.ct!=null&&p.ct<=1||p.req));
     const bad=sq.filter(p=>p.mor!=null&&p.mor<40&&p.ovr>=58);
     const oth=ts.filter(t=>!t.user);
@@ -63220,7 +63257,8 @@ function newsRich(){
 }
 function newsOpen(i){G.nopen=(G.nopen===i)?-1:i;hub('news')}
 const WN_T=[(a,b,x,y)=>`${a} يفوز على ${b} ${x}-${y} في ماتش مثير`,(a,b,x,y)=>`${a} يخطف نقاط ${b} بنتيجة ${x}-${y}`,(a,b,x,y)=>`${a} و${b}: ${x}-${x} في قمة متكافئة`];
-function genWorldNews(){
+function genWorldNews(){return}
+function genWorldNewsOld(){
   try{const pool=(typeof STAR_DB!=='undefined'?STAR_DB:[]),cl=[...new Set(pool.map(x=>x[4]))].filter(Boolean);if(cl.length<6)return;
   const pk=a=>a[Math.floor(Math.random()*a.length)],g=()=>Math.floor(Math.random()*4);
   for(let i=0;i<3;i++){const a=pk(cl);let b=pk(cl);if(a===b)continue;let x=g(),y=g();if(i===2){y=x}else if(x<y){const t=x;x=y;y=t}newsAdd('world',WN_T[i%3](a,b,x,y).replace(/^/,'🌍 '))}
@@ -63613,16 +63651,15 @@ function feedRealPosts(){
 function feedBuildList(filter){
   const real=feedRealPosts().filter(function(p){return filter==='all'||p.k===filter});
   const arch=[];
-  for(let i=0;i<vARCHN;i++){
-    const p=vBuild(i,0);
-    if(filter!=='all'&&p.k!==filter)continue;
+  for(let i=0;i<vARCHN&&arch.length<40;i++){
+    if(filter!=='all'){const p=vBuild(i,0);if(p.k!==filter)continue}
     arch.push(i);
   }
-  return {real:real,arch:arch};
+  return {real:real,arch:arch.slice(0,40)};
 }
 function feedTotals(){
-  let posts=vARCHN+(G.news||[]).length,cmts=0;
-  for(let i=0;i<vARCHN;i++)cmts+=8+(fHash('c'+i)%30);
+  let posts=Math.min(40,vARCHN)+(G.news||[]).length,cmts=0;
+  for(let i=0;i<Math.min(40,vARCHN);i++)cmts+=8+(fHash('c'+i)%30);
   (G.news||[]).forEach(function(n,ix){cmts+=5+(fHash('n'+ix)%12)});
   return {posts:posts,cmts:cmts};
 }
