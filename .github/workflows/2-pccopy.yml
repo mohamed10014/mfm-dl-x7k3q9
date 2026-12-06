@@ -1,0 +1,24 @@
+name: t4patch
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: pc copy fix
+        run: |
+          set -e
+          i=$(ls pc/*-index.html 2>/dev/null | head -1)
+          test -n "$i" || { echo "nothing to do"; exit 0; }
+          test "$(md5sum "$i" | cut -d' ' -f1)" = "47ff223bc5949c983a1c16f6a2945bbd"
+          mv -f "$i" pc/index.html
+          for w in .github/workflows/*.yml; do if grep -q "name: t4patch" "$w"; then rm -f "$w"; fi; done
+          git config user.name momo-bot
+          git config user.email momo-bot@users.noreply.github.com
+          git add -A
+          git commit -m "pc copy"
+          git push
