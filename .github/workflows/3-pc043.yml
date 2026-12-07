@@ -1,0 +1,27 @@
+name: t4patch
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish pc 0.4.3
+        run: |
+          set -e
+          a=$(ls pc/*-momo-player-career-0.4.3.apk 2>/dev/null | head -1)
+          i=$(ls pc/*-index.html 2>/dev/null | head -1)
+          test -n "$i" || { echo "nothing to do"; exit 0; }
+          if [ -n "$a" ]; then mv -f "$a" pc/momo-player-career-0.4.3.apk; fi
+          test "$(md5sum pc/momo-player-career-0.4.3.apk | cut -d' ' -f1)" = "c1a92636d62171b75fdc1592ec152ff1"
+          test "$(md5sum "$i" | cut -d' ' -f1)" = "8e477e346bb12de3ef265484332e8386"
+          mv -f "$i" pc/index.html
+          for w in .github/workflows/*.yml; do if grep -q "name: t4patch" "$w"; then rm -f "$w"; fi; done
+          git config user.name momo-bot
+          git config user.email momo-bot@users.noreply.github.com
+          git add -A
+          git commit -m "pc 0.4.3"
+          git push
