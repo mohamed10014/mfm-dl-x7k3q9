@@ -58103,7 +58103,6 @@ function shapeSpot(p,T){
     if(d>BLOCK.rad){const k=BLOCK.rad/d;u=ballU+du*k;v=ballV+dv*k}}
   return[clamp(T.dir*u,-HW+1.5,HW-1.5),clamp(v,-HH+1.5,HH-1.5)];
 }
-window.__shapeSpot=shapeSpot;
 /* recovery is a team move: the back four come in first, the midfield follows once the line is set.
    urgency raises the speed factor only, it never moves a player directly */
 function blockUrg(p,T,x,z){
@@ -59235,6 +59234,25 @@ function renderGrade(){
   ensureGrade(gq<2?.75:1);
   renderer.setRenderTarget(gradeRT);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(gradeScene,gradeCam);
 }
+/* ---------- render budget: our version of their RenderBudget (asomy/js/timing.js).
+   Their lever is the pixel ratio, not the textures: level 2 draws at min(dpr,1.75), level 1 at 1.25.
+   We were drawing at 0.8x CSS pixels on mobile, which is why the picture read soft. */
+const PR_STEPS=[1.75,1.25,1.0];let prIdx=0,prSlow=0,prWarm=0,prSawFast=0;
+function prApply(){if(!renderer)return;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,PR_STEPS[prIdx]));
+  renderer.setSize(innerWidth,innerHeight,false);}
+function qmTick(dt){
+  if(!renderer||prIdx>=PR_STEPS.length-1)return;
+  if(G.mode!=='play'){prSlow=Math.max(0,prSlow-dt*.5);return}
+  /* warm-up: shader compile and texture upload stall the first frames of a match, and counting them would pin a
+     perfectly good phone at the lower ratio for the whole session. Do not count until the phone has shown one
+     clean frame, and never wait more than 3 s of play in case it never does. */
+  prWarm+=dt;
+  if(prWarm<3&&!prSawFast){if(dt<=.025)prSawFast=1;return}
+  /* same rule as theirs: frame over 25 ms for about two seconds means the budget is broken, step down and stay */
+  if(dt>.025)prSlow+=dt;else prSlow=Math.max(0,prSlow-dt*.5);
+  if(prSlow>2){prSlow=0;prIdx++;prApply();}
+}
 function buildScene(q){
   const _tb=renderer?renderer.info.memory.textures:0;
   if(!renderer){
@@ -59242,7 +59260,7 @@ function buildScene(q){
     renderer.outputEncoding=THREE.sRGBEncoding;
     renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,q===0?.8:q===1?1.0:1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,PR_STEPS[prIdx]));
   renderer.setSize(innerWidth,innerHeight,false);
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
   if(scene){scene.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
@@ -59498,13 +59516,11 @@ function buildScene(q){
   }
   // ball
   ballM=new THREE.Mesh(new THREE.SphereGeometry(BR*1.15,16,12),new THREE.MeshLambertMaterial({map:(texBall||(texBall=ballTex()))}));ballM.castShadow=true;scene.add(ballM);
-  window.__bstat={before:_tb};
-  const bt=(texBlob||(texBlob=blobTex()));const mkBlob=r=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(r,r),new THREE.MeshBasicMaterial({map:bt,color:0x0b1a10,transparent:true,opacity:.72,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.05;scene.add(m);return m};
+    const bt=(texBlob||(texBlob=blobTex()));const mkBlob=r=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(r,r),new THREE.MeshBasicMaterial({map:bt,color:0x0b1a10,transparent:true,opacity:.72,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.05;scene.add(m);return m};
   blobs=[];for(let i=0;i<23;i++)blobs.push(mkBlob(i===22?.7:1.5));
   if(renderer.shadowMap.enabled)blobs.forEach(b=>{b.visible=false});
   ring=new THREE.Mesh(new THREE.RingGeometry(.62,.82,28),new THREE.MeshBasicMaterial({color:0xffd740,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;scene.add(ring);
   ring2=new THREE.Mesh(new THREE.RingGeometry(.45,.62,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));ring2.rotation.x=-Math.PI/2;ring2.position.y=.06;ring2.visible=false;scene.add(ring2);
-  window.__bstat.after=renderer.info.memory.textures;
 }
 
 
@@ -59755,7 +59771,7 @@ function makePlayer(gl,p,hd){
       gl.__cel=new THREE.AnimationClip('Celebrate',4.0,tracks);
     }
     if(gl.__cel){const a2=mixer.clipAction(gl.__cel);a2.setLoop(THREE.LoopOnce,1);a2.clampWhenFinished=true;A.Celebrate=a2}
-  }catch(e){window.__celErr=(e&&e.message)||'cel build failed'}
+  }catch(e){}
 
   scene.add(g);
   return{g,m,mixer,A,cur:'Idle',curA:A.Idle}
@@ -59843,6 +59859,8 @@ function syncPlayers(dt,ia){
 let camMode='tv',dbgCam=null,labList=[];
 let wideCam={x:0,z:0,lead:0},wideInit=false,safeOff={x:0,y:0},frameNo=0;
 let camLat=null,camLead=null,camX=null,camZk=0.85,camFov=44,camFovSm=null;
+/* ball-in-frame feedback and the overhead camera, both copied from مسيرة نجم's match camera */
+let camFeed={x:0,z:0},camTopX=null,camTopZ=null;
 const WIDE_ENABLED=()=>!!window.__wideTest;
 const SAFEBOX_ON=true;
 function updateOfficials(dt){
@@ -59886,6 +59904,7 @@ function safeBox(dt){
 }
 function updateCam(dt){
   const B=G.ball,u=G.user;if(!u)return;
+  if(cam.up.y!==1)cam.up.set(0,1,0);
   const gk=u.role==='GK';
   const k=gk?.4:.18;
   let tx=u.x*(1-k)+B.x*k,tz=u.z*(1-k)+B.z*k;tx=clamp(tx,u.x-5,u.x+5);
@@ -59904,6 +59923,20 @@ function updateCam(dt){
   const sway=(G.mode==='goal')?Math.sin(G.t*1.1)*2.4:0;
   if(dbgCam&&dbgCam.fixed){cam.position.set(dbgCam.fixed.x,dbgCam.fixed.y,dbgCam.fixed.z);cam.lookAt(dbgCam.look.x,dbgCam.look.y,dbgCam.look.z);}
   else if(dbgCam){const a=dbgCam.ang||0,pt=(dbgCam.pi&&players[dbgCam.pi])?players[dbgCam.pi]:u;cam.position.set(pt.x+Math.cos(a)*dbgCam.d,dbgCam.h,pt.z+Math.sin(a)*dbgCam.d);cam.lookAt(pt.x,dbgCam.ty||1.2,pt.z);}
+  else if(camMode==='top'){
+    /* كاميرا من فوق: above the ball, drifting with it, a touch of tilt towards the attack */
+    const dirT=(G.team[u.team]&&G.team[u.team].dir)||1;
+    const Ht=asp<1?30:22;
+    const txT=clamp(B.x,-HW+7,HW-7),tzT=clamp(B.z,-HH+5,HH-5);
+    if(camTopX==null){camTopX=txT;camTopZ=tzT}
+    camTopX+=(txT-camTopX)*(1-Math.exp(-dt/0.5));
+    camTopZ+=(tzT-camTopZ)*(1-Math.exp(-dt/0.5));
+    cam.position.set(camTopX,Ht,camTopZ+dirT*3.0);
+    /* looking straight down makes the default up vector degenerate; run the pitch length up the screen */
+    cam.up.set(0,0,-dirT);
+    cam.lookAt(camTopX,0,camTopZ+dirT*3.4);
+    camFov=asp<1?60:46;
+  }
   else if(camMode==="wide"&&WIDE_ENABLED()){
     /* wide match camera: 12 m up, 17 m out, aim 0.8 m high and 3.5 m past the ball */
     const dir=(G.team[u.team]&&G.team[u.team].dir)||1;
@@ -59993,10 +60026,24 @@ function updateCam(dt){
       _gtx=_wx;_gtz=_wz;_gty=1.15}
     /* portrait: the aim used to sit on the eye's own line, which put the ball at the edge of a narrow
        frame and left half the screen as empty ground. Aim at the ball itself in portrait. */
-    const _aimX=(asp<1)?clamp(B.x,-HW+2,HW-2):px2;
-    const _aimZ=(asp<1)?clamp((B.z||0),-HH+2,HH-2):tZ;
-    cam.position.set(_gcam?_gx:px2,_gcam?_gy:eYv,_gcam?_gz:eZ);
+    const _aimX=((asp<1)?clamp(B.x,-HW+2,HW-2):px2)+camFeed.x;
+    const _aimZ=((asp<1)?clamp((B.z||0),-HH+2,HH-2):tZ)+camFeed.z;
+    cam.position.set(_gcam?_gx:(px2+camFeed.x),_gcam?_gy:eYv,_gcam?_gz:(eZ+camFeed.z));
     cam.lookAt(_gcam?_gtx:_aimX,_gcam?_gty:(0.6+safeOff.y),_gcam?_gtz:_aimZ);
+    /* their ball-in-frame loop: if the ball drifts near an edge of the frame, pan the camera until
+       it is back inside, then let the offset decay. This is what keeps the ball with the play. */
+    if(!_gcam){
+      const vp=new THREE.Vector3(B.x,(B.y||0)+0.2,B.z).project(cam);
+      const ex=vp.x>0.62?vp.x-0.62:(vp.x<-0.62?vp.x+0.62:0);
+      const ey=vp.y<-0.40?vp.y+0.40:(vp.y>0.55?vp.y-0.55:0);
+      if(ex||ey){
+        camFeed.x=clamp(camFeed.x+ex*26*dt*2.5,-12,12);
+        camFeed.z=clamp(camFeed.z+ey*10*dt*2.5,-10,10);
+      }else{
+        const kd=1-Math.min(1,dt*2.5);camFeed.x*=kd;camFeed.z*=kd;
+        if(Math.abs(camFeed.x)<0.02)camFeed.x=0;if(Math.abs(camFeed.z)<0.02)camFeed.z=0;
+      }
+    }
     camFov=_gcam?30:_fv*P[2];
   }
   if(cam.aspect!==asp){cam.aspect=asp;cam.updateProjectionMatrix()}
@@ -60331,6 +60378,7 @@ function frame(now){
     miniT+=dt;if(miniT>.1){miniT=0;drawMini()}
     if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0){const e=$('#msg');if(e)e.style.display='none'}}
   }
+  qmTick(dt);
   frameNo++;if((frameNo&1)===0)renderer.shadowMap.needsUpdate=true;
   renderGrade();
 }
@@ -60345,34 +60393,12 @@ function boot(){
     for(let i=0;i<6;i++){const d=document.createElement('div');d.className='ntag';d.style.display='none';tagBox.appendChild(d)}
   }
   const cb=document.getElementById('camB');
-  if(cb)cb.onclick=()=>{camMode=camMode==='tv'?'near':(camMode==='near'?'high':'tv');
-    M.msg(camMode==='tv'?'كاميرا عادية':camMode==='near'?'كاميرا قريبة':'كاميرا عالية',1.0)};
+  if(cb)cb.onclick=()=>{camMode=camMode==='tv'?'near':camMode==='near'?'high':camMode==='high'?'top':'tv';
+    M.msg(camMode==='tv'?'كاميرا عادية':camMode==='near'?'كاميرا قريبة':camMode==='high'?'كاميرا عالية':'كاميرا من فوق',1.0)};
   addEventListener('resize',()=>{if(renderer)renderer.setSize(innerWidth,innerHeight,false)});
   requestAnimationFrame(t=>{last=t;frame(t)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&(G.mode==='play'||G.mode==='goal')){if(callbacks.onPause)callbacks.onPause()}});
 }
-
-window.__hairlab=(dist)=>{
-  const key=Object.keys(loaded)[0];if(!key)return 'no model';
-  const gl=loaded[key],u=G.user||{x:0,z:0};
-  const z0=u.z+3.0, x0=u.x-3.6;
-  labList.length=0;
-  for(let i=0;i<7;i++){
-    const pp={team:0,role:'FW',num:9,height:1.8,skin:3+(i%4),drb:.5,pace:.5,id:120+i,hair:i};
-    const mp=makePlayer(gl,pp,true);
-    mp.g.position.set(x0+i*1.2,0,z0);
-    mp.g.rotation.y=0;
-    labList.push(mp);
-  }
-  const d=dist||5.6;
-  dbgCam={fixed:{x:u.x,y:1.5,z:z0+d},look:{x:u.x,y:1.2,z:z0}};
-  return 'lab';
-};
-window.__headshot=(i)=>{
-  const u=G.user||{x:0,z:0};const x0=u.x-3.0,z0=u.z+3.0;
-  dbgCam={fixed:{x:x0+i*1.0+0.35,y:1.68,z:z0+0.75},look:{x:x0+i*1.0,y:1.63,z:z0}};
-  return 'head '+i;
-};
 
 return {boot,startMatch,stopMatch,resumeSecondHalf,pause,resume,setCam,get mode(){return G.mode}};
 })();
@@ -61313,7 +61339,6 @@ function doPost(){
   C.bumpFollowers(S,3);
   saveNow();render();
 }
-window.__S=()=>S;
 function startCareer(){
   const t=tmpCreate||defaultCreate();
   S=C.newGame(t);
@@ -61354,7 +61379,6 @@ function skipMatch(){
   screen='post';render();
 }
 
-window.__ui={setScreen:setScreen,state:function(){return S},skip:skipMatch,season:function(){view.seasonResult=null;setScreen('seasonend')},qpost:function(){pending={lm:{opp:'نادي اختبار',score:[2,1],scorers:[{team:0,by:'محمد علي',min:23}]},rating:7.4,gl:{goals:2,assists:1,shots:3,sot:2,pa:20,pc:17,tkw:3,saves:0},res:'win'};screen='quickpost';render()}};
 window.addEventListener('DOMContentLoaded',boot);
 return {boot,get save(){return S},setScreen};
 })();
