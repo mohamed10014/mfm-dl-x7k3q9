@@ -1,0 +1,33 @@
+name: t4pc2
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swap player career test build in t4/pc
+        run: |
+          set -e
+          Z=$(ls -1 *t4pc2.zip | head -1)
+          test -n "$Z"
+          echo "zip: $Z"
+          test "$(md5sum "$Z" | cut -d' ' -f1)" = "0f9f8388b7f0eddf57e3900f20371bba"
+          rm -rf /tmp/pcbuild && mkdir -p /tmp/pcbuild
+          unzip -o -q "$Z" -d /tmp/pcbuild
+          test "$(md5sum /tmp/pcbuild/index.html | cut -d' ' -f1)" = "86c800e0b8fb1b40290d17d759ec165c"
+          if grep -qi "forcegoal" /tmp/pcbuild/index.html; then echo "hook present, aborting"; exit 1; fi
+          rm -rf t4/pc
+          mkdir -p t4/pc
+          cp -a /tmp/pcbuild/. t4/pc/
+          rm -f "$Z"
+          ls -R t4/pc | head -30
+          for w in .github/workflows/*.yml; do if grep -q "name: t4pc2" "$w"; then rm -f "$w"; fi; done
+          git config user.name momo-bot
+          git config user.email momo-bot@users.noreply.github.com
+          git add -A
+          git commit -m "t4/pc camera build 2026-12-09 23:41"
+          git push
