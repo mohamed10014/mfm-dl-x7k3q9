@@ -57873,8 +57873,20 @@ function acceptOffer(S,offer){
   S.club={name:offer.club,str:offer.str,colors:D.clubColors(offer.club,seed)};
   S.contract={wage:offer.wage,years:offer.years};
   S.league=buildLeague(S.countryId,S.tier,D.hash(offer.club+S.season));
+  ensureClubInLeague(S);
   S.offers=[];
   pushNews(S,'انتقال رسمي','وقّعت مع '+offer.club+' في '+D.tierClubs(S.countryId,S.tier).name+'.','transfer');
+}
+function ensureClubInLeague(S){
+  const L=S.league;
+  if(!L||!L.clubs||!L.clubs.length)return;
+  if(L.clubs.some(c=>c.name===S.club.name))return;
+  /* promotion or relegation put him in a tier whose club list does not include his club:
+     swap him in for the weakest club at the same index so the fixture list stays valid */
+  let wi=0;
+  for(let i=1;i<L.clubs.length;i++)if((L.clubs[i].str||0)<(L.clubs[wi].str||0))wi=i;
+  const rep=D.TIER_REP[S.tier]||.44;
+  L.clubs[wi]={name:S.club.name,str:clamp(rep+0.02,.2,.95),p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0};
 }
 function stayAtClub(S){
   const table=tableSort(S.league);
@@ -57887,6 +57899,7 @@ function stayAtClub(S){
     pushNews(S,pos<=2?'صعود!':'هبوط',pos<=2?'فريقك اتصعد لـ'+D.tierClubs(S.countryId,S.tier).name+'!':'فريقك هبط لـ'+D.tierClubs(S.countryId,S.tier).name+'.','league');
   }
   S.league=buildLeague(S.countryId,S.tier,D.hash(S.club.name+S.season));
+  ensureClubInLeague(S);
   S.contract.years=Math.max(0,S.contract.years-1);
   S.offers=[];
 }
@@ -57900,6 +57913,7 @@ function nextSeason(S){
   // regenerate league if still same club
   if(S.league.season!==S.season){}
   S.league=buildLeague(S.countryId,S.tier,D.hash(S.club.name+S.season));
+  ensureClubInLeague(S);
   initCup(S);S.cupPending=false;
   pushNews(S,'موسم جديد','الموسم '+S.season+' بدأ. '+S.club.name+' في '+D.tierClubs(S.countryId,S.tier).name+'.','season');
 }
@@ -60958,7 +60972,7 @@ function hub(){
         '<div class="chipsrow">'+
           '<div class="mchip"><i>التقييم العام</i><b>'+ov+' OVR</b></div>'+
           '<div class="mchip"><i>القيمة السوقية</i><b>'+C.fmtMoney(val,cur)+'</b></div>'+
-          '<div class="mchip"><i>الترتيب في الدوري</i><b>'+pos+' / '+S.league.clubs.length+'</b></div>'+
+          '<div class="mchip"><i>الترتيب في الدوري</i><b><span dir="ltr">'+pos+' / '+S.league.clubs.length+'</span></b></div>'+
         '</div>'+
         (function(){const h=(S.history||[]).slice(-5);if(!h.length)return '';
           return '<div class="resrow">'+h.map(x=>'<span class="rc '+x.result+'">'+x.score[0]+'-'+x.score[1]+'<i>'+esc(x.opp.slice(0,10))+'</i></span>').join('')+'</div>'})()+
@@ -61263,9 +61277,11 @@ function seasonend(){
   const cur=D.countryById(S.countryId).cur;
   const rec=r.rec;
   const offers=S.offers&&S.offers.length?S.offers:r.offers;
+  /* offer wages carry no currency: the number is the club's own wage scale, not a converted amount */
+  const wageNum=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+' مليون':n>=1000?Math.round(n/1000)+' ألف':String(Math.round(n));
   const offerHtml=offers.map((o,i)=>'<div class="offer"><div class="offerTop">'+crest(o.club,D.clubColors(o.club,D.hash(o.club+o.tier)),40)+
      '<div><b>'+esc(o.club)+'</b><span>'+esc(D.tierClubs(o.country,o.tier).name)+' · '+D.countryById(o.country).name+'</span></div></div>'+
-     '<div class="offerMeta"><span>'+esc(o.reason)+'</span><span>راتب '+C.fmtMoney(o.wage,cur)+'</span></div>'+
+     '<div class="offerMeta"><span>'+esc(o.reason)+'</span><span>راتب '+wageNum(o.wage)+'</span></div>'+
      '<button class="btn primary sm" data-a="accept" data-v="'+i+'">اقبل العرض</button></div>').join('');
   return '<div class="screen se">'+
    '<div class="card center"><div class="cardtitle">نهاية الموسم '+S.season+'</div>'+
