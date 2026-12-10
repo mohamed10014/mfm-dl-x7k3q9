@@ -400,6 +400,17 @@ input[type=range]{width:100%;accent-color:var(--neon)}
   background:rgba(8,12,16,.55);border:1px solid rgba(255,255,255,.16);display:block}
 #goal{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
   background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.6),rgba(0,0,0,.15));pointer-events:none;gap:4px}
+#replbl,#skiprep{display:none}
+#replbl{position:absolute;top:calc(78px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+  background:rgba(6,12,20,.78);border:1px solid rgba(34,211,184,.5);color:#22d3b8;font-weight:800;
+  font-size:11.5px;letter-spacing:.4px;padding:4px 12px;border-radius:8px;z-index:31;pointer-events:none}
+#skiprep{position:absolute;top:calc(72px + env(safe-area-inset-top));right:12px;z-index:32;
+  background:rgba(6,12,20,.85);border:1px solid rgba(34,211,184,.55);color:#e8f7f5;
+  font-family:inherit;font-weight:800;font-size:12px;padding:7px 12px;border-radius:10px}
+#skiprep:active{background:rgba(34,211,184,.25)}
+html.rp #replbl,html.rp #skiprep{display:block}
+html.rp #goal{opacity:0}
+html.rp #bShoot,html.rp #bThrough,html.rp #bPass,html.rp #bSkill,html.rp #bTackle,html.rp #joyZone,html.rp #ring{opacity:0!important;pointer-events:none!important}
 #goal .gbig{font-size:46px;font-weight:900;color:var(--neon);text-shadow:0 4px 22px rgba(34,211,184,.45);letter-spacing:2px}
 #goal .gname{font-size:20px;font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.7)}
 #goal .gmin{font-size:13px;color:#cfe7d9}
@@ -787,6 +798,8 @@ input[type=range]{width:100%;accent-color:var(--neon)}
   <div id="stam"><span id="posLbl"></span> طاقة<div id="stB"><div id="stF"></div></div></div>
   <div id="msg"></div>
   <div id="goal"></div>
+  <div id="replbl">إعادة الهدف</div>
+  <button id="skiprep">تخطي ›</button>
   <div id="hint"></div>
   <canvas id="mini" width="208" height="104"></canvas>
   <div id="pname"></div>
@@ -58166,14 +58179,16 @@ function anchorOf(p,shiftX,T){const a=ANCH[p.idx];return[T.dir*(-HW+(a[0]+(shift
    the ball, and the back four on ONE along-axis line so the line pushes up and drops as a unit
    instead of each defender tracking his own man */
 const BLOCK={dep:12,mid:8,front:14,rad:20.5};
-function shapeSpot(p,T){
+/* engine tuning knobs: defaults reproduce the shipped behaviour, the harness flips them to measure */
+const ET=window.ET||(window.ET={sup:1,lat:.84,short:0,esc:0,touch:1,press:1,dead:1,gkcurl:.15});
+function shapeSpot(p,T,lat){
   const B=G.ball,a=ANCH[p.idx];
   const ballU=clamp(B.x*T.dir,-HW+2,HW-2),ballV=clamp(B.z,-HH+2,HH-2);
   const i=p.idx;
   const dep=i<=4?BLOCK.dep:i<=8?BLOCK.dep-BLOCK.mid:BLOCK.dep-BLOCK.front;
   let u=clamp(ballU-dep,-HW+3,HW-6);
   let v=a[1]*HH*.88;
-  v=ballV+(v-ballV)*(i<=4?.62:.58);
+  v=ballV+(v-ballV)*(lat!=null?lat:(i<=4?.62:.58));
   let du=u-ballU,dv=v-ballV,d=hyp(du,dv);
   if(d>BLOCK.rad){ /* keep the line: shrink laterally first, only then give up depth */
     const maxdv=Math.sqrt(Math.max(0,BLOCK.rad*BLOCK.rad-du*du));
@@ -58203,7 +58218,7 @@ function placeKickoff(takerTeam){
   G.restart={type:'kickoff',team:takerTeam,taker:tk,t:1.4,x:0,z:0};
 }
 /* ---------- ball ---------- */
-function mkBall(){return{x:0,y:BR,z:0,vx:0,vy:0,vz:0,owner:null,last:null,lastTeam:0,passer:null,passT:0,spin:0}}
+function mkBall(){return{x:0,y:BR,z:0,vx:0,vy:0,vz:0,owner:null,last:null,lastTeam:0,passer:null,passT:0,spin:0,curl:0}}
 function ballLoose(){return !G.ball.owner}
 /* ---------- helpers ---------- */
 function dist(a,b){return hyp(a.x-b.x,a.z-b.z)}
@@ -58216,7 +58231,7 @@ function setAnim(p,n,dur){p.anim=n;p.animT=dur||0}
 /* ---------- actions ---------- */
 function release(p,tx,tz,speed,lift,err,kind){
   const B=G.ball;let a=Math.atan2(tz-p.z,tx-p.x)+(rnd()-.5)*2*err;
-  B.owner=null;B.vx=Math.cos(a)*speed;B.vz=Math.sin(a)*speed;B.vy=lift;B.y=Math.max(B.y,BR+.02);
+  B.owner=null;B.vx=Math.cos(a)*speed;B.vz=Math.sin(a)*speed;B.vy=lift;B.y=Math.max(B.y,BR+.02);B.curl=0;
   p.touchLock=.32;B.last=p;B.lastTeam=p.team;B.kind=kind;B.passT=0;
   p.fx=Math.cos(a);p.fz=Math.sin(a);if(G.restart&&G.restart.taker===p){G.restart=null}
   snd('kick',Math.min(1,speed/24));
@@ -58245,21 +58260,32 @@ function doPass(p,to,kind){ // kind: pass|lob|throw
   if(p.human){G.stat.pa++}
   G.lastKick={p:p,t:G.t,kind:'pass'};
 }
-function doShoot(p,power,aimZ){
+/* a placed shot: the engine picks the corner the keeper is furthest from, so he never aims it
+   himself, it bends away from the keeper and it trades power for placement */
+function doShoot(p,power,aimZ,fin){
   const B=G.ball,T=G.team[p.team],gx=T.dir*HW;
   const dg=hyp(gx-p.x,p.z);
   let tz=aimZ!=null?aimZ:(-Math.sign(p.z||1)*(1.5+rnd()*1.7));
+  let curl=0;
+  if(fin){
+    const gk=G.team[1-p.team].pl[0];
+    const side=gk?(gk.z>=0?-1:1):(p.z>=0?-1:1);
+    tz=side*(GHW-.8);
+    curl=side*(3.6+rnd()*1.4);
+  }
   tz=clamp(tz,-GHW+.35,GHW-.35);
   const press=nearestOpp(p)[1]<2?1.9:1;
   const run=hyp(p.vx,p.vz)>6?1.15:1;
   /* distance and pressure both cost accuracy; the human pays half the distance term so his own
      shooting still feels like it does what he asked */
-  const err=(1-p.shoot)*.44*press*run*(power>.85?1.25:1)+.02+dg*(p.human?.004:.009);
-  const sp=12+20*power*(.62+.5*p.shoot);
+  let err=(1-p.shoot)*.44*press*run*(power>.85?1.25:1)+.02+dg*(p.human?.004:.009);
+  let sp=12+20*power*(.62+.5*p.shoot);
+  if(fin){err*=.5;sp*=.88}
   const lift=power<.3?.5+rnd()*.6:(.8+power*2.6+dg*.045)*(.6+rnd()*.7);
   release(p,gx,tz,sp,lift,err,'shot');
+  if(fin)B.curl=curl;
   setAnim(p,'Shot',.45);B.passer=null;B.shotBy=p;B.shotT=0;
-  if(p.human){G.stat.shots++}G.events.push({t:G.t,type:'shot_'+p.team,dg:+dg.toFixed(1),by:p.idx,human:!!p.human});G.lastShot={team:p.team,dg:dg,t:G.t,human:!!p.human};
+  if(p.human){G.stat.shots++}G.events.push({t:G.t,type:'shot_'+p.team,dg:+dg.toFixed(1),by:p.idx,human:!!p.human,fin:!!fin});G.lastShot={team:p.team,dg:dg,t:G.t,human:!!p.human,fin:!!fin};
   G.lastKick={p:p,t:G.t,kind:'shot'};
   snd('kick',1);
 }
@@ -58273,9 +58299,9 @@ function pickTarget(p,dx,dz,kind){ // human target: align with stick direction
     let sc=cosA*3+Math.min(od,7)*.12+Math.min(lane,4)*.25-d*.012+(q.role==='GK'?-2.2:0);
     if(sc>bs){bs=sc;best=q}}
   return best}
-function humanKick(p,type,power){ // used by human buttons
+function humanKick(p,type,power,fin){ // used by human buttons
   const T=G.team[p.team];
-  if(type==='shoot'){const gz=hyp(IN.x,IN.z)>.3?clamp(IN.z*3.4,-3.3,3.3):null;doShoot(p,power,gz);return}
+  if(type==='shoot'){const gz=hyp(IN.x,IN.z)>.3?clamp(IN.z*3.4,-3.3,3.3):null;doShoot(p,power,fin?null:gz,fin);return}
   const to=pickTarget(p,IN.x,IN.z,type==='lob'?'lob':'pass');
   const isTh=G.restart&&G.restart.type==='throw';
   doPass(p,to,isTh?'throw':type==='lob'?'lob':'pass');
@@ -58427,14 +58453,16 @@ function aiOwner(p,dt){
      and the further out it is the longer it waits for a better opening. His shooting is untouched. */
   const laneReq=p.human?.9:1.75,spaceReq=p.human?1.6:2.2;
   if(dg<rng&&lane>laneReq&&(near>spaceReq||dg<6)){
-    const ch=(p.human?.34:.10)+(1-dg/rng)*(p.human?.5:.62);if(rnd()<ch*(p.role==='DF'?.35:1)){doShoot(p,.55+rnd()*.4,(rnd()<.5?-1:1)*(1.2+rnd()*1.5));return}}
+    const ch=(p.human?.34:.10)+(1-dg/rng)*(p.human?.5:.62);if(rnd()<ch*(p.role==='DF'?.35:1)){const fin=!p.human&&rnd()<.3;doShoot(p,.55+rnd()*.4,fin?null:(rnd()<.5?-1:1)*(1.2+rnd()*1.5),fin);return}}
   const to=bestPassAI(p);
   const holdMax=p.role==='DF'?2.6:p.role==='MF'?3.4:4.2;
   const holdMin=p.role==='DF'?.9:p.role==='MF'?1.2:1.5;
   const pressured=near<1.3;
   /* a pass needs a real option: a teammate in space, ahead of the ball, with a clear lane */
-  const open=!!(to&&to._lane>=2.2&&to._od>=4.0&&to._prog>-2);
-  const escape=!!(to&&near<0.9&&to._lane>=1.5&&to._prog>-8);
+  const dTo=to?dist(p,to):99;
+  const pLane=ET.short&&dTo<16?1.6:2.2, pOd=ET.short&&dTo<16?2.6:4.0;
+  const open=!!(to&&to._lane>=pLane&&to._od>=pOd&&to._prog>-3);
+  const escape=!!(to&&near<(ET.esc?1.6:.9)&&to._lane>=(ET.esc?1.4:1.5)&&to._prog>-8);
   const want=!!((open&&(p.holdT>holdMax||(p.holdT>holdMin&&to._sc>1.05&&rnd()<.55)||(pressured&&p.holdT>.7&&rnd()<.35))));
   const must=!!(escape&&p.holdT>.45);
   if(to&&(want||must)){
@@ -58510,7 +58538,10 @@ function aiTarget(p,dt){
     return[p.x+dx/L*10,p.z+dz/L*10,.95]}
   if(poss===p.team){
     if(p.rcv>0)return[p.rcvX,p.rcvZ,1.25];
-    const a=shapeSpot(p,T);
+    const ow0=B.owner;
+    if(ET.sup&&ow0&&ow0.team===p.team&&supporters(p.team).includes(p)){
+      const sp0=supportSpot(p,ow0,T);return[sp0[0],sp0[1],1.06]}
+    const a=shapeSpot(p,T,ET.lat||null);
     let x=a[0],z=a[1];
     if(p.role==='FW'){x+=T.dir*(B.owner&&B.owner.team===p.team?4:1.5)}
     const ow=B.owner;if(ow){const d=hyp(x-ow.x,z-ow.z);if(d<7){x+=(x-ow.x)/(d||1)*(7-d);z+=(z-ow.z)/(d||1)*(7-d)}}
@@ -58523,10 +58554,35 @@ function aiTarget(p,dt){
     return[clamp(x,-HW+2,HW-2),clamp(z,-HH+2,HH-2),.95+blockUrg(p,T,x,z)]}
   // restart waiting / generic
   const a=anchorOf(p,0,T);return[a[0]+(B.x-a[0])*.15,a[1]*.8+B.z*.15,.9]}
+let _sup=[[],[]];
+function supporters(ti){
+  const B=G.ball,ow=B.owner;
+  if(!ow||ow.team!==ti){_sup[ti]=[];return _sup[ti]}
+  const T=G.team[ti];
+  const l=T.pl.filter(p=>p!==ow&&p.role!=='GK'&&!p.sentOff).map(p=>[dist(p,ow),p]).sort((a,b)=>a[0]-b[0]);
+  _sup[ti]=l.slice(0,2).map(a=>a[1]);
+  return _sup[ti];
+}
+/* an option at about 11 m, fanned to the side with more room, so the man on the ball has a short
+   pass that is not straight into the press */
+function supportSpot(p,ow,T){
+  let ax=T.dir*HW-ow.x,az=-ow.z*.25;const L=hyp(ax,az)||1;ax/=L;az/=L;
+  const ang=.55*(p.z>ow.z?1:-1);
+  const ca=Math.cos(ang),sa=Math.sin(ang);
+  let dx=ax*ca-az*sa,dz=ax*sa+az*ca;
+  let x=ow.x+dx*11,z=ow.z+dz*11;
+  const no=nearestOpp({x,z,team:p.team});
+  if(no[0]&&no[1]<4){const k=(4-no[1])/(no[1]||1);x+=(x-no[0].x)*k;z+=(z-no[0].z)*k}
+  return[clamp(x,-HW+3,HW-3),clamp(z,-HH+3,HH-3)];
+}
 let _ch=[[],[]],_chT=-1,_pr=[[],[]];
 function chasers(ti){ if(_chT!==G.t){_chT=G.t;
-    for(const T of G.team){const l=T.pl.filter(p=>p.role!=='GK'&&!p.sentOff&&(!p.human||G.bot)).map(p=>[dist(p,G.ball),p]).sort((a,b)=>a[0]-b[0]);_ch[T.i]=l.slice(0,G.ball.owner?0:2).map(a=>a[1])}
-    for(const T of G.team){const ow=G.ball.owner;if(ow&&ow.team!==T.i){const l=T.pl.filter(p=>p.role!=='GK'&&!p.sentOff&&(!p.human||G.bot)).map(p=>[dist(p,ow),p]).sort((a,b)=>a[0]-b[0]);_pr[T.i]=l.slice(0,l[1]&&l[1][0]<9?2:1).map(a=>a[1])}else _pr[T.i]=[]}}
+    for(const T of G.team){const l=T.pl.filter(p=>p.role!=='GK'&&!p.sentOff&&(!p.human||G.bot)).map(p=>[dist(p,G.ball),p]).sort((a,b)=>a[0]-b[0]);
+      const spB=hyp(G.ball.vx,G.ball.vz), take=G.ball.owner?0:(ET.dead&&spB<6?3:2);
+      _ch[T.i]=l.slice(0,take).map(a=>a[1])}
+    for(const T of G.team){const ow=G.ball.owner;if(ow&&ow.team!==T.i){const l=T.pl.filter(p=>p.role!=='GK'&&!p.sentOff&&(!p.human||G.bot)).map(p=>[dist(p,ow),p]).sort((a,b)=>a[0]-b[0]);
+        const held=ow.holdT||0, two=ET.press?(held>.9&&l[1]&&l[1][0]<7):(l[1]&&l[1][0]<9);
+        _pr[T.i]=l.slice(0,two?2:1).map(a=>a[1])}else _pr[T.i]=[]}}
   return _ch[ti]}
 function pressers(ti){chasers(ti);return _pr[ti]}
 /* ---------- player update ---------- */
@@ -58635,7 +58691,7 @@ function humanUpdate(p,dt){
   if(own||restartMine||near){
     if(IN.aE){humanKick(p,'pass')}
     else if(IN.bE){humanKick(p,'through')}
-    if(IN.cRel&&(own||restartMine||near)){humanKick(p,'shoot',clamp(.62+IN.cHold*.55,.62,1))}
+    if(IN.cRel&&(own||restartMine||near)){humanKick(p,'shoot',clamp(.62+IN.cHold*.55,.62,1),IN.cHold>.55)}
     if(IN.fE&&(own||restartMine)&&(p.fntCd||0)<=0){
       const sgn=((IN.jx||0)>=0)?1:-1,lx=-p.fz*sgn,lz=p.fx*sgn;
       p.x=clamp(p.x+lx*.55,-HW+1,HW-1);p.z=clamp(p.z+lz*.55,-HH+1,HH-1);
@@ -58679,6 +58735,9 @@ function pickups(dt){
       continue}
     let r=.85+p.drb*.35+(p.rcv>0?.25:0)+(p.human?.45:0)+(p.human&&B.passer&&B.passer.team===p.team?.35:0)+(sp>18?.55:0);
     if(sp<10)r+=.35;
+    /* a ball rolling slowly is the easiest thing on the pitch to control: nobody should be
+       standing next to a dead ball waiting for it to move */
+    if(ET.dead&&sp<6)r+=.5;
     if(B.passer&&B.passer.team===p.team&&p.rcv>0)r+=.3;
     if(dxy<r&&B.y<1.5){const d=dxy/r;if(d<bd){bd=d;best=p}}
   }
@@ -58687,7 +58746,7 @@ function pickups(dt){
   if(p.role==='GK'&&!(G.user===p&&false)){
     const th=sp;
     const rf=1.95+p.gk*1.1;
-    let pc=th<9?.96:clamp(.96-(th-9)*.012-(hyp(p.x-B.x,p.z-B.z)/(rf+1.5))*.22+p.gk*.34,.1,.96);
+    let pc=th<9?.96:clamp(.96-(th-9)*.012-(hyp(p.x-B.x,p.z-B.z)/(rf+1.5))*.22+p.gk*.34-(B.curl?ET.gkcurl*Math.min(1,Math.abs(B.curl)/3.6):0),.1,.96);
     if(p.dive>0||p.diveFlag)pc+=.04;
     if(B.shotBy&&B.lastTeam!==p.team||th>9){ if(p.human)G.stat.saves+=0 }
     if(rnd()<pc){ // catch
@@ -58704,8 +58763,12 @@ function pickups(dt){
   const ctrl=.55+p.drb*.6;
   if(sp>26){ // block / deflect
     B.vx*=-.25;B.vz*=-.25+(rnd()-.5)*.5;B.vy=1.5;B.last=p;B.lastTeam=p.team;p.touchLock=.3;if(p.human)G.stat.touches++;return}
-  if(sp>11*ctrl+4||B.y>1.0&&sp>8){ // heavy touch
-    if(!p.human&&rnd()<.45){B.vx*=.45;B.vz*=.45;B.vx+=(rnd()-.5)*4;B.vz+=(rnd()-.5)*4;B.vy=.8;B.last=p;B.lastTeam=p.team;p.touchLock=.28;return}}
+  /* a pass he is expecting is not a heavy touch: the receiver gets a wider control window and a
+     much lower chance of the ball bouncing off him, which is where most possessions used to die */
+  const expecting=!!(ET.touch&&B.passer&&B.passer.team===p.team&&p.rcv>0);
+  const heavyThr=expecting?16*ctrl+7:11*ctrl+4;
+  if(sp>heavyThr||B.y>1.0&&sp>8){ // heavy touch
+    if(!p.human&&rnd()<(expecting?.12:(ET.dead?.28:.45))){B.vx*=.45;B.vz*=.45;B.vx+=(rnd()-.5)*4;B.vz+=(rnd()-.5)*4;B.vy=.8;B.last=p;B.lastTeam=p.team;p.touchLock=.28;return}}
   B.owner=p;B.vx=B.vy=B.vz=0;B.y=BR;B.last=p;B.lastTeam=p.team;p.holdT=0;p.thk=.2;p.rcv=0;
   if(p.human&&G.dbg&&B.passer&&B.passer.team===p.team&&B.passer!==p)G.dbg.got++;
   ownerChanged(p);
@@ -58740,6 +58803,7 @@ function ballStep(dt){
     B.x+=(tx-B.x)*k;B.z+=(tz-B.z)*k;B.y=BR+Math.abs(Math.sin(G.t*9+o.id))*.03*Math.min(1,sp/3);B.vx=o.vx;B.vz=o.vz;B.vy=0;B.last=o;B.lastTeam=o.team;return}
   B.passT+=dt;if(B.shotBy)B.shotT+=dt;
   B.x+=B.vx*dt;B.y+=B.vy*dt;B.z+=B.vz*dt;B.vy-=GR*dt;
+  if(B.curl){B.vz+=B.curl*dt;B.curl*=Math.exp(-.45*dt);if(Math.abs(B.curl)<.06)B.curl=0}
   if(B.y<=BR){B.y=BR;if(B.vy<-1.2){B.vy=-B.vy*.55;B.vx*=.9;B.vz*=.9}else B.vy=0;}
   const gnd=B.y<=BR+.01;
   const sp=hyp(B.vx,B.vz);
@@ -58782,16 +58846,53 @@ function goalScored(team){
   if(team===0)snd('cheer',1);else snd('ooh',.6);snd('net',1);
   if(!(sc&&sc.team===team))msg(team===0?'جوووول!':'هدف للمنافس',2.4);
   G.conceded=1-team;
-  const kinds=['Dance','Jump','Slide','Dance','Jump'];
+  const kinds=['Dance','Jump','Slide','Arms','Dance','Jump','Slide','Arms'];
   G.cel={kind:kinds[Math.floor(rnd()*kinds.length)],t:0};
   if(G.cel.kind==='Slide')setTimeout(()=>snd('whoosh',.7),520);
   else if(G.cel.kind==='Jump')setTimeout(()=>snd('cheer',.55),260);
 }
 /* ---------- main step ---------- */
+/* ---------- goal replay ----------
+   A rolling 7-second ring buffer of ball and player positions. When a goal goes in we play the
+   last few seconds back from those numbers, so nothing about the live match is re-simulated. */
+const REP_HZ=20, REP_KEEP=150;
+function recSnap(){
+  const a=[G.ball.x,G.ball.y,G.ball.z];
+  for(const T of G.team)for(const p of T.pl)a.push(p.x,p.z,p.fx,p.fz);
+  return a;
+}
+function applySnap(a,b,k){
+  const L=(x,y)=>x+(y-x)*k;
+  const B=G.ball;B.owner=null;B.vx=0;B.vz=0;B.vy=0;B.curl=0;
+  B.x=L(a[0],b[0]);B.y=L(a[1],b[1]);B.z=L(a[2],b[2]);
+  let j=3;
+  for(const T of G.team)for(const p of T.pl){
+    p.x=L(a[j],b[j]);p.z=L(a[j+1],b[j+1]);p.fx=a[j+2];p.fz=a[j+3];
+    p.vx=0;p.vz=0;p.slide=0;p.dive=0;p.stun=0;
+    if(p!==G.scorer&&p.anim!=='Celebrate')p.anim='Run';
+    j+=4;
+  }
+}
+function replayStep(dt){
+  const R=G.rep,buf=G.rec||[];
+  R.t+=dt;
+  if(R.skip||buf.length<8){endReplay();return}
+  const f=R.t*REP_HZ;
+  if(f>=buf.length-1){endReplay();return}
+  const i=Math.floor(f);
+  applySnap(buf[i],buf[Math.min(i+1,buf.length-1)],f-i);
+}
+function endReplay(){
+  G.rep=null;G.rec=[];G.mode='play';G.scorer=null;G.repDone=false;
+  document.documentElement.classList.remove('rp');
+  placeKickoff(G.conceded);
+}
 function step(dt){
   if(G.mode==='menu'||G.mode==='paused'||G.mode==='full'||G.mode==='half')return;
+  if(G.mode==='replay'){replayStep(dt);return}
   autoSwitch(dt);
   const B=G.ball;G.t+=dt;_chT=-1;
+  if(G.mode==='play'){G.recN=(G.recN||0)+1;if(G.recN%3===0){const r=G.rec||(G.rec=[]);r.push(recSnap());if(r.length>REP_KEEP)r.shift()}}
   if(G.callT>0)G.callT-=dt;
   if(G.mode==='play'&&(G.minute||0)>=58&&(!G.subT||G.t-G.subT>10)){G.subT=G.t;autoSubs()}
   if(G.mode==='goal'){
@@ -58800,7 +58901,7 @@ function step(dt){
     const sc=G.scorer;
     for(const T of G.team)for(const p of T.pl){
       p.touchLock=Math.max(0,p.touchLock-dt);p.animT=Math.max(0,p.animT-dt);
-      if(p===sc&&p.mdl&&p.mdl.A&&p.mdl.A.Celebrate){
+      if(p===sc&&cel.kind==='Arms'&&p.mdl&&p.mdl.A&&p.mdl.A.Celebrate){
         /* authored celebrate: arms-up run 0-1.15, knee slide 1.15-2.45, up into a bounce to 4.0 */
         p.anim='Celebrate';p.animT=0;
         if(cel.t<1.45){movePlayer(p,clamp(p.x+p.fx*4.6*dt,-HW+1,HW-1),clamp(p.z+p.fz*4.6*dt,-HH+1,HH-1),.9,dt,false)}
@@ -58821,7 +58922,9 @@ function step(dt){
       }else{movePlayer(p,p.x,p.z,0,dt,false);if(p.anim==='Dance'||p.anim==='Jump'||p.anim==='Slide')p.anim='Idle'}
     }
     ballStep(dt);
-    if(G.goalT<=0){G.mode='play';G.scorer=null;placeKickoff(G.conceded)}
+    if(G.goalT<=0){
+      if(!G.repDone&&G.rec&&G.rec.length>50){G.repDone=true;G.mode='replay';G.rep={t:0,skip:false};document.documentElement.classList.add('rp');return}
+      G.repDone=false;G.mode='play';G.scorer=null;placeKickoff(G.conceded)}
     return}
   // clock
   G.clock+=dt;
@@ -60172,6 +60275,7 @@ function setupInput(){
   bind('#bThrough',d=>{if(d)IN.bE=true});
   bind('#bShoot',d=>{if(d){IN.c=true;IN.cE=true;IN.cHold=0;if(!(G.ball&&G.ball.owner===G.user))IN.gE=true}else if(IN.c){IN.c=false;IN.cRel=true}});
   bind('#bSkill',d=>{IN.sprintB=!!d;if(d){IN.fE=true;IN.pE=true}});
+  const sk=$('#skiprep');if(sk){sk.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(G.rep)G.rep.skip=true})}
   bind('#bTackle',d=>{if(d){IN.gE=true;IN.pE=true}});
   addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;
     if(e.code==='KeyJ')IN.aE=true;if(e.code==='KeyK')IN.bE=true;if(e.code==='KeyL'){IN.c=true;IN.cE=true;IN.cHold=0}
