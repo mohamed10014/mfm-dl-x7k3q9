@@ -415,7 +415,9 @@ input[type=range]{width:100%;accent-color:var(--neon)}
   .hub{height:auto;min-height:100vh;padding-bottom:70px}
   /* hub grid in portrait: one column, the side rail folds into the bottom nav (it had landscape rules only) */
   .hq{grid-template-columns:1fr;gap:8px}
-  .hq .rail{display:none}
+  /* the rail is the only entry to التمرين and الملف, so it folds into a horizontal row instead of disappearing */
+  .hq .rail{flex-direction:row;order:3;justify-content:space-between;gap:6px;overflow-x:auto;padding:2px 0}
+  .hq .rail .railbtn{flex:0 0 auto}
   .hqmid{order:1}.hqside{order:2}
   /* nothing may force the single column wider than the phone: these were laid out for landscape */
   .hq,.hqmid,.hqside,.hero{min-width:0}
