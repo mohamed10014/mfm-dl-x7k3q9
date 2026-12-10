@@ -373,6 +373,9 @@ input[type=range]{width:100%;accent-color:var(--neon)}
 #pname{position:absolute;transform:translate(-50%,-100%);background:rgba(10,14,23,.82);border:1px solid rgba(34,211,184,.55);
   color:#ffe9b0;font-size:10.5px;font-weight:900;padding:2px 8px 3px;border-radius:8px;pointer-events:none;white-space:nowrap;display:none;z-index:9}
 #pname:after{content:'';position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:rgba(34,211,184,.85)}
+#bInd{position:absolute;width:30px;height:30px;border-radius:50%;background:rgba(10,14,23,.86);border:1px solid rgba(34,211,184,.75);
+  display:none;pointer-events:none;transform:translate(-50%,-50%);align-items:center;justify-content:center;z-index:6}
+#bInd span{display:block;width:0;height:0;border:7px solid transparent;border-bottom-color:#22d3b8;margin-top:-4px}
 #sbRat{font-size:11px;font-weight:900;color:#7ef2c0;background:rgba(20,60,45,.9);border:1px solid rgba(126,242,192,.35);border-radius:6px;padding:1px 6px;direction:ltr}
 #trib{font-size:9px;opacity:.8;color:#ffd76a;border-right:1px solid rgba(255,255,255,.22);padding-right:7px;margin-right:2px;white-space:nowrap;font-weight:700}
 #msg{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%);background:rgba(10,12,17,.92);border:1px solid var(--neon);
@@ -811,6 +814,7 @@ html.rp #bShoot,html.rp #bThrough,html.rp #bPass,html.rp #bSkill,html.rp #bTackl
   <div id="hint"></div>
   <canvas id="mini" width="208" height="104"></canvas>
   <div id="pname"></div>
+  <div id="bInd"><span></span></div>
   <div id="ring"></div>
   <div id="evt"></div>
   <div id="ntags"></div>
@@ -60108,9 +60112,11 @@ function syncPlayers(dt,ia){
 let camMode='tv',dbgCam=null,labList=[];
 let wideCam={x:0,z:0,lead:0},wideInit=false,safeOff={x:0,y:0},frameNo=0;
 let camLat=null,camLead=null,camX=null,camZk=0.85,camFov=44,camFovSm=null;
+let camPortX=null,camPortZ=null,camPortF=null;
 /* ball-in-frame feedback and the overhead camera, both copied from مسيرة نجم's match camera */
 let camFeed={x:0,z:0},camTopX=null,camTopZ=null;
 const WIDE_ENABLED=()=>!!window.__wideTest;
+const PC2=()=>(window.__camPort2||{d:20,h:12,fov:30});
 const SAFEBOX_ON=true;
 function updateOfficials(dt){
   if(!officials||!officials.length||!G.ball)return;
@@ -60260,7 +60266,77 @@ function updateCam(dt){
      if(d>0){const seatY=0.6+(d/1.05)*0.62, need=seatY+2;
        if(eYv<need){const dMax=(eYv-2-0.6)/0.62*1.05;eZ=HH+6.5+Math.max(0,Math.min(d,dMax));}}}
     const _Dh=Math.max(9,eZ-(-(B.z||0))),_D3=Math.hypot(_Dh,eYv-((B&&B.y)||0));const _ft=2*Math.atan(4.1667/Math.max(6,_D3))*180/Math.PI;const _ftc=Math.min(_D3<9?40:26,Math.max(7,_ft))*(asp<1.5?1.62:1);if(camFovSm==null)camFovSm=_ftc;camFovSm+=(_ftc-camFovSm)*(1-Math.exp(-dt/0.55));const _fv=camFovSm;const tZ=MAP==='play'?(0.58+0.88*(B.z||0)):(function(){const b0=Math.atan2(eYv,_Dh);const th=b0+Math.atan(0.11*Math.tan(_fv*Math.PI/360));return eZ-(eYv-0.6)/Math.tan(th)})();
-    const px2=clamp(camX+safeOff.x,-HW-2,HW+2);
+    let px2=clamp(camX+safeOff.x,-HW-2,HW+2);
+    let _pAimX=null,_pAimZ=null,_pAimY=null,_pFov=null,_fdk=1;
+    /* PORTRAIT framing. The landscape rig puts the eye ~43 m out on the near touchline: on a
+       0.45-aspect phone that squeezes the pitch length into ~7 m of frame width, leaves the play a
+       thin band between the stands and empty ground, and draws the player about 100 px tall.
+       Frame the ball from behind the play instead, closer and higher, aimed between the player and
+       the ball, so the tall axis carries the pitch and the player reads at a usable size. */
+    if(asp<1&&camMode==='side2'){
+      /* tight adaptation of the side view: same angle, closer standoff and a fixed lens */
+      const _bz2=B.z||0,_bx2=B.x||0;
+      const _dz2=PC2().d,_h2=PC2().h,_f2=PC2().fov;
+      eYv=_h2;eZ=clamp(_bz2+_dz2,-HH+6,HH+9);
+      px2=clamp(_bx2*0.55+u.x*0.45,-HW+2,HW-2);
+      _pAimX=_bx2*0.5+u.x*0.5;_pAimZ=_bz2*0.5+u.z*0.5;
+      _pFov=_f2;
+      camFeed.x=0;camFeed.z=0;_fdk=0;
+    }
+    else if(asp<1&&camMode!=='side'){
+      const PC=window.__camPort||{};
+      const _pq=camMode==='near'?{d:10.0,h:7.2}:camMode==='high'?{d:15.5,h:15.5}:{d:13.0,h:9.0};
+      const _pd0=(PC.d||_pq.d),_ph=(PC.h||_pq.h);
+      const _bzx=B.z||0,_bxx=B.x||0;
+      /* fit both the controlled player and the ball: the portrait frame is only a few metres wide,
+         so hold the pair in the middle and pull back / open the lens as they separate */
+      const _sep=Math.hypot(u.x-_bxx,u.z-_bzx);
+      /* hold the base standoff: only when the player is genuinely away does the camera give up a
+         little distance (never more than 6 m), so the ball stays the size he asked for */
+      const _extra=clamp((_sep-6)*(PC.extraK==null?0.45:PC.extraK),0,(PC.extraMax==null?6:PC.extraMax));
+      const _pd=_pd0+_extra;
+      /* the camera rides the ball laterally; it only leans towards the player while he is close, so a
+         long ball can never slide out of the narrow portrait frame */
+      const _fw0=0.35*clamp(1-(_sep-6)/6,0,1);
+      /* ONE rig with a single knob: _t is how far the framing leans from the controlled player
+         (_t=0) towards the ball (_t=1). Both camera choices are the same maths at different _t, so
+         they can never drift apart or behave differently under the same input. */
+      const _anchor=PC.anchor||'player';
+      const _t=PC.blend!=null?PC.blend:(_anchor==='ball'?1:(_anchor==='mid'?0.5:0));
+      const _wp=0.55*clamp(1-_sep/16,0,1);   /* how much the ball pulls the frame while it is near */
+      const _tzcP=u.z-(u.z-_bzx)*_wp, _tzcB=_bzx+(u.z-_bzx)*_fw0;
+      const _tzc=_tzcP*(1-_t)+_tzcB*_t;
+      /* the eye sits behind the blended anchor, so the player chasing back cannot run through it */
+      const _txp=(u.x*(1-_t)+_bxx*_t)-dir*_pd;
+      /* the aim leads the player when he holds the frame, and holds the pair when the ball does */
+      const _lead2=clamp((_bxx-u.x)*dir*0.5,1.5,(PC.lead2==null?8:PC.lead2));
+      const _fxP=u.x+dir*_lead2, _fxB=_bxx+(u.x-_bxx)*_fw0;
+      const _fx1=_fxP*(1-_t)+_fxB*_t;
+      if(camPortX==null){camPortX=_txp;camPortZ=_tzc}
+      const _kf=1-Math.exp(-dt/0.38);
+      camPortX+=(_txp-camPortX)*_kf;camPortZ+=(_tzc-camPortZ)*_kf;
+      eYv=_ph;eZ=clamp(camPortZ,-HH+9,HH-9);
+      px2=clamp(camPortX,-HW-6,HW+6);
+      /* aim a little past the front of the pair, low, so both sit in the upper two thirds and the
+         control cluster at the bottom of the screen stays clear */
+      _pAimX=_fx1+dir*(PC.lead==null?0.8:PC.lead);
+      _pAimZ=_tzc;
+      /* lift the aim with a lofted ball so it cannot leave the top of the frame */
+      _pAimY=0.25+Math.min(2.5,Math.max(0,((B&&B.y)||0)*0.55));
+      const _half=_sep*0.5+(PC.pad==null?2.0:PC.pad);
+      const _need=2*Math.atan(_half/(Math.max(.35,asp)*Math.max(8,Math.hypot(_pd,_ph))))*180/Math.PI;
+      const _fovP=clamp((PC.fovP||38)+Math.max(0,_sep-8)*0.7,(PC.fovP||38),(PC.fovPmax||46));
+      const _fovB=Math.min(PC.fovMax||44,Math.max(PC.fov||34,_need));
+      /* hard cap either way: nothing here can open past 46 degrees, so the wide-angle look he
+         rejected cannot come back through the blend */
+      const _want=clamp(_fovP*(1-_t)+_fovB*_t,34,46);
+      if(camPortF==null)camPortF=_want;
+      camPortF+=(_want-camPortF)*(1-Math.exp(-dt/(_want>camPortF?0.18:0.9)));
+      _pFov=camPortF;
+      /* the ball-in-frame feedback is tuned for the old side rig: here the camera already aims at
+         the ball, and its -0.40 lower threshold fights this framing, so hold the feed at zero. */
+      camFeed.x=0;camFeed.z=0;_fdk=0;
+    }
     /* celebration shot: the broadcast rig above always wins, so the goal camera has to be
        applied here, after eZ/eYv are computed, or the follow camera overwrites it. */
     var _gcam=!!(G.mode==='goal'&&G.scorer);
@@ -60275,13 +60351,13 @@ function updateCam(dt){
       _gtx=_wx;_gtz=_wz;_gty=1.15}
     /* portrait: the aim used to sit on the eye's own line, which put the ball at the edge of a narrow
        frame and left half the screen as empty ground. Aim at the ball itself in portrait. */
-    const _aimX=((asp<1)?clamp(B.x,-HW+2,HW-2):px2)+camFeed.x;
-    const _aimZ=((asp<1)?clamp((B.z||0),-HH+2,HH-2):tZ)+camFeed.z;
-    cam.position.set(_gcam?_gx:(px2+camFeed.x),_gcam?_gy:eYv,_gcam?_gz:(eZ+camFeed.z));
-    cam.lookAt(_gcam?_gtx:_aimX,_gcam?_gty:(0.6+safeOff.y),_gcam?_gtz:_aimZ);
+    const _aimX=((asp<1)?(_pAimX!=null?_pAimX:clamp(B.x,-HW+2,HW-2)):px2)+camFeed.x*_fdk;
+    const _aimZ=((asp<1)?(_pAimZ!=null?_pAimZ:clamp((B.z||0),-HH+2,HH-2)):tZ)+camFeed.z*_fdk;
+    cam.position.set(_gcam?_gx:(px2+camFeed.x*_fdk),_gcam?_gy:eYv,_gcam?_gz:(eZ+camFeed.z*_fdk));
+    cam.lookAt(_gcam?_gtx:_aimX,_gcam?_gty:((_pAimY!=null?_pAimY:0.6)+safeOff.y),_gcam?_gtz:_aimZ);
     /* their ball-in-frame loop: if the ball drifts near an edge of the frame, pan the camera until
        it is back inside, then let the offset decay. This is what keeps the ball with the play. */
-    if(!_gcam){
+    if(!_gcam&&asp>=1){
       const vp=new THREE.Vector3(B.x,(B.y||0)+0.2,B.z).project(cam);
       const ex=vp.x>0.62?vp.x-0.62:(vp.x<-0.62?vp.x+0.62:0);
       const ey=vp.y<-0.40?vp.y+0.40:(vp.y>0.55?vp.y-0.55:0);
@@ -60293,11 +60369,13 @@ function updateCam(dt){
         if(Math.abs(camFeed.x)<0.02)camFeed.x=0;if(Math.abs(camFeed.z)<0.02)camFeed.z=0;
       }
     }
-    camFov=_gcam?30:_fv*P[2];
+    camFov=_gcam?30:(_pFov||_fv*P[2]);
   }
   if(cam.aspect!==asp){cam.aspect=asp;cam.updateProjectionMatrix()}
   const fov=(camMode==="wide"&&WIDE_ENABLED())?(asp<1?38:30):(dbgCam?44:camFov);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
-  if(!dbgCam&&SAFEBOX_ON)safeBox(dt);
+  /* portrait keeps the ball and the player in the middle of the frame by construction; the safe-box
+     nudge is tuned for the side rig (and projects the ball with a flipped z), so it stays off there */
+  if(!dbgCam&&SAFEBOX_ON&&asp>=1)safeBox(dt);
   {const bx=Math.round((G&&G.ball?G.ball.x:0)*4)/4,bz=Math.round((G&&G.ball?G.ball.z:0)*4)/4;
    sunL.target.position.set(bx,0,bz);sunL.position.set(bx-25.6,44.6,bz+21.8);sunL.target.updateMatrixWorld();}
 }
@@ -60450,7 +60528,7 @@ UI.onFull=()=>{if(callbacks.onFull)callbacks.onFull()};
 function resumeSecondHalf(){M.startSecondHalf();camInit=false;lbl=['','',''];last=performance.now()}
 function pause(){if(G.mode==='play'||G.mode==='goal'){G.prevMode=G.mode;G.mode='paused';return true}return false}
 function resume(){if(G.mode==='paused'){G.mode=G.prevMode||'play';last=performance.now();return true}return false}
-function setCam(m){camMode=m}
+function setCam(m){camMode=(m==='mid')?'mid':'tv'}
 
 function darkText(c){const r2=(c>>16)&255,g2=(c>>8)&255,b2=c&255;return (0.299*r2+0.587*g2+0.114*b2)>165?'#12151b':'#ffffff'}
 /* ---------- minimap ---------- */
@@ -60465,6 +60543,27 @@ function updatePname(){
   const W=innerWidth,H=innerHeight;
   if(!(v.z<1)){pn.style.display='none';return}
   pn.textContent=u.name||'';pn.style.display='block';
+  /* a distant ball: pin a small arrow to the frame edge pointing at it, so he always knows which way
+     the play is when the camera is holding the player */
+  const bi=document.getElementById('bInd');
+  if(bi){
+    const bv=new THREE.Vector3(G.ball.x,(G.ball.y||0)+0.2,G.ball.z).project(cam);
+    const front=bv.z<1;
+    const onS=front&&Math.abs(bv.x)<0.94&&Math.abs(bv.y)<0.94;
+    if(onS){bi.style.display='none'}
+    else{
+      let dx=bv.x,dy=-bv.y;
+      if(!front){dx=-dx;dy=-dy}
+      const L=Math.hypot(dx,dy);
+      if(L<0.001){dx=0;dy=1}else{dx/=L;dy/=L}
+      const m=22,tx=(W/2-m)/Math.max(.001,Math.abs(dx)),ty=(H/2-m)/Math.max(.001,Math.abs(dy));
+      const t=Math.min(tx,ty);
+      bi.style.display='flex';
+      bi.style.left=(W/2+dx*t)+'px';bi.style.top=(H/2+dy*t)+'px';
+      const sp=bi.firstElementChild;
+      if(sp)sp.style.transform='rotate('+(Math.atan2(dy,dx)*180/Math.PI+90)+'deg)';
+    }
+  }
   const w=pn.offsetWidth||70,h=pn.offsetHeight||16;
   const x=clamp((v.x*.5+.5)*W,w/2+6,W-w/2-6);
   let y=clamp((-v.y*.5+.5)*H-6,30,H-6);
@@ -60683,8 +60782,8 @@ function boot(){
     for(let i=0;i<6;i++){const d=document.createElement('div');d.className='ntag';d.style.display='none';tagBox.appendChild(d)}
   }
   const cb=document.getElementById('camB');
-  if(cb)cb.onclick=()=>{camMode=camMode==='tv'?'near':camMode==='near'?'high':camMode==='high'?'top':'tv';
-    M.msg(camMode==='tv'?'كاميرا عادية':camMode==='near'?'كاميرا قريبة':camMode==='high'?'كاميرا عالية':'كاميرا من فوق',1.0)};
+  if(cb)cb.onclick=()=>{camMode=camMode==='mid'?'tv':'mid';   /* exactly two views, nothing else */
+    M.msg(camMode==='tv'?'كاميرا اللاعب':'كاميرا نص الطريق',1.0)};
   addEventListener('resize',()=>{if(renderer)renderer.setSize(innerWidth,innerHeight,false)});
   requestAnimationFrame(t=>{last=t;frame(t)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&(G.mode==='play'||G.mode==='goal')){if(callbacks.onPause)callbacks.onPause()}});
@@ -61319,7 +61418,7 @@ function showPause(force){
   overlay.style.display='block';
   overlay.innerHTML='<div class="screen ovl"><div class="card center"><div class="cardtitle">إيقاف مؤقت</div>'+
    '<button class="btn primary" data-a="resume">كمّل</button>'+
-   '<div class="chips camrow"><button class="chip'+(view.cam==='tv'?' on':'')+'" data-a="cam" data-v="tv">كاميرا عادية</button><button class="chip'+(view.cam==='high'?' on':'')+'" data-a="cam" data-v="high">عالية</button><button class="chip'+(view.cam==='near'?' on':'')+'" data-a="cam" data-v="near">قريبة</button></div>'+
+   '<div class="chips camrow"><button class="chip'+(view.cam!=='mid'?' on':'')+'" data-a="cam" data-v="tv">كاميرا اللاعب</button><button class="chip'+(view.cam==='mid'?' on':'')+'" data-a="cam" data-v="mid">كاميرا نص الطريق</button></div>'+
    '<button class="btn" data-a="subs">التبديلات</button>'+
    '<button class="btn ghost" data-a="quitmatch">انسحاب من الماتش</button></div></div>';
   overlay.querySelector('[data-a="resume"]').onclick=()=>{overlay.style.display='none';V.resume()};
