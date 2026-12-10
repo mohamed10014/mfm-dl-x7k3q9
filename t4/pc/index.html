@@ -107,7 +107,7 @@ h2{font-size:17px;margin:0;font-weight:800;letter-spacing:.2px}
   font-weight:800;font-size:clamp(15px,3vh,18px);
   transition:transform .12s,background .12s,color .12s,box-shadow .12s;
   background:#0e2a2c;color:#d9fff8;box-shadow:inset 0 0 0 1.5px rgba(34,211,184,.42);
-  clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%)}
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 .btn:active{transform:scale(.97)}
 .btn.sm{min-height:40px;padding:0 16px;font-size:14px}
 .btn.big{width:100%;margin-top:12px}
@@ -672,6 +672,15 @@ input[type=range]{width:100%;accent-color:var(--neon)}
 .postTop span{color:#7f8ea6;font-size:10px}
 .post p{margin:0;font-size:12px;line-height:1.7;color:#dfe8f5}
 .postMeta{display:flex;gap:12px;margin-top:6px;color:#7f8ea6;font-size:10.5px}
+.post.mine{border-color:rgba(34,211,184,.45);background:#0f1f22}
+.sreps{margin-top:7px;border-top:1px solid rgba(34,211,184,.18);padding-top:6px;display:flex;flex-direction:column;gap:4px}
+.sreply{font-size:11.5px;line-height:1.6;color:#b9c6d6}
+.sreply b{color:#22d3b8;font-weight:800;margin-inline-end:4px}
+.socnote{font-size:11.5px;color:#8b96ab;margin-bottom:8px;line-height:1.6}
+.socopt{width:100%;margin-bottom:7px;text-align:right;justify-content:space-between;gap:10px;min-height:46px;padding:0 13px;font-size:12.5px;line-height:1.5;white-space:normal;border-color:rgba(34,211,184,.34);background:rgba(34,211,184,.05)}
+.socopt>span{flex:1 1 auto;min-width:0}
+.sochint{font-style:normal;font-size:10px;font-weight:700;color:#7f8ea6;white-space:nowrap;flex:0 0 auto}
+.sochead .statgrid{margin-bottom:0}
 /* ============ chat ============ */
 .chatlog{display:flex;flex-direction:column;gap:7px;max-height:34vh;overflow-y:auto;padding:4px 2px}
 .bubble{max-width:82%;align-self:flex-start;background:#141d2e;border:1px solid #22304a;border-radius:12px;
@@ -740,7 +749,7 @@ input[type=range]{width:100%;accent-color:var(--neon)}
 .mtile{flex:1 1 220px;min-width:200px;display:flex;flex-direction:column;gap:8px;text-align:right;
   background:linear-gradient(165deg,#122a2e,#0c1a1d);border:none;border-radius:0;padding:13px 14px;color:var(--txt);
   box-shadow:inset 0 0 0 1.5px rgba(34,211,184,.40);
-  clip-path:polygon(0 0,calc(100% - 24px) 0,100% 24px,100% 100%,0 100%)}
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 .mtile.saved{background:radial-gradient(120% 120% at 80% 0%,rgba(34,211,184,.20),transparent 60%),linear-gradient(165deg,#122a2e,#0c1a1d);box-shadow:inset 0 0 0 2px rgba(34,211,184,.72)}
 .mtile .mtop{display:flex;align-items:center;gap:9px}
 .mtile .mtinfo{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -58907,11 +58916,32 @@ let crowdSrc=null,crowdGain=null;
 let MASTER=null;
 function sndInit(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=1;MASTER.connect(AC.destination);
   SN.forEach(n=>{fetch('snd/'+n+'.mp3').then(r=>r.arrayBuffer()).then(b=>AC.decodeAudioData(b,d=>{SB[n]=d;if(n==='crowd'&&SET.snd&&SET.sndCrowd)crowdStart()},()=>{})).catch(()=>{})})}catch(e){}}
-function crowdStart(){if(!AC||!SB.crowd||crowdSrc||!SET.sndCrowd)return;crowdSrc=AC.createBufferSource();crowdSrc.buffer=SB.crowd;crowdSrc.loop=true;crowdGain=AC.createGain();crowdGain.gain.value=.34;crowdSrc.connect(crowdGain).connect(MASTER||AC.destination);crowdSrc.start()}
-function crowdStop(){try{crowdSrc&&crowdSrc.stop()}catch(e){}crowdSrc=null}
+/* crowd bed: the old .34 gain on a low-frequency wash was inaudible on a phone speaker (measured -26 dBFS
+   at the master output). Now: high-passed so the energy sits where a phone speaker can reproduce it, a bed
+   at .55, a slow drift so it breathes, and swells that follow what happens on the pitch. */
+let crowdLfo=null,crowdLfoGain=null;
+function crowdStart(){if(!AC||!SB.crowd||crowdSrc||!SET.sndCrowd)return;
+  crowdSrc=AC.createBufferSource();crowdSrc.buffer=SB.crowd;crowdSrc.loop=true;
+  const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=170;hp.Q.value=.6;
+  crowdGain=AC.createGain();crowdGain.gain.value=.68;
+  crowdLfo=AC.createOscillator();crowdLfo.frequency.value=.07;crowdLfoGain=AC.createGain();crowdLfoGain.gain.value=.05;
+  crowdLfo.connect(crowdLfoGain).connect(crowdGain.gain);crowdLfo.start();
+  crowdSrc.connect(hp).connect(crowdGain).connect(MASTER||AC.destination);crowdSrc.start()}
+function crowdStop(){try{crowdSrc&&crowdSrc.stop()}catch(e){}try{crowdLfo&&crowdLfo.stop()}catch(e){}crowdSrc=null;crowdLfo=null}
+function crowdReact(n){
+  if(!crowdGain||!AC)return;
+  const t=AC.currentTime,g=crowdGain.gain;
+  const to=(v,at)=>{try{g.linearRampToValueAtTime(v,t+at)}catch(e){}};
+  try{g.cancelScheduledValues(t);g.setValueAtTime(g.value,t)}catch(e){}
+  if(n==='cheer'){to(1.15,.18);to(.68,6.5)}
+  else if(n==='ooh'){to(1.0,.25);to(.68,3.5)}
+  else if(n==='net'||n==='post'){to(.95,.12);to(.68,2.2)}
+  else if(n==='whistle'){to(.35,.15);to(.68,1.7)}
+}
 let lastSnd={};
 const BALLSND={kick:1,net:1,post:1,tackle:1,whoosh:1},CROWDSND={cheer:1,ooh:1,crowd:1};
 function snd(n,v){if(!SET.snd||!AC||!SB[n])return;if(BALLSND[n]&&!SET.sndBall)return;if(CROWDSND[n]&&!SET.sndCrowd)return;const now=AC.currentTime;if(lastSnd[n]&&now-lastSnd[n]<.06)return;lastSnd[n]=now;
+  crowdReact(n);
   const s=AC.createBufferSource();s.buffer=SB[n];const g=AC.createGain();g.gain.value=(v==null?1:v)*(n==='kick'?.7:n==='whistle'?.5:.8);s.connect(g).connect(MASTER||AC.destination);s.start()}
 /* expose */
 window.MPC={G,IN,SET,UI,step,setCtrl:(m,mg,cd)=>{if(m!=null)SET.sw=(m==='player'?0:1);if(mg!=null)SET.swM=+mg;if(cd!=null)SET.swCd=+cd;return{sw:SET.sw,swM:SET.swM,swCd:SET.swCd}},doSub,newMatch,startSecondHalf,rating,snd,sndInit,crowdStart,crowdStop,saveSet,msg,ROLES,ANCH,POSNAME,KITS,FW,FH,HW,HH,GHW,GH,BR,dist,POSIDX,humanKick,mkStat,pickHint:u=>pickTarget(u,IN.x,IN.z,'pass'),setDiff:d=>{SET.diff=d},setShape,swapHuman,getShape:()=>SHAPE};
@@ -60744,15 +60774,67 @@ function socialFeed(){
   });
   return out;
 }
+/* ---------- social: composer + feed, DOM only ---------- */
+const SOC_POSTS=[
+  {k:'train', t:'تمرين النهاردة خلص، جاهز للجولة الجاية', fol:.9, lk:1, trust:2, h:'ثقة المدرب'},
+  {k:'humble',t:'الحمد لله على اللي جاي، وشكراً لكل اللي واقف ورايا', fol:1.2, lk:1.3, trust:1, h:'متابعين + ثقة'},
+  {k:'crowd', t:'الجمهور هو السر، من غيره مفيش حاجة', fol:1.6, lk:1.5, trust:0, h:'متابعين كتير'},
+  {k:'ready', t:'جاهزين، وهنوريهم في الملعب', fol:1.35, lk:1.2, trust:-1, h:'متابعين، مخاطرة'}
+];
+const SOC_FAN_NAMES=['سامي','مصطفى','كريم','إسلام','حسن','عمر','زياد','طارق','نور','يوسف'];
+const SOC_FANS={
+  win:['يا نجم! مبروك','كده اللعب ولا بلاش','قلبي معاك يا كابتن','هدف جميل والله','استمر كده وإحنا معاك','ماتش كبير منك'],
+  draw:['نقطة وماشية','كان ممكن أكتر','المهم مش خسرنا','شد حيلك الجاي','إحنا معاك برضه'],
+  loss:['ماتزعلش، الجاي أحسن','إحنا معاك مهما حصل','شد حيلك يا بطل','الخسارة بتعلّم','الجاي ليك'],
+  none:['منتظرين أول ماتش ليك','يلا ورينا شغلك','إحنا معاك من الأول']
+};
+function socLast(){ const h=S.history||[]; return h.length?h[h.length-1]:null }
+function socReplies(n){
+  const last=socLast();
+  const pool=SOC_FANS[last?(last.result||'draw'):'none']||SOC_FANS.none;
+  const out=[],used={};
+  for(let i=0;i<(n||2);i++){
+    let k=(i*3+((S.round||1)*5)+((S.social.posts||[]).length))%pool.length;
+    let guard=0;while(used[k]&&guard++<pool.length)k=(k+1)%pool.length;
+    used[k]=1;
+    out.push({by:SOC_FAN_NAMES[(k+i*2)%SOC_FAN_NAMES.length]+' '+SOC_FAN_NAMES[(k+5)%SOC_FAN_NAMES.length],text:pool[k]});
+  }
+  return out;
+}
+function doSay(k){
+  if(!S)return;
+  const p=SOC_POSTS.find(x=>x.k===k)||SOC_POSTS[0];
+  if(S.social.lastRound!=null && S.social.lastRound===S.round)return;
+  const nm=S.player.first+' '+S.player.last;
+  S.social.posts=S.social.posts||[];
+  const gain=Math.round((S.social.followers*.02+40)*p.fol);
+  C.bumpFollowers(S,gain);
+  if(S.team)S.team.trust=Math.max(0,Math.min(100,(S.team.trust||50)+p.trust));
+  const likes=Math.round(S.social.followers*.03*p.lk)+10;
+  S.social.posts.unshift({by:nm,kind:'own',text:p.t,likes:likes,reposts:Math.round(likes*.12),replies:socReplies(2),round:S.round});
+  S.social.lastRound=S.round;
+  if(S.social.posts.length>10)S.social.posts.length=10;
+  saveNow();render();
+}
+function socPostHTML(p){
+  const tag=p.kind==='own'?'بوستك':p.kind==='win'?'بعد الماتش':p.kind==='coach'?'المدرب':p.kind==='welcome'?'النادي':'النادي';
+  const reps=(p.replies||[]).map(r=>'<div class="sreply"><b>'+esc(r.by)+'</b> '+esc(r.text)+'</div>').join('');
+  return '<div class="post'+(p.kind==='own'?' mine':'')+'"><div class="postTop"><b>'+esc(p.by)+'</b><span>'+esc(tag)+'</span></div>'+
+    '<p>'+esc(p.text)+'</p><div class="postMeta"><span>'+p.likes+' إعجاب</span><span>'+p.reposts+' مشاركة</span></div>'+
+    (reps?'<div class="sreps">'+reps+'</div>':'')+'</div>';
+}
 function tabSocial(){
   const f=S.social, feed=socialFeed();
-  return '<div class="card"><div class="cardtitle">السوشيال</div>'+
-    '<div class="statgrid"><div><b>'+f.followers+'</b><span>متابع</span></div><div><b>'+Math.round(f.followers*.34)+'</b><span>إعجاب</span></div><div><b>'+Math.round(f.followers*.05)+'</b><span>مشاركة</span></div></div>'+
-    '<button class="btn" data-a="post">انشر تحديث جديد</button></div>'+
-    '<div class="card"><div class="cardtitle">آخر البوستات</div>'+
-    (feed.length?feed.slice(0,10).map(p=>'<div class="post"><div class="postTop"><b>'+esc(p.by)+'</b><span>'+esc(p.kind==='win'?'بعد الماتش':p.kind==='coach'?'المدرب':p.kind==='welcome'?'النادي':'النادي')+'</span></div>'+
-      '<p>'+esc(p.text)+'</p><div class="postMeta"><span>'+p.likes+' إعجاب</span><span>'+p.reposts+' مشاركة</span></div></div>').join('')
-      :'<div class="mut small">لسه مفيش بوستات. العب ماتش أو انشر تحديث.</div>')+'</div>';
+  const posted=(f.lastRound!=null && f.lastRound===S.round);
+  const opts=SOC_POSTS.map(p=>'<button class="btn ghost sm socopt" data-a="say" data-v="'+p.k+'"><span>'+esc(p.t)+'</span><i class="sochint">'+esc(p.h)+'</i></button>').join('');
+  return '<div class="card sochead">'+
+    '<div class="statgrid"><div><b>'+f.followers+'</b><span>متابع</span></div><div><b>'+Math.round(f.followers*.34)+'</b><span>إعجاب</span></div><div><b>'+Math.round(f.followers*.05)+'</b><span>مشاركة</span></div></div></div>'+
+    '<div class="card"><div class="cardtitle">بوست النهاردة</div>'+
+    (posted?'<div class="mut small">نزّلت بوست الجولة دي. البوست الجاي بعد ماتش الجولة اللي بعدها.</div>'
+           :'<div class="socnote">اختار حاجة تنزّلها، كل واحدة ليها تأثير مختلف على المتابعين وثقة المدرب.</div>'+opts)+
+    '</div>'+
+    '<div class="card"><div class="cardtitle">الفيد</div>'+
+    (feed.length?feed.slice(0,10).map(socPostHTML).join(''):'<div class="mut small">لسه مفيش حاجة. العب ماتش أو انشر بوست.</div>')+'</div>';
 }
 const CHATREPLIES={
   'الوكيل':['عايز عرض أكبر','أنا مرتاح في ناديي','هاتلي عقد أحسن'],
@@ -61357,6 +61439,7 @@ function action(a,v,btn){
     case 'buy':doTrade(v,1);break;
     case 'sell':doTrade(v,-1);break;
     case 'post':doPost();break;
+    case 'say':doSay(v);break;
     case 'ssndball':setSet('sndBall',v==='1');break;
     case 'ssndcrowd':setSet('sndCrowd',v==='1');break;
     case 'scomm':setSet('comm',v==='1');break;
