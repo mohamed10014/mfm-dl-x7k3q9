@@ -58193,7 +58193,8 @@ function anchorOf(p,shiftX,T){const a=ANCH[p.idx];return[T.dir*(-HW+(a[0]+(shift
 /* team block: two banks of four plus the front two, every outfielder held inside BLOCK.rad of
    the ball, and the back four on ONE along-axis line so the line pushes up and drops as a unit
    instead of each defender tracking his own man */
-const BLOCK={dep:12,mid:8,front:14,rad:20.5};
+const BLOCK={dep:22,mid:12,front:16,rad:34};   /* rad 20.5 crowded the whole team into 41 m around the ball;
+   forwards also sat 2 m AHEAD of it, which is why the box was full of bodies */
 /* engine tuning knobs: defaults reproduce the shipped behaviour, the harness flips them to measure */
 const ET=window.ET||(window.ET={sup:1,lat:.84,short:0,esc:0,touch:1,press:1,dead:1,gkcurl:.15});
 function shapeSpot(p,T,lat){
@@ -58210,6 +58211,16 @@ function shapeSpot(p,T,lat){
     if(Math.abs(dv)>maxdv){v=ballV+(dv<0?-1:1)*maxdv;dv=v-ballV;d=hyp(du,dv)}
     if(d>BLOCK.rad){const k=BLOCK.rad/d;u=ballU+du*k;v=ballV+dv*k}}
   return[clamp(T.dir*u,-HW+1.5,HW-1.5),clamp(v,-HH+1.5,HH-1.5)];
+}
+/* the pivot: behind the ball, on the side with more room, so a carrier under pressure has a safe
+   ball backwards that keeps the possession instead of a hopeful one forward */
+function pivotSpot(ow,T){
+  const B=G.ball;
+  const side=(Math.abs(ow.z)>(HH*.45)?(ow.z>0?-1:1):(ow.z>=0?1:-1));
+  const x=ow.x-T.dir*9, z=clamp(ow.z+side*4,-HH+3,HH-3);
+  const no=nearestOpp({x:x,z:z,team:ow.team});
+  if(no[0]&&no[1]<4.5){const k=(4.5-no[1])/(no[1]||1);return[clamp(x+(x-no[0].x)*k,-HW+3,HW-3),clamp(z+(z-no[0].z)*k,-HH+3,HH-3)]}
+  return[clamp(x,-HW+3,HW-3),z];
 }
 /* recovery is a team move: the back four come in first, the midfield follows once the line is set.
    urgency raises the speed factor only, it never moves a player directly */
@@ -58251,11 +58262,30 @@ function release(p,tx,tz,speed,lift,err,kind){
   p.fx=Math.cos(a);p.fz=Math.sin(a);if(G.restart&&G.restart.taker===p){G.restart=null}
   snd('kick',Math.min(1,speed/24));
 }
+/* The ball slows at 1.1 + .28*v, so the speed that carries a pass a given distance is NOT
+   sqrt(2*a*d). The old formula assumed a flat 1.1 and under-hit every pass by about 40%: a pass
+   aimed 20 m out stopped at 11.8 m, so the receiver had to come back for it and the next touch was
+   a 50-50. Solve the real profile and arrive with `arr` m/s left on the ball. */
+function passSpeed(d,arr){
+  const k=.28,c=1.1;
+  const dist=v=>((v-arr)-(c/k)*Math.log((c+k*v)/(c+k*arr)))/k;
+  let lo=arr+.2,hi=42;
+  if(dist(hi)<d)return hi;
+  for(let i=0;i<24;i++){const m=(lo+hi)*.5;if(dist(m)<d)lo=m;else hi=m}
+  return (lo+hi)*.5;
+}
 function doPass(p,to,kind){ // kind: pass|lob|throw
+  window.__dpb=(window.__dpb||0)+1;window.__dpTo=to?(to.idx+'/'+to.team):'null';
   const T=G.team[p.team],B=G.ball;
   let tx,tz,d;
-  if(to){const d0=dist(p,to);const v0=kind==='lob'?18:clamp(7+d0*.9,9,24);const tt=d0/v0;tx=to.x+to.vx*tt*(kind==='lob'?1.1:.9);tz=to.z+to.vz*tt*(kind==='lob'?1.1:.9);
-    const no=nearestOpp(to);if(no&&no[0]&&no[1]<3.4){const ax=tx-no[0].x,az=tz-no[0].z,al=hyp(ax,az)||1,k=(3.4-no[1])*.55;tx+=ax/al*k;tz+=az/al*k}
+  if(to){const d0=dist(p,to);
+    /* lead the runner by the ball's real flight time. This used to assume the pass travelled at
+       7+0.9*d m/s, about twice what the ball actually does, so every lead was short and the pass
+       arrived behind the man: the single biggest source of lost possession. */
+    const arr=kind==='lob'?0:3.4, sp0=kind==='lob'?18:passSpeed(d0,arr);
+    const tt=d0/Math.max(4,(sp0+arr)*.5);
+    tx=to.x+to.vx*tt*(kind==='lob'?1.05:.95);tz=to.z+to.vz*tt*(kind==='lob'?1.05:.95);
+    const no=nearestOpp(to);if(no&&no[0]&&no[1]<3.4){const ax=tx-no[0].x,az=tz-no[0].z,al=hyp(ax,az)||1,k=Math.min(1.2,(3.4-no[1])*.25);tx+=ax/al*k;tz+=az/al*k}
     to.rcv=2.2;to.rcvX=tx;to.rcvZ=tz;}
   else{tx=p.x+p.fx*12;tz=p.z+p.fz*12}
   if(kind==='through'&&to){
@@ -58267,8 +58297,8 @@ function doPass(p,to,kind){ // kind: pass|lob|throw
   const err=((1-p.pass)*.13*press+.012)*(to&&to.human?.45:1);
   if(kind==='lob'||kind==='throw'&&d>12){const Tt=clamp(.55+d*.034,.7,2.1);const sp=d/Tt;release(p,tx,tz,sp,GR*Tt/2*(1+(rnd()-.5)*.06),err*1.1,'lob');}
   else if(kind==='throw'){const sp=clamp(d*1.3+4,7,15);release(p,tx,tz,sp,2.2+d*.12,err,'throw')}
-  else if(kind==='through'){const a0=1.1;const sp=clamp(Math.sqrt(2*a0*d+34),11,20);release(p,tx,tz,sp,0,err*.85,'through')}
-  else{const a0=1.1;const sp=clamp(Math.sqrt(2*a0*d+12),7.5,21);release(p,tx,tz,sp,0,err,'pass')}
+  else if(kind==='through'){const sp=clamp(passSpeed(d,6.5),11,20);release(p,tx,tz,sp,0,err*.85,'through')}
+  else{const sp=clamp(passSpeed(d,3.4),7.5,21);release(p,tx,tz,sp,0,err,'pass')}
   setAnim(p,'Pass',.35);
   B.passer=p;B.passT=0;G.events.push({t:G.t,type:'pass_'+p.team});
   if(to&&to.human&&G.dbg)G.dbg.aimed++;
@@ -58293,16 +58323,19 @@ function doShoot(p,power,aimZ,fin){
   const run=hyp(p.vx,p.vz)>6?1.15:1;
   /* distance and pressure both cost accuracy; the human pays half the distance term so his own
      shooting still feels like it does what he asked */
-  let err=(1-p.shoot)*.44*press*run*(power>.85?1.25:1)+.02+dg*(p.human?.004:.009);
+  /* shots were landing off target far too often: 5-10 attempts a match produced one goal and no
+     saves at all, because the keeper never had to work. Tighter error so a shot tests him. */
+  let err=(1-p.shoot)*.34*press*run*(power>.85?1.2:1)+.015+dg*(p.human?.003:.006);
   let sp=12+20*power*(.62+.5*p.shoot);
   if(fin){err*=.5;sp*=.88}
   const lift=power<.3?.5+rnd()*.6:(.8+power*2.6+dg*.045)*(.6+rnd()*.7);
-  release(p,gx,tz,sp,lift,err,'shot');
-  if(fin)B.curl=curl;
-  setAnim(p,'Shot',.45);B.passer=null;B.shotBy=p;B.shotT=0;
+  /* the strike has a beat: the leg swings back and the ball leaves the foot ~0.1 s later, so the
+     shot reads as contact instead of the ball teleporting off his boot on the button frame */
+  p.pend={t:.10,a:[p,gx,tz,sp,lift,err,'shot'],curl:fin?curl:0};
+  {const KC=window.__kickC;if(KC&&KC.on&&window.__kick!==false){p.pend.hold=1;p.pend.t0=G.t}}
+  setAnim(p,'Shot',.45);p.kickT=0;B.passer=null;B.shotBy=p;B.shotT=0;
   if(p.human){G.stat.shots++}G.events.push({t:G.t,type:'shot_'+p.team,dg:+dg.toFixed(1),by:p.idx,human:!!p.human,fin:!!fin});G.lastShot={team:p.team,dg:dg,t:G.t,human:!!p.human,fin:!!fin};
   G.lastKick={p:p,t:G.t,kind:'shot'};
-  snd('kick',1);
 }
 function pickTarget(p,dx,dz,kind){ // human target: align with stick direction
   const T=G.team[p.team];let best=null,bs=-9;
@@ -58347,7 +58380,12 @@ function doCross(p){
 function humanKick(p,type,power,fin){ // used by human buttons
   const T=G.team[p.team];
   if(type==='shoot'){const gz=hyp(IN.x,IN.z)>.3?clamp(IN.z*3.4,-3.3,3.3):null;doShoot(p,power,fin?null:gz,fin);return}
-  const to=pickTarget(p,IN.x,IN.z,type==='lob'?'lob':'pass');
+  let to=pickTarget(p,IN.x,IN.z,type==='lob'?'lob':'pass');
+  /* a pass tap with nobody in the aim cone used to hoof the ball at 9 m/s at no one, which reads as
+     "the pass button sometimes does something random". Fall back to the best available teammate
+     before ever clearing it blind. */
+  if(!to)to=bestPassAI(p,true)||null;
+  window.__dpFix=to?(to.idx+'/'+to.team):'null';
   const isTh=G.restart&&G.restart.type==='throw';
   doPass(p,to,isTh?'throw':type==='lob'?'lob':'pass');
   G.hlTarget=to;
@@ -58357,18 +58395,20 @@ function tryTackle(d,o,slide){
   if(o.shield>0)return false;
   const ang=Math.atan2(o.z-d.z,o.x-d.x);
   const behind=(d.fx*o.fx+d.fz*o.fz)>.35;
-  let pr=.27+(d.tkl-o.drb)*.55+(slide?.1:0)+(hyp(o.vx,o.vz)>6.5?.08:0)-(behind?.05:0);
+  let pr=.19+(d.tkl-o.drb)*.55+(slide?.1:0)+(hyp(o.vx,o.vz)>6.5?.08:0)-(behind?.05:0);
   pr=clamp(pr,.1,.78);
   d.tkCd=slide?1.1:.7;
   if(rnd()<pr){
     const B=G.ball;B.owner=null;B.passer=null;const a=Math.atan2(d.fz,d.fx)+(rnd()-.5)*1.2;B.vx=Math.cos(a)*4.5;B.vz=Math.sin(a)*4.5;B.vy=.6;
     o.touchLock=.55;o.stun=.45;d.touchLock=0;B.last=d;B.lastTeam=d.team;
+    if(CT.on){setAnim(o,'Hit',CT.hit);o.vx+=d.fx*CT.shove;o.vz+=d.fz*CT.shove;
+      window.__ctN=(window.__ctN||0)+1;window.__ctLast={k:'tackle',hit:CT.hit,shove:CT.shove}}
     if(d.human)G.stat.tkw++;if(o.human){G.stat.loss++;G.stat.tkl++}
     setAnim(d,slide?'Slide':'Pass',.4);snd('tackle');return true}
   else{
     /* a mistimed tackle takes the man instead of the ball. More likely off the ground, from
        behind, or against a player running at speed. This is what makes fouls exist at all. */
-    const pf=(slide?.30:.10)+(behind?.16:0)+(hyp(o.vx,o.vz)>6.5?.06:0);
+    const pf=(slide?.085:.028)+(behind?.05:0)+(hyp(o.vx,o.vz)>6.5?.018:0);   /* was .30/.10: 3.5 fouls a minute */
     if(rnd()<pf){foul(d,o,slide,behind);return false}
     d.stun=slide?.6:.35;if(d.human)G.stat.tkl++;return false}
 }
@@ -58394,6 +58434,9 @@ function foul(d,o,slide,behind){
     }else{msg('كارت أصفر',1.4);if(UI.onTick)UI.onTick('كارت أصفر لـ'+(d.name||'لاعب'))}
     snd('whistle');
   }else{msg('خطأ',1.0);snd('whistle')}
+  if(CT.on){setAnim(o,'Hit',CT.fall);o.vx+=d.fx*CT.shove*1.4;o.vz+=d.fz*CT.shove*1.4;
+    o.stun=Math.max(o.stun||0,CT.fall);o.touchLock=Math.max(o.touchLock||0,CT.fall);
+    window.__ctLast={k:'foul',hit:CT.fall,shove:+(CT.shove*1.4).toFixed(2)}}
   if(inBox){startRestart({type:'penalty',team:o.team,x:goalX+G.team[o.team].dir*11,z:0},true);return}
   startRestart({type:'free',team:o.team,x:clamp(o.x,-HW+2,HW-2),z:clamp(o.z,-HH+1,HH-1)},true);
 }
@@ -58474,14 +58517,18 @@ function bestPassAI(p,force){
   const T=G.team[p.team],dirX=T.dir;let best=null,bs=-99;
   const pressured=nearestOpp(p)[1]<2.6;
   for(const q of T.pl){if(q===p)continue;const d=dist(p,q);if(d<3.2||d>(q&&q.human?58:(force?50:40)))continue;
-    const lane=laneBlock(p,q.x,q.z,1);if(lane<(q.human?1.35:1.1)&&!force)continue;
+    const lane=laneBlock(p,q.x,q.z,1);if(lane<(q.human?1.35:1.3)&&!force)continue;
     const [,od]=nearestOpp(q);
     const prog=(q.x-p.x)*dirX;
-    let sc=prog*.085+Math.min(od,8)*.28-d*.03-Math.max(0,d-26)*.08+Math.min(lane,4)*.2;
+    /* forward progress carries real weight: at .085 the safe square ball beat the ball that
+       actually advances play, and the AI drifted to 64 percent forward and 3.4 m of progress */
+    let sc=prog*.16+Math.min(od,8)*.26-d*.022-Math.max(0,d-26)*.07+Math.min(lane,4)*.18;
+    /* a forward ball is worth more than a square one by construction, not just by its metres:
+       the AI was choosing the safe square option even when a forward one was on */
+    sc+=prog>6?1.35:(prog>0?.45:-.85);
     if(q.role==='GK')sc-=pressured&&(p.x*dirX<-20)?0:3;
     if(q.human){sc+=4.6;if(d<20&&lane>2.0)sc+=1.2;if(G.callT>0)sc+=2.6;const dg2=hyp(dirX*HW-q.x,q.z);if(dg2<32)sc+=1.4;if(dg2<22)sc+=1.0;if(lane>2.2)sc+=.8;const oq=nearestOpp(q)[1];if(oq>4.5)sc+=1.6;else if(oq<2.2)sc-=1.8;}
     if(q.role==='FW'&&prog>10)sc+=.4;
-    sc+=(rnd()-.5)*.5;
     if(sc>bs){bs=sc;best=q;best._lane=lane;best._od=od;best._prog=prog}}
   best&&(best._sc=bs);return best}
 function aiOwner(p,dt){
@@ -58490,30 +58537,43 @@ function aiOwner(p,dt){
   const [,near]=nearestOpp(p);
   if(p.role==='GK')return aiGKHold(p,dt);
   if(p.thk>0)return;
-  p.thk=.12+rnd()*.14+(1-p.pass)*.1;
+  p.thk=.30+rnd()*.16+(1-p.pass)*.12;
   const dg=hyp(gx-p.x,p.z);
   const rng=p.role==='FW'?24:p.role==='MF'?19:12;
-  const lane=laneBlock(p,gx,0,1.6);
+  /* decide where to shoot BEFORE judging the lane, and judge the lane to that point. The lane used to
+     be measured to the middle of the goal, where the keeper always stands, so an angled striker saw a
+     blocked lane forever while doShoot would have aimed at a corner. Aim at the far post, the side the
+     keeper is not on, and measure there; the shot then goes where the lane was checked. */
+  const gkO=G.team[1-p.team].pl[0];
+  const farSide=gkO?(gkO.z>=0?-1:1):(p.z>=0?-1:1);
+  const aimZ=farSide*(GHW-.9);
+  const lane=laneBlock(p,gx,aimZ,1.6);
   /* a shot is a choice, not the default: the AI needs a clearer lane and more room than it used to,
      and the further out it is the longer it waits for a better opening. His shooting is untouched. */
-  const laneReq=p.human?.9:1.75,spaceReq=p.human?1.6:2.2;
+  /* inside 12 m the man in the lane IS the keeper, so the old 1.75 lane / 2.2 m space bar meant a
+     striker clean through never shot: he carried the ball to 9 m, the keeper smothered it. Close in,
+     a half-blocked lane is still a finish. */
+  const close=dg<12;
+  const laneReq=p.human?.9:(close?.35:1.75),spaceReq=p.human?1.6:(close?.6:2.2);
   if(dg<rng&&lane>laneReq&&(near>spaceReq||dg<6)){
-    const ch=(p.human?.34:.10)+(1-dg/rng)*(p.human?.5:.62);if(rnd()<ch*(p.role==='DF'?.35:1)){const fin=!p.human&&rnd()<.3;doShoot(p,.55+rnd()*.4,fin?null:(rnd()<.5?-1:1)*(1.2+rnd()*1.5),fin);return}}
+    const ch=(p.human?.34:.10)+(1-dg/rng)*(p.human?.5:.62);if(rnd()<ch*(p.role==='DF'?.35:1)){const fin=!p.human&&rnd()<.3;doShoot(p,.55+rnd()*.4,fin?null:aimZ,fin);return}}
   const to=bestPassAI(p);
-  const holdMax=p.role==='DF'?2.6:p.role==='MF'?3.4:4.2;
-  const holdMin=p.role==='DF'?.9:p.role==='MF'?1.2:1.5;
-  const pressured=near<1.3;
+  const holdMax=p.role==='DF'?2.1:p.role==='MF'?2.8:3.4;
+  const holdMin=p.role==='DF'?.8:p.role==='MF'?1.0:1.2;
+  const pressured=near<2.0;
   /* a pass needs a real option: a teammate in space, ahead of the ball, with a clear lane */
   const dTo=to?dist(p,to):99;
-  const pLane=ET.short&&dTo<16?1.6:2.2, pOd=ET.short&&dTo<16?2.6:4.0;
-  const open=!!(to&&to._lane>=pLane&&to._od>=pOd&&to._prog>-3);
+  /* a pass needed 4 m of space and a 2.2 m lane, which almost nobody has against a real block,
+     so the carrier kept the ball until he was tackled: 9 passes a minute instead of 25 */
+  const pLane=ET.short&&dTo<16?1.5:1.9, pOd=ET.short&&dTo<16?2.6:3.4;
+  const open=!!(to&&to._lane>=pLane&&to._od>=pOd&&to._prog>-8);
   const escape=!!(to&&near<(ET.esc?1.6:.9)&&to._lane>=(ET.esc?1.4:1.5)&&to._prog>-8);
-  const want=!!((open&&(p.holdT>holdMax||(p.holdT>holdMin&&to._sc>1.05&&rnd()<.55)||(pressured&&p.holdT>.7&&rnd()<.35))));
+  const want=!!((open&&(p.holdT>holdMax||(p.holdT>holdMin&&to._sc>1.05)||(pressured&&p.holdT>.6))));
   const must=!!(escape&&p.holdT>.45);
   if(to&&(want||must)){
     const d=dist(p,to);
     const ahead=(to.x-p.x)*T.dir>4&&nearestOpp(to)[1]>3.2&&hyp(dirX*HW-to.x,to.z)<42;
-    if(ahead&&rnd()<.34&&p.role!=='DF'){doPass(p,to,'through');return}
+    if(ahead&&to._prog>6&&p.role!=='DF'){doPass(p,to,'through');return}
     doPass(p,to,d>28&&rnd()<.8?'lob':'pass');return}
 }
 function aiGKHold(p,dt){
@@ -58548,7 +58608,7 @@ function aiTarget(p,dt){
     const xg=-T.dir*HW;const dB=hyp(B.x-xg,B.z);
     const th=threatOf(p);
     if(th){ if(p.reactT===0)p.reactT=.05+(1-p.gk)*.14; 
-      p.reactT-=dt; if(p.reactT<=0){tx=xg+T.dir*.9;tz=th.zp;p.diveFlag=Math.abs(th.zp-p.z)>1.3;return[tx,tz,4.6,true]} }
+      p.reactT-=dt; if(p.reactT<=0){tx=xg+T.dir*.9;tz=th.zp;p.diveFlag=Math.abs(th.zp-p.z)>1.3;return[tx,tz,4.9,true]} }
     else p.reactT=0;
     /* smother a ball played into the box: come and close it down instead of standing on the line
        while a striker finishes from six metres */
@@ -58577,45 +58637,79 @@ function aiTarget(p,dt){
   }
   if(own){ // dribble to goal avoiding opponents
     const gx=T.dir*HW;let dx=gx-p.x,dz=0-p.z*.6;let L=hyp(dx,dz);dx/=L;dz/=L;
-    for(const o of O.pl){const ox=o.x-p.x,oz=o.z-p.z,d=hyp(ox,oz);if(d<7&&(ox*dx+oz*dz)/d>.2){const s=(7-d)/7*1.8;const side=(dx*oz-dz*ox)>0?-1:1;dx+=-dz*side*s;dz+=dx*side*s*.0+ (dx*side*s)}}
+    /* steer around a defender: take the perpendicular of the heading on the side away from him.
+       The old line fed the already-updated dx back into dz and picked the side from a cross product
+       sign, so carriers wobbled or ran into the man. */
+    let ax2=0,az2=0;
+    for(const o of O.pl){const ox=o.x-p.x,oz=o.z-p.z,d=hyp(ox,oz);
+      if(d>7||d<.01)continue;
+      const aheadDot=(ox*dx+oz*dz)/d;if(aheadDot<=.2)continue;
+      const cross=dx*oz-dz*ox,sgn=cross>0?-1:1,w=(7-d)/7*1.7;
+      ax2+=(-dz)*sgn*w;az2+=dx*sgn*w}
+    dx+=ax2;dz+=az2;
     // keep inside
     if(p.z>HH-4)dz-=.8;if(p.z<-HH+4)dz+=.8;L=hyp(dx,dz)||1;
-    return[p.x+dx/L*10,p.z+dz/L*10,.95]}
+    return[p.x+dx/L*10,p.z+dz/L*10,.85]}
   if(poss===p.team){
-    if(p.rcv>0)return[p.rcvX,p.rcvZ,1.25];
+    /* attack the ball: the old target was a spot fixed at the moment of release, so a receiver
+       waited for the pass to arrive where it was aimed rather than meeting it. Track the ball. */
+    if(p.rcv>0){const lead=clamp(hyp(B.x-p.x,B.z-p.z)/Math.max(4,hyp(B.vx,B.vz)),0,.55);
+      return[clamp(B.x+B.vx*lead,-HW+1,HW-1),clamp(B.z+B.vz*lead,-HH+1,HH-1),1.35]}
     const ow0=B.owner;
+    if(ow0&&ow0.team===p.team&&_piv[p.team]===p){
+      const pv=pivotSpot(ow0,T);return[pv[0],pv[1],.8]}
     if(ET.sup&&ow0&&ow0.team===p.team&&supporters(p.team).includes(p)){
-      const sp0=supportSpot(p,ow0,T);return[sp0[0],sp0[1],1.06]}
+      const sp0=supportSpot(p,ow0,T);return[sp0[0],sp0[1],.86]}
     const a=shapeSpot(p,T,ET.lat||null);
     let x=a[0],z=a[1];
-    if(p.role==='FW'){x+=T.dir*(B.owner&&B.owner.team===p.team?4:1.5)}
+    /* with the ball the front two have to be a real forward option. The block puts every anchor
+       6-22 m behind the ball and this used to add only 4 m, so the strikers sat level with the
+       carrier; the only men ahead were the two support runners, who are the two NEAREST players and
+       therefore usually behind him. Measured: no forward option in 54-68% of possession frames. */
+    if(p.role==='FW'){x+=T.dir*(B.owner&&B.owner.team===p.team?(window.__fwdAdv||17):1.5)}
     const ow=B.owner;if(ow){const d=hyp(x-ow.x,z-ow.z);if(d<7){x+=(x-ow.x)/(d||1)*(7-d);z+=(z-ow.z)/(d||1)*(7-d)}}
-    return[clamp(x,-HW+3,HW-3),clamp(z,-HH+3,HH-3),(p.role==='FW'?1.02:.92)+blockUrg(p,T,x,z)]}
+    return[clamp(x,-HW+3,HW-3),clamp(z,-HH+3,HH-3),(p.role==='FW'?.8:.7)+blockUrg(p,T,x,z)]}
   if(poss===1-p.team){
     const ow=B.owner;const pr=pressers(p.team);
     if(pr.includes(p))return[ow.x+ow.fx*1.4,ow.z+ow.fz*1.4,1.1];
     const a=shapeSpot(p,T);
     let x=a[0],z=a[1];
-    return[clamp(x,-HW+2,HW-2),clamp(z,-HH+2,HH-2),.95+blockUrg(p,T,x,z)]}
+    return[clamp(x,-HW+2,HW-2),clamp(z,-HH+2,HH-2),.72+blockUrg(p,T,x,z)]}
   // restart waiting / generic
   const a=anchorOf(p,0,T);return[a[0]+(B.x-a[0])*.15,a[1]*.8+B.z*.15,.9]}
-let _sup=[[],[]];
+let _sup=[[],[]],_piv=[null,null];
 function supporters(ti){
   const B=G.ball,ow=B.owner;
   if(!ow||ow.team!==ti){_sup[ti]=[];return _sup[ti]}
-  const T=G.team[ti];
+  const T=G.team[ti],dir=T.dir;
+  /* support selection: nearest two, which is what the continuity numbers were measured against.
+     Two variants that chose the runners for forward progress, space and opposite sides were tried on
+     2026-12-14 and both broke the possession bar (40 and 38 percent switches against 27), so the shape
+     work needs the whole formation, not just the runner choice. */
   const l=T.pl.filter(p=>p!==ow&&p.role!=='GK'&&!p.sentOff).map(p=>[dist(p,ow),p]).sort((a,b)=>a[0]-b[0]);
-  _sup[ti]=l.slice(0,2).map(a=>a[1]);
+  const out=l.slice(0,2).map(a=>a[1]);
+  _sup[ti]=out;
+  /* third man behind the ball: the recycling option that keeps a possession alive when the two
+     runners ahead are covered. Nearest outfielder to a point 9 m behind the carrier, never one of
+     the two runners and never a defender who has to hold the line. */
+  const bx=ow.x-T.dir*9,bz=ow.z;
+  let best=null,bd=1e9;
+  for(const q of T.pl){ if(q===ow||q.role==='GK'||q.sentOff||q.idx<=4||out.indexOf(q)>=0)continue;
+    const d=hyp(q.x-bx,q.z-bz); if(d<bd){bd=d;best=q} }
+  _piv[ti]=best;
   return _sup[ti];
 }
 /* an option at about 11 m, fanned to the side with more room, so the man on the ball has a short
    pass that is not straight into the press */
 function supportSpot(p,ow,T){
-  let ax=T.dir*HW-ow.x,az=-ow.z*.25;const L=hyp(ax,az)||1;ax/=L;az/=L;
+  /* lead the carrier: the spot is measured from where he will be in about a second, not from where
+     he stands, so the runner arrives as the ball is played instead of waiting in the lane */
+  const lx=ow.x+(ow.vx||0)*0.9,lz=ow.z+(ow.vz||0)*0.9;
+  let ax=T.dir*HW-lx,az=-lz*.25;const L=hyp(ax,az)||1;ax/=L;az/=L;
   const ang=.55*(p.z>ow.z?1:-1);
   const ca=Math.cos(ang),sa=Math.sin(ang);
   let dx=ax*ca-az*sa,dz=ax*sa+az*ca;
-  let x=ow.x+dx*11,z=ow.z+dz*11;
+  let x=lx+dx*11,z=lz+dz*11;
   const no=nearestOpp({x,z,team:p.team});
   if(no[0]&&no[1]<4){const k=(4-no[1])/(no[1]||1);x+=(x-no[0].x)*k;z+=(z-no[0].z)*k}
   return[clamp(x,-HW+3,HW-3),clamp(z,-HH+3,HH-3)];
@@ -58632,19 +58726,31 @@ function chasers(ti){ if(_chT!==G.t){_chT=G.t;
 function pressers(ti){chasers(ti);return _pr[ti]}
 /* ---------- player update ---------- */
 const BASE=5.9,SPRINT=8.3,ACC=4.6,DEC=7.4;
+const RCV={on:true,sp:9,dur:.18};
+/* CT: body contact on tackles. The carrier reacts to the hit (a stumble and a shove away from the
+   tackler) instead of running on as if nothing touched him. ?ct=0 turns it off. */
+const CT={on:!/[?&]ct=0/.test(location.search),hit:.75,shove:2.6,fall:.9};
+const PASS_HOLD=.18;
+const TURN={on:true,k:.3,dead:.25};
+const DIVE={on:true,air:.34,ground:.46,up:.52,total:1.32,roll:1.34};
 function movePlayer(p,tx,tz,sp,dt,sprint){
   const own=G.ball.owner===p;
   /* stamina has to be felt late in the match, not only when it bottoms out: full speed at
      75% and above, easing down to 72% at empty. */
   const stamK=.72+.28*clamp(p.stam/.75,0,1);
-  let maxv=(sprint?SPRINT:BASE)*(.74+p.pace*.42)*(own?.95:1)*clamp(sp,0,1.3)*stamK;
-  if(p.stun>0)maxv*=.3;
   const dx=tx-p.x,dz=tz-p.z,d=hyp(dx,dz);
   let vx=p.vx,vz=p.vz,cur=hyp(vx,vz);
+  /* how far he has to bend his run to reach where he is being sent. A hard cut costs pace; a small
+     steering correction costs almost nothing. Turning used to be free, which is why a hard turn read
+     weightless. TURN.on=false (or window.__turn=false) restores the free turn. */
+  let ang=0;
+  if(d>.3&&cur>.6){const _hx=dx/d,_hz=dz/d;ang=Math.acos(clamp((vx/cur)*_hx+(vz/cur)*_hz,-1,1))}
+  const _bend=(p.human&&TURN.on&&window.__turn!==false)?clamp((Math.sin(ang)-TURN.dead)/(1-TURN.dead),0,1):0;
+  let maxv=(sprint?SPRINT:BASE)*(.74+p.pace*.42)*(own?.95:1)*clamp(sp,0,1.3)*stamK*(1-TURN.k*_bend);
+  if(p.stun>0)maxv*=.3;
   const wantSp=d>.3?Math.min(maxv,Math.sqrt(2*DEC*Math.max(0,d-.3))+.9):0;
   if(d>.3&&cur>.6){
     const hx=dx/d,hz=dz/d,chx=vx/cur,chz=vz/cur;
-    const ang=Math.acos(clamp(chx*hx+chz*hz,-1,1));
     const omega=4.8/(1+cur*.42),mx=omega*dt;
     if(ang>mx){
       const sg=(chx*hz-chz*hx)>=0?1:-1,ca=Math.cos(mx*sg),sa=Math.sin(mx*sg);
@@ -58656,7 +58762,10 @@ function movePlayer(p,tx,tz,sp,dt,sprint){
   if(sp0>.06){ux=vx/sp0;uz=vz/sp0}
   else if(d>.3){ux=dx/d;uz=dz/d}
   else{ux=p.fx||1;uz=p.fz||0}
-  const rate=(wantSp>sp0?ACC:DEC)*dt*(p.stam<.2?.85:1);
+  /* the man on the stick answers faster than the AI: snappier acceleration and braking is most of
+     what "responsive" means when you play, even before anything moves on screen */
+  const _a=(p.human?ACC*1.9:ACC), _d=(p.human?DEC*1.7:DEC);
+  const rate=(wantSp>sp0?_a:_d)*dt*(p.stam<.2?.85:1);
   const ns=Math.max(0,sp0+clamp(wantSp-sp0,-rate*1.4,rate));
   p.vx=ux*ns;p.vz=uz*ns;
   p.x+=p.vx*dt;p.z+=p.vz*dt;
@@ -58714,7 +58823,7 @@ function humanUpdate(p,dt){
     // keep within 24m of own goal
     const lim=xg+dirI*26;if((p.x-xg)*dirI>26)p.x=lim;if((p.x-xg)*dirI<-.6)p.x=xg-dirI*.6;
     p.x=clamp(p.x,-HW-1,HW+1);
-    if(own||restartMine){if(IN.aE){const to=pickTarget(p,IN.x,IN.z,'pass');doPass(p,to,restartMine&&G.restart.type==='throw'?'throw':'pass');G.hlTarget=to}
+    if(own||restartMine){if(IN.aE||IN.aEHold>0){IN.aE=false;IN.aEHold=0;window.__dpa=(window.__dpa||0)+1;const to=pickTarget(p,IN.x,IN.z,'pass');window.__dpTgt=to?(to.idx+'/'+to.team):'null';doPass(p,to,restartMine&&G.restart.type==='throw'?'throw':'pass');G.hlTarget=to}
       else if(IN.bE){const to=pickTarget(p,IN.x,IN.z,'lob');doPass(p,to,'lob')}}
     return}
   // outfield
@@ -58734,7 +58843,7 @@ function humanUpdate(p,dt){
   p.tkCd=Math.max(0,p.tkCd-dt);p.fntCd=Math.max(0,(p.fntCd||0)-dt);
   const near=!B.owner&&dist(p,B)<1.5&&B.y<1.6;
   if(own||restartMine||near){
-    if(IN.aE){humanKick(p,'pass')}
+    if(IN.aE||IN.aEHold>0){IN.aE=false;IN.aEHold=0;humanKick(p,'pass')}
     else if(IN.bE){humanKick(p,'through')}
     else if(IN.crE&&(own||restartMine)){doCross(p)}
     if(IN.cRel&&(own||restartMine||near)){humanKick(p,'shoot',clamp(.62+IN.cHold*.55,.62,1),IN.fin);IN.fin=false}
@@ -58771,16 +58880,31 @@ function pickups(dt){
     if(p.role==='GK'){
       /* reach: a keeper covers more of the frame the earlier he reads the shot, so a diving keeper
          reaches 4.5 m either side of himself; a shot struck from six metres still beats him */
-      const rf=2.35+p.gk*1.1+(p.dive>0?1.8:p.diveFlag?2.8:0);
+      /* reach has to be physical: a diving keeper covers about 3 m from his body, not the whole goal.
+         At 6.25 m he saved every on-target shot in the game because the goal is only 3.66 m wide. */
+      /* reach is arm's length from where his body actually is: 1.25 m standing, 2.1 m with the arm
+         out on a dive. The old 1.45+gk*.75+1.35 came to 3.15 m, wider than the 3.66 m half goal,
+         so once he dived at all he covered the frame and no placed shot could beat him. */
+      const rf=1.0+p.gk*.55+(p.dive>0?.35:p.diveFlag?.85:0);
       const inBox=Math.abs(p.x)>HW-17&&Math.abs(p.z)<21;
       /* every ball heading for the frame is a contest he can win, whatever speed it arrives at:
          if the crossing point is inside his reach, he gets a hand to it. Position decides it. */
       const thr=threatOf(p);
-      const contested=thr&&thr.t<.7&&thr.yp<GH+.6&&Math.abs(thr.zp-p.z)<rf+1.2;
+      /* the claim has to be physical: his hand only reaches what is next to his body. 'contested'
+         used to ignore distance, so a keeper 11 m from the shot claimed it on the first frame, and
+         later a keeper 4 m from the line parried balls he was nowhere near. Now an on-target shot
+         buys him half a metre of stretch and nothing more. */
+      const contested=thr&&dxy<rf+.4&&thr.yp<GH+.6;
+      /* he has to stretch for this one: start the dive at the save itself, where the ball's line is
+         actually known, instead of waiting for a target branch to notice the threat */
+      if(contested&&DIVE.on&&window.__dive!==false&&p.dvT==null&&p.diveCd<=0&&Math.abs(thr.zp-p.z)>.8){p.dvT=0;p.dvS=thr.zp>p.z?1:-1;p.diveCd=DIVE.total+.6}
       if((dxy<rf&&B.y<2.6)||contested){const sc=dxy/(rf+1.2)*.6;if(sc<bd){bd=sc;best=p}}
       continue}
-    let r=.85+p.drb*.35+(p.rcv>0?.25:0)+(p.human?.45:0)+(p.human&&B.passer&&B.passer.team===p.team?.35:0)+(sp>18?.55:0);
+    let r=.85+p.drb*.35+(p.rcv>0?.45:0)+(p.human?.45:0)+(p.human&&B.passer&&B.passer.team===p.team?.35:0)+(sp>18?.55:0);
     if(sp<10)r+=.35;
+    /* a defender standing in the way of a hard pass should not swallow it from a metre and a half:
+       the ball is travelling, he has to actually get in front of it */
+    if(p.rcv<=0&&B.passer&&B.passer.team!==p.team&&sp>12)r-=.3;
     /* a ball rolling slowly is the easiest thing on the pitch to control: nobody should be
        standing next to a dead ball waiting for it to move */
     if(ET.dead&&sp<6)r+=.5;
@@ -58816,11 +58940,20 @@ function pickups(dt){
   if(sp>heavyThr||B.y>1.0&&sp>8){ // heavy touch
     if(!p.human&&rnd()<(expecting?.12:(ET.dead?.28:.45))){B.vx*=.45;B.vz*=.45;B.vx+=(rnd()-.5)*4;B.vz+=(rnd()-.5)*4;B.vy=.8;B.last=p;B.lastTeam=p.team;p.touchLock=.28;return}}
   B.owner=p;B.vx=B.vy=B.vz=0;B.y=BR;B.last=p;B.lastTeam=p.team;p.holdT=0;p.thk=.2;p.rcv=0;
+  /* first touch: a hard pass is not trapped dead at his feet, it is knocked out in front and he
+     takes a stride to get it back. Better control stat = smaller knock. */
+  /* a hard pass arriving at his feet used to leave the body completely neutral: the ball knocked ahead
+     and he kept running as if nothing had touched him. Give the control a beat of its own - the leg
+     comes out for the touch - scaled by how hard the ball arrived. */
+  if(RCV.on&&window.__rcv!==false&&sp>RCV.sp&&p.role!=='GK'&&!(p.animT>0)){setAnim(p,'Pass',RCV.dur)}
+  p.push=clamp(sp*.03,.1,.45)*(1.2-p.drb*.55);
+  p.tchT=clamp(.34-sp*.012,.16,.34);
   if(p.human&&G.dbg&&B.passer&&B.passer.team===p.team&&B.passer!==p)G.dbg.got++;
   ownerChanged(p);
 }
 function ownerChanged(p){
-  const B=G.ball;p.shield=.55;
+  const B=G.ball;
+  p.shield=.55;
   /* dangerous-area touches: who takes possession inside the opposition box. This is the measure
      of whether a team, and whether HE, still gets the ball in the places goals come from. */
   {const gx=G.team[p.team].dir*HW;
@@ -58842,7 +58975,19 @@ function ballStep(dt){
     if(G.restart&&G.restart.taker===o){ // wait position
       B.x=o.x+o.fx*.55;B.z=o.z+o.fz*.55;B.y=BR;B.vx=B.vz=B.vy=0;return}
     const sp=hyp(o.vx,o.vz);const sprint=sp>7?1:0;
-    const off=.5+sp*.045+sprint*.2;
+    /* real dribbling is a series of touches: the ball leaves the foot, rolls, and is caught again.
+       Gluing it at a fixed offset is the single most "primitive" thing in the match, so the ball now
+       gets pushed ahead on a cadence that follows his speed, then the player closes it down again. */
+    o.tchT=(o.tchT||0)-dt;
+    if(o.tchT<=0){o.tchT=clamp(.5-sp*.026,.15,.5);o.push=clamp((o.push||0)+.13+sp*.032,.13,.5)*(0.85+0.3*rnd());}
+    o.push=(o.push||0)*Math.exp(-dt*6.5);
+    /* close control vs knock-and-run: stopped, the ball sits at his feet; at full sprint it is
+       pushed a metre and a half ahead and he has to run on to it. That contrast is the difference
+       between a player who dribbles and a ball that is glued on. */
+    /* the man on the stick gets the knock-and-run look; the AI keeps the tighter carry so the
+       passing game he just approved does not fall apart around him */
+    const _base=o.human?(sp<1.2?.38:.38+Math.min(sp,9)*.115+(sprint?.35:0)):(.5+sp*.045+sprint*.2);
+    const off=Math.min(1.12,_base)+(o.push||0);
     const sway=Math.sin(G.t*9+o.id)*.06*Math.min(1,sp/4);
     const tx=o.x+o.fx*off-o.fz*sway,tz=o.z+o.fz*off+o.fx*sway;
     const k=Math.min(1,dt*(sprint?10:16));
@@ -58974,6 +59119,13 @@ function step(dt){
     return}
   // clock
   G.clock+=dt;
+  /* a buffered pass tap must never fire late: it dies the moment the other team has the ball or a
+     restart is given to someone else, and it only lives PASS_HOLD seconds in any case */
+  {
+    const _ow=G.ball.owner;
+    if((_ow&&G.user&&_ow.team!==G.user.team)||(G.restart&&G.user&&G.restart.taker!==G.user)){IN.aEHold=0;IN.aE=false}
+    else if(IN.aEHold>0)IN.aEHold=Math.max(0,IN.aEHold-dt);
+  }
   const minutes=clamp(G.clock/G.halfLen*45+(G.half===2?45:0),0,90);
   if(G.clock>=G.halfLen){
     if(G.half===1){G.mode='half';halfTime();return}
@@ -58984,18 +59136,52 @@ function step(dt){
   // players
   for(const T of G.team)for(const p of T.pl){
     p.touchLock=Math.max(0,p.touchLock-dt);p.shield=Math.max(0,(p.shield||0)-dt);p.stun=Math.max(0,p.stun-dt);p.tkCd=Math.max(0,p.tkCd-dt);p.rcv=Math.max(0,p.rcv-dt);p.animT=Math.max(0,p.animT-dt);
+    if(p.pend){
+      /* KICK: the ball leaves on the swing's own contact frame instead of a fixed beat, so the boot
+         and the ball agree at any frame rate. Falls back to the plain beat when no swing is running. */
+      const _KC=window.__kickC;let _hold=false;
+      if(p.pend.hold&&_KC&&_KC.on){
+        if(p.kickT!=null&&p.kickT<_KC.t1*_KC.hit&&(G.t-p.pend.t0)<.35)_hold=true;  /* still winding up */
+        else p.pend.t=0;                                                           /* boot on the ball: go */
+      if(!_hold){p.pend.t-=dt;if(p.pend.t<=0){const q=p.pend;p.pend=null;
+      if(G.ball.owner===p){release.apply(null,q.a);if(q.curl)G.ball.curl=q.curl;snd('kick',1)}}}}}
     if(p.human&&!G.bot){humanUpdate(p,dt);continue}
     if(R&&R.taker===p){p.vx=p.vz=0;continue}
     if(B.owner===p)aiOwner(p,dt);
+    /* keeper commits to a dive as soon as a shot is on target and he has to travel: this runs off the
+       ball, not off whichever target branch he happens to be in, so a shot at goal always gets a dive */
+    if(p.role==='GK'&&DIVE.on&&window.__dive!==false){
+      const th0=threatOf(p);
+      /* the trigger needs a live shot; the dive itself does not. Once he is committed the pose runs to
+         the end even if he gets a hand to the ball, so taking possession cannot snap him upright. */
+      if(p.dvT==null&&B.owner!==p&&p.diveCd<=0&&th0&&th0.t<1.2&&Math.abs(th0.zp-p.z)>.7){p.dvT=0;p.dvS=th0.zp>p.z?1:-1;p.diveCd=DIVE.total+.6}
+      if(p.dvT!=null){
+        p.dvT+=dt;
+        const sd=th0?clamp(th0.zp-p.z,-8,8):0;
+        if(p.dvT<DIVE.air&&B.owner!==p){p.z+=sd*dt;p.vz=sd;p.vx=0}else{p.vz=0;p.vx=0}
+        if(p.dvT>DIVE.total)p.dvT=null;
+        continue;
+      }
+    }
     // after aiOwner might have released
     const tg=aiTarget(p,dt);
     if(p.role==='GK'&&tg[3]){ // dive toward shot
       const th=threatOf(p);
-      if(th){const dz=th.zp-p.z;const sd=clamp(dz/Math.max(.12,th.t),-(7+p.gk*6),(7+p.gk*6));p.z+=sd*dt;p.x+=((tg[0]-p.x)*3)*dt;p.vz=sd;p.vx=0;if(Math.abs(dz)>1.4)setAnim(p,'Jump',.6);continue}}
+      if(th){const dz=th.zp-p.z;const sd=clamp(dz/Math.max(.12,th.t),-(7+p.gk*6),(7+p.gk*6));
+        /* a keeper who has to travel launches himself: the pose is procedural (applyDive), the
+           movement stays on the goal line at the reach he actually has. */
+        if(DIVE.on&&window.__dive!==false&&p.dvT==null&&Math.abs(dz)>.7&&p.diveCd<=0){p.dvT=0;p.dvS=dz>0?1:-1;p.diveCd=DIVE.total+.6}
+        if(p.dvT!=null){
+          p.dvT+=dt;
+          if(p.dvT<DIVE.air){p.z+=sd*dt;p.x+=((tg[0]-p.x)*3)*dt;p.vz=sd;p.vx=0}
+          else {p.vz=0;p.vx=0}
+          if(p.dvT>DIVE.total)p.dvT=null;
+          continue}
+        p.z+=sd*dt;p.x+=((tg[0]-p.x)*3)*dt;p.vz=sd;p.vx=0;if(Math.abs(dz)>1.4)setAnim(p,'Jump',.6);continue}}
     // AI tackling
     if(B.owner&&B.owner.team!==p.team&&p.tkCd<=0&&!R){
       const o=B.owner,d=dist(p,o);
-      if(d<1.8&&rnd()<dt*(1.15+p.tkl*1.8)){tryTackle(p,o,false)}
+      if(d<1.8&&rnd()<dt*(.5+p.tkl*.85)){tryTackle(p,o,false)}
       else if(d<3.0&&d>1.5&&p.role==='DF'&&rnd()<dt*.5*(1-p.tkl)&&p.tkl>.3){p.slide=.5;setAnim(p,'Slide',.55);p.vx=p.fx*9;p.vz=p.fz*9;p.tkCd=1.2;tryTackle(p,o,true)}}
     if(p.slide>0){p.slide-=dt;p.x+=p.vx*dt;p.z+=p.vz*dt;p.vx*=.92;p.vz*=.92;continue}
     const spd=(p.team===1?[.93,1,1.06][SET.diff]:1);
@@ -59003,12 +59189,13 @@ function step(dt){
     let tX=tg[0],tZ=tg[1],spF=tg[2],doSprint=tg[2]>1.1;
     if(!R&&p.role!=='GK'){
       const dw=hyp(tX-p.x,tZ-p.z);
-      if(dw>7)doSprint=true;   /* sprint back into shape: the block has to hold, not drift */
+      if(dw>18)doSprint=true;   /* only a genuine recovery run sprints; a 7 m gap is a jog,
+         which is what stops every outfield player running flat out for 90 minutes */
       if(dw<1.8){const wa=p.wanderA*(1-dw/1.8);tX+=Math.sin(G.t*.5+p.ph)*wa;tZ+=Math.cos(G.t*.42+p.ph*1.3)*wa*.8}
       if(p.burstT>0)p.burstT-=dt;else{p.burstCd-=dt;
         if(p.burstCd<=0&&dw>5.5&&p.stam>.32){const bias=p.role==='FW'?1.3:p.role==='MF'?1.1:.85;
           p.burstT=(.5+rnd()*.8)*bias;p.burstCd=1.3+rnd()*3.0}}
-      if(p.burstT>0&&dw>2.2){spF=Math.min(spF*1.05,1.15);doSprint=true}
+      if(p.burstT>0&&dw>2.2){spF=Math.min(spF*1.08,1.02)}   /* a burst is a step up in effort, not a sprint */
     }
     movePlayer(p,tX,tZ,spF*spd,dt,doSprint);
   }
@@ -59025,7 +59212,7 @@ function step(dt){
 function humanKickAuto(R){const p=R.taker;IN.x=IN.x;const to=bestPassAI(p,true)||G.team[p.team].pl.find(q=>q!==p);const t=R.type;G.restart=R;doPass(p,to,t==='throw'?'throw':'pass');G.restart=null}
 function sep(dt){
   const all=[];for(const T of G.team)for(const p of T.pl)all.push(p);
-  const R=1.05;
+  const R=1.55;   /* was 1.05: two teammates could stand a metre apart, which reads as a pile */
   for(let pass=0;pass<2;pass++){
     for(let i=0;i<all.length;i++){const a=all[i];
       for(let j=i+1;j<all.length;j++){const b=all[j];
@@ -59107,7 +59294,7 @@ function snd(n,v){if(!SET.snd||!AC||!SB[n])return;if(BALLSND[n]&&!SET.sndBall)re
   crowdReact(n);
   const s=AC.createBufferSource();s.buffer=SB[n];const g=AC.createGain();g.gain.value=(v==null?1:v)*(n==='kick'?.7:n==='whistle'?.5:.8);s.connect(g).connect(MASTER||AC.destination);s.start()}
 /* expose */
-window.MPC={G,IN,SET,UI,step,setCtrl:(m,mg,cd)=>{if(m!=null)SET.sw=(m==='player'?0:1);if(mg!=null)SET.swM=+mg;if(cd!=null)SET.swCd=+cd;return{sw:SET.sw,swM:SET.swM,swCd:SET.swCd}},doSub,newMatch,startSecondHalf,rating,snd,sndInit,crowdStart,crowdStop,saveSet,msg,ROLES,ANCH,POSNAME,KITS,FW,FH,HW,HH,GHW,GH,BR,dist,POSIDX,humanKick,mkStat,pickHint:u=>pickTarget(u,IN.x,IN.z,'pass'),setDiff:d=>{SET.diff=d},setShape,swapHuman,getShape:()=>SHAPE};
+window.MPC={G,IN,SET,UI,step,DIVE,setCtrl:(m,mg,cd)=>{if(m!=null)SET.sw=(m==='player'?0:1);if(mg!=null)SET.swM=+mg;if(cd!=null)SET.swCd=+cd;return{sw:SET.sw,swM:SET.swM,swCd:SET.swCd}},doSub,newMatch,startSecondHalf,rating,snd,sndInit,crowdStart,crowdStop,saveSet,msg,ROLES,ANCH,POSNAME,KITS,FW,FH,HW,HH,GHW,GH,BR,dist,POSIDX,humanKick,mkStat,pickHint:u=>pickTarget(u,IN.x,IN.z,'pass'),setDiff:d=>{SET.diff=d},setShape,swapHuman,getShape:()=>SHAPE};
 })();
 
 
@@ -59127,17 +59314,31 @@ const HAIRC=[0x1a120c,0x0e0b09,0x3a2616,0x2b1b10,0x6b4a2a,0x181210];
 /* ---------- textures ---------- */
 function cv(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 function tex(c,rep){const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping}t.anisotropy=4;return t}
-function pitchTex(){
+function pitchTex(hi){
+  const _pt0=performance.now();
   const W=2048,PW=FW+10,PH=FH+10,H=Math.round(W*PH/PW),c=cv(W,H),x=c.getContext('2d');
   const sx=W/PW,sy=H/PH,X=v=>(v+PW/2)*sx,Z=v=>(v+PH/2)*sy;
   /* grass: their recipe (20 stripes, gradient runs ALONG the stripe so the mow lines catch the light),
      our markings and wear kept on top */
-  const n=20,bw=W/n;
+  /* ENV mow stripes: bands run across the canvas height, so the stripe lines run along the pitch
+     length and converge to the vanishing point at the gameplay camera. Contrast raised: at the
+     gameplay distance the old pair (#27652b / #357d37) washed out into one flat green.
+     hi=false keeps the original 20 across-bands recipe for the cheap path. */
+  const n=20;
   x.fillStyle='#2b6e2f';x.fillRect(0,0,W,H);
-  for(let i=-1;i<=n;i++){const g=x.createLinearGradient(0,0,0,H);
-    if(i%2){g.addColorStop(0,'#357d37');g.addColorStop(.5,'#3a853a');g.addColorStop(1,'#347b36')}
-    else{g.addColorStop(0,'#27652b');g.addColorStop(.5,'#2a6a2d');g.addColorStop(1,'#26632a')}
-    x.fillStyle=g;x.fillRect(i*bw,0,bw+1,H)}
+  if(hi){
+    const bh=H/n;
+    for(let i=-1;i<=n;i++){const g=x.createLinearGradient(0,0,W,0);
+      if(i%2){g.addColorStop(0,'#3d8c3f');g.addColorStop(.5,'#43944a');g.addColorStop(1,'#3a8a3d')}
+      else{g.addColorStop(0,'#1f5c26');g.addColorStop(.5,'#22612a');g.addColorStop(1,'#1e5a24')}
+      x.fillStyle=g;x.fillRect(0,i*bh,W,bh+1)}
+  }else{
+    const bw=W/n;
+    for(let i=-1;i<=n;i++){const g=x.createLinearGradient(0,0,0,H);
+      if(i%2){g.addColorStop(0,'#357d37');g.addColorStop(.5,'#3a853a');g.addColorStop(1,'#347b36')}
+      else{g.addColorStop(0,'#27652b');g.addColorStop(.5,'#2a6a2d');g.addColorStop(1,'#26632a')}
+      x.fillStyle=g;x.fillRect(i*bw,0,bw+1,H)}
+  }
   for(let i=0;i<2400;i++){x.fillStyle='rgba('+(i%2?'255,255,255':'0,40,0')+',.014)';x.fillRect(Math.random()*W,Math.random()*H,6+Math.random()*34,3+Math.random()*10)}
   /* wear: goalmouths and centre circle scuffed darker, plus scattered bare patches */
   const wear=(cx,cz,rx,rz,a)=>{x.save();x.translate(X(cx),Z(cz));x.scale(1,rz/rx);
@@ -59163,7 +59364,7 @@ function pitchTex(){
     x.beginPath();const a0=s>0?Math.PI-.93:-.93,a1=s>0?Math.PI+.93:.93;x.ellipse(X(px),Z(0),9.15*sx,9.15*sy,0,a0,a1);x.stroke();
     for(const zz of[-1,1]){x.beginPath();const cx=s*HW,cz=zz*HH;x.ellipse(X(cx),Z(cz),1*sx,1*sy,0,0,7);x.stroke()}
   }
-  const t=tex(c);t.anisotropy=8;return t}
+  const t=tex(c);t.anisotropy=8;t.buildMs=+(performance.now()-_pt0).toFixed(1);return t}
 function crowdTex(){
   const c=cv(512,256),x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#26303f');g.addColorStop(1,'#39465a');
@@ -59326,6 +59527,60 @@ function crowdBandTex(){
   const hg=x.createLinearGradient(0,0,0,H);hg.addColorStop(0,'rgba(255,255,255,.12)');hg.addColorStop(1,'rgba(0,0,0,.06)');
   x.fillStyle=hg;x.fillRect(0,0,W,H);
   const t=tex(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;
+}
+/* ENV crowd, row aligned. The rake texture has to agree with the seats that are actually built: seats
+   sit on a 0.50 m pitch in bays of 15 with a two-seat aisle in the middle of each bay (the stand
+   builder skips i%15===7 and 8). This draws exactly that grid, so the crowd lines up with the geometry
+   instead of drifting across it, one texture row is one stand row, and the repeat period is the bay
+   (7.5 m), which reads as architecture rather than as a tiling texture. */
+function crowdRowTex(seed){
+  const SEATS=15,W=1024,H=96,c=cv(W,H),x=c.getContext('2d');
+  let s=(9137+seed*3571)>>>0;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+  const px=W/SEATS;
+  const g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#2b323c');g.addColorStop(.5,'#343c47');g.addColorStop(1,'#3c4551');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  const KIT=['#b8443a','#3f6fa8','#c8ced6','#a89152','#4e6f4c','#8d6a44','#6f7a88','#7a5f86','#96566f','#3e5a78','#a89b86','#5c6470','#7d3f42','#4d6a8a','#8b9099','#a08a58'];
+  const SKIN=['#e8c3a0','#d9a97f','#c08d61','#a06a44','#7d5133','#5d3c26'];
+  const HAIR=['#241c17','#33261d','#4a3728','#1c1a1a','#5b4632','#2b2119'];
+  const pick=a=>a[(r()*a.length)|0];
+  /* pull every shirt a quarter of the way to grey and dim it, so the crowd reads as a mass behind the
+     pitch instead of a wall of bright confetti */
+  function dim(hex,k){
+    let R=parseInt(hex.slice(1,3),16),G=parseInt(hex.slice(3,5),16),B=parseInt(hex.slice(5,7),16);
+    const y=.299*R+.587*G+.114*B;R=R*.75+y*.25;G=G*.75+y*.25;B=B*.75+y*.25;
+    return 'rgb('+Math.round(R*k)+','+Math.round(G*k)+','+Math.round(B*k)+')';
+  }
+  function person(cx,baseY,h,bw,kit,skin,hair){
+    x.fillStyle=kit;
+    x.beginPath();
+    x.moveTo(cx-bw*.62,baseY);
+    x.lineTo(cx-bw*.50,baseY-h*.52);
+    x.quadraticCurveTo(cx-bw*.44,baseY-h*.78,cx,baseY-h*.80);
+    x.quadraticCurveTo(cx+bw*.44,baseY-h*.78,cx+bw*.50,baseY-h*.52);
+    x.lineTo(cx+bw*.62,baseY);
+    x.closePath();x.fill();
+    x.fillStyle=skin;
+    x.beginPath();x.arc(cx,baseY-h*.90,bw*.30,0,7);x.fill();
+    x.fillStyle=hair;
+    x.beginPath();x.arc(cx,baseY-h*.94,bw*.29,Math.PI*1.02,Math.PI*1.98);x.fill();
+  }
+  for(let i=0;i<SEATS;i++){
+    if(i===7||i===8)continue;
+    const cx=(i+.5)*px;
+    person(cx+px*.52,H-32,38,px*.50,dim(pick(KIT),.62),dim(pick(SKIN),.58),dim(pick(HAIR),.7));
+    person(cx,H-6,52,px*.58,dim(pick(KIT),.86),dim(pick(SKIN),.78),dim(pick(HAIR),.95));
+  }
+  const ag=x.createLinearGradient(7*px,0,9*px,0);
+  ag.addColorStop(0,'#1b2028');ag.addColorStop(.5,'#2a313a');ag.addColorStop(1,'#1b2028');
+  x.fillStyle=ag;x.fillRect(7*px,0,2*px,H);
+  const tg=x.createLinearGradient(0,0,0,H*.34);
+  tg.addColorStop(0,'rgba(10,14,20,.55)');tg.addColorStop(1,'rgba(10,14,20,0)');
+  x.fillStyle=tg;x.fillRect(0,0,W,H*.34);
+  const sg=x.createLinearGradient(0,H-14,0,H);
+  sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(1,'rgba(8,12,18,.5)');
+  x.fillStyle=sg;x.fillRect(0,H-14,W,14);
+  const t=tex(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;
 }
 function hoardingTex(){
   /* bright sponsor hoarding for the band above the top row: at 100 m the LED board's own text is
@@ -59520,20 +59775,29 @@ function buildScene(q){
   if(stadiumGroup){stadiumGroup.traverse(o=>{const ms=o.material?([].concat(o.material)):[];ms.forEach(m=>{['map','normalMap','roughnessMap','metalnessMap','emissiveMap','alphaMap','bumpMap','specularMap'].forEach(k=>{const t=m[k];if(t&&t.dispose&&t!==texPitch&&t!==texCrowd&&t!==texNet&&t!==texAd&&t!==texBall&&t!==texBlob)t.dispose()});m.dispose()})})}
   scene=new THREE.Scene();scene.background=new THREE.Color(0x9ec8ea);scene.fog=new THREE.Fog(0xa8cbe8,150,340);
   cam=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.5,400);
-  scene.add(new THREE.HemisphereLight(0xcfe2ff,0x3f7a35,1.15));
+  /* ENV lighting: a little less sky fill and a stronger sun, so the cast shadow under a player
+     carries weight instead of being washed out by the hemisphere term. Two numbers, zero per-frame
+     cost. ?env=0 restores the old pair. */
+  const _envOn=((typeof SET!=='undefined'&&SET.q!=null?SET.q:2)>0)&&!/[?&]env=0/.test(location.search);   /* quality setting owns the cheap path */
+  /* row-aligned crowd: default on wherever the quality setting is on, ?crowd=0 forces the old crowd */
+  const _crowdHi=_envOn&&!/[?&]crowd=0/.test(location.search);
+  scene.add(new THREE.HemisphereLight(0xcfe2ff,0x3f7a35,_envOn?0.92:1.15));
   if(sunL&&sunL.shadow&&sunL.shadow.map){sunL.shadow.map.dispose();sunL.shadow.map=null}
   /* sun at 35 deg: a 1.8 m player throws a 2.57 m shadow, about 1.5x his height */
-  sunL=new THREE.DirectionalLight(0xfff2dc,2.0);sunL.position.set(-25.6,44.6,21.8);sunL.target.position.set(0,0,0);scene.add(sunL,sunL.target);
+  sunL=new THREE.DirectionalLight(0xfff2dc,_envOn?2.45:2.0);sunL.position.set(-25.6,44.6,21.8);sunL.target.position.set(0,0,0);scene.add(sunL,sunL.target);
   sunL.castShadow=true;{const s=sunL.shadow,mq=q>0?1024:512;s.mapSize.set(mq,mq);
     const c=s.camera;c.left=-21;c.right=21;c.top=17;c.bottom=-17;c.near=1;c.far=90;c.updateProjectionMatrix();
     s.bias=-.0002;s.normalBias=.06;s.camera.updateMatrixWorld(true);s.needsUpdate=true}
   stadiumGroup=new THREE.Group();scene.add(stadiumGroup);
-  const pm=new THREE.Mesh(new THREE.PlaneGeometry(FW+10,FH+10),new THREE.MeshStandardMaterial({map:(texPitch||(texPitch=pitchTex())),roughness:.8,metalness:0}));pm.rotation.x=-Math.PI/2;pm.receiveShadow=true;stadiumGroup.add(pm);
+  const pm=new THREE.Mesh(new THREE.PlaneGeometry(FW+10,FH+10),new THREE.MeshStandardMaterial({map:(texPitch||(texPitch=pitchTex(_envOn))),roughness:.8,metalness:0}));pm.rotation.x=-Math.PI/2;pm.receiveShadow=true;stadiumGroup.add(pm);
   const out=new THREE.Mesh(new THREE.PlaneGeometry(400,300),new THREE.MeshLambertMaterial({color:0x1c2419}));out.rotation.x=-Math.PI/2;out.position.y=-.03;stadiumGroup.add(out);
   /* apron: the strip between the touchline and the stand front. It was 6.5 m of dark grey and, seen
      along the line from the corner, that grey filled half the frame and read as a wall. Now 2.4 m,
      matching the boards at 2 m, and grass-toned so it reads as surround, not concrete. */
-  {const aw=2.4,apM=new THREE.MeshLambertMaterial({color:0x15401a});
+  /* ENV separation: the apron between the touchline and the stand front was grass-toned, so the pitch
+     ran straight into the stands with no change of surface. A running track reads as the edge of the
+     field at the gameplay camera. ?env=0 keeps the old grass tone. */
+  {const aw=2.4,apM=new THREE.MeshLambertMaterial({color:_envOn?0x6a3a2e:0x15401a});
    const mkAp=(w,d,x,z)=>{const m2=new THREE.Mesh(new THREE.BoxGeometry(w,.03,d),apM);m2.position.set(x,.012,z);stadiumGroup.add(m2)};
    mkAp(FW+2*aw,aw,0,HH+aw/2);mkAp(FW+2*aw,aw,0,-(HH+aw/2));
    mkAp(aw,FH+2*aw,HW+aw/2,0);mkAp(aw,FH+2*aw,-(HW+aw/2),0);}
@@ -59601,9 +59865,20 @@ function buildScene(q){
         const segs=Math.max(2,Math.round(ww/24)), segW=ww/segs;
         for(let sg=0;sg<segs;sg++){
           const off=((sg+0.5)/segs-0.5)*ww;
+          /* which seat of the 15-seat bay the segment starts on, so the drawn aisle lands on the
+             aisle the geometry leaves open instead of somewhere near it */
+          const _n=Math.floor(ww/seatSpacing),_sp=ww/_n,_i0=(off-segW/2)/_sp+_n/2;
+          const _bayPhase=(((_i0%15)+15)%15)/15;
+          /* ENV crowd scale: the old mapping stretched one texture over 5.6 m of stand and 2.1 rows,
+             which drew the crowd at roughly a third of life size and repeated the same block of faces
+             every 5.6 m. A texture row is one stand row (5 rows per texture, 0.62 m rise) and 2048 px
+             covers 10.5 m, so the figures sit at life size and the repeat period nearly doubles.
+             Each segment is also given its own fractional UV offset so the seams stop lining up. */
           pushPlane(rakeGeos[(sg+ti+(Math.abs(S.ox)===1?1:0))%3],segW,len,
             S.x+S.ox*((dd0+dd1)/2)+LX*off,(yy0+yy1)/2,S.z+S.oz*((dd0+dd1)/2)+LZ*off,
-            S.ry,-Math.atan2(yy1-yy0,dd1-dd0),segW/5.6,T.rows/2.1,0,Math.abs(S.ox)===1);
+            S.ry,-Math.atan2(yy1-yy0,dd1-dd0),
+            _crowdHi?segW/7.5:segW/5.6,_crowdHi?T.rows:T.rows/2.1,
+            _crowdHi?_bayPhase:0,Math.abs(S.ox)===1);
         }
       }
       const dTop=T.d0+T.rows*T.run, yTop=T.y0+T.rows*T.rise;
@@ -59631,8 +59906,10 @@ function buildScene(q){
   if(riserGeos.length)mergeInto(riserGeos,new THREE.MeshLambertMaterial({color:0x2b323d,side:THREE.DoubleSide}));
   for(let rk=0;rk<3;rk++){
     if(!rakeGeos[rk].length)continue;
-    const cc=cv(2048,960);CROWD_GEN.drawCrowd(cc.getContext('2d'),2048,960,rk+1);
-    const tt=tex(cc);tt.wrapS=THREE.RepeatWrapping;tt.wrapT=THREE.RepeatWrapping;tt.anisotropy=8;
+    let tt;
+    if(_crowdHi){ tt=crowdRowTex(rk+1); }
+    else{ const cc=cv(2048,960);CROWD_GEN.drawCrowd(cc.getContext('2d'),2048,960,rk+1);
+      tt=tex(cc);tt.wrapS=THREE.RepeatWrapping;tt.wrapT=THREE.RepeatWrapping;tt.anisotropy=8; }
     mergeInto(rakeGeos[rk],new THREE.MeshLambertMaterial({map:tt,side:THREE.DoubleSide})).name='crowdRake'+rk;
   }
   mergeInto(ledgeGeos,new THREE.MeshLambertMaterial({color:0x6d7784,side:THREE.DoubleSide}));
@@ -59806,6 +60083,174 @@ function hairMesh(style,color){
   if(!HAIRMAT[key])HAIRMAT[key]=new THREE.MeshLambertMaterial({color:new THREE.Color(color).multiplyScalar(.3),side:THREE.DoubleSide});
   const m=new THREE.Mesh(hairGeom(style),HAIRMAT[key]);m.castShadow=false;m.frustumCulled=false;return m;
 }
+
+/* ---------- LOOK: our own player, procedural, flag-gated --------------------------------
+   Everything here is built from the rig's own geometry at load time: no ready-made asset.
+   OFF by default so the shipped path is untouched until the change is approved; capture
+   runs turn it on with ?look=1, and ?look=0 forces it off for an A/B in the same build. */
+const LOOK={on:/[?&]look=1/.test(location.search),hair:/[?&]hair=1/.test(location.search),curl:1,handS:.94,lit:.44};
+const HAIRGEO2={},HAIRMAT2={};
+/* a hair shell with a real hairline: one continuous surface from the crown to a hairline that
+   rides low at the nape and lifts over the temples, plus a turned-under lip at the edge so the
+   silhouette has thickness instead of a paper edge. azimuth 0 = the face. */
+function hairGeom2(style,fit){
+  const key=style+(fit?('_'+fit.k):'');
+  if(HAIRGEO2[key])return HAIRGEO2[key];
+  /* vol: overall volume  sc: hairline height (1 = as measured)  fr: fringe dip at the brow
+     clump: surface noise for curls. Hairline is a smooth cosine, so there is no kink anywhere
+     and no max() corner to make a jagged edge. */
+  const P=[{vol:1.00,sc:1.00,fr:6,clump:0},
+           {vol:1.03,sc:1.07,fr:9,clump:0},
+           {vol:1.05,sc:1.02,fr:7,clump:.030},
+           {vol:.985,sc:.93,fr:4,clump:0},
+           {vol:1.12,sc:1.11,fr:8,clump:.014},
+           {vol:1.04,sc:1.20,fr:7,clump:0},
+           {vol:.99,sc:.89,fr:3,clump:0}][style]||{vol:1,sc:1,fr:6,clump:0};
+  const H=(fit&&fit.h)||window.__fitH||[.108,.125,.115];   /* measured skull, in head-bone space */
+  const N=40,M=12,RX=H[0]*1.06*P.vol,RY=H[1]*1.03*P.vol,RZ=H[2]*1.06*P.vol,D2R=Math.PI/180;
+  const pos=[],idx=[];
+  /* front 62 deg from the crown, temples 78, nape 116 (low enough to cover the neck seam):
+     A+B+C=62, A-C=78, A-B+C=116 */
+  const hairline=th=>{const c=Math.cos(th);
+    return (83.5-27*c+5.5*Math.cos(2*th))*P.sc + P.fr*Math.pow(.5+.5*c,2);};
+  const surf=(pol,th,rad)=>{const s=Math.sin(pol);
+    const cl=P.clump?1+P.clump*Math.sin(th*7+pol*3):1;
+    /* flare below the equator: the skull is wider than a symmetric ellipsoid down there, so a plain
+       ellipsoid shell sinks inside it and the hair looks like a cap sitting on the crown */
+    const dn=Math.max(0,-Math.cos(pol));
+    const grow=1+.04*s+.13*Math.pow(dn,2.2);
+    return [RX*s*Math.cos(th)*rad*grow*cl,RY*Math.cos(pol)*rad,RZ*s*Math.sin(th)*rad*grow*cl];};
+  pos.push(0,RY,0);                                   /* pole */
+  for(let j=1;j<=M;j++){const t=j/M;
+    for(let i=0;i<N;i++){const th=i/N*Math.PI*2,q=surf(hairline(th)*D2R*t,th,1);pos.push(q[0],q[1],q[2])}}
+  const R2=(j,i)=>1+(j-1)*N+(i%N+N)%N;
+  for(let i=0;i<N;i++)idx.push(0,R2(1,i),R2(1,i+1));
+  for(let j=1;j<M;j++)for(let i=0;i<N;i++){
+    const a=R2(j,i),b=R2(j,i+1),c=R2(j+1,i),d=R2(j+1,i+1);idx.push(a,c,b,b,c,d)}
+  window.__hairAng=[0,Math.PI/2,Math.PI].map(a=>+hairline(a).toFixed(1));
+  window.__hairRad=[+RX.toFixed(4),+RY.toFixed(4),+RZ.toFixed(4)];
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setIndex(idx);g.computeVertexNormals();
+  g.userData.look='shell2';g.userData.nv=pos.length/3;
+  return HAIRGEO2[key]=g;
+}
+function lookHair(style,color,fd,fit){
+  const key='L'+style+'_'+color+(fit?('_'+fit.k):'');
+  if(!HAIRMAT2[key])HAIRMAT2[key]=new THREE.MeshLambertMaterial({color:new THREE.Color(color).multiplyScalar(LOOK.lit),side:THREE.DoubleSide});
+  const g=hairGeom2(style,fit).clone();
+  /* the shell is authored in a plain y-up frame with the face along +x, then baked into the head
+     bone's space through world space, so whatever the bone's own axes are the shell lands upright
+     on the skull instead of lying on its side */
+  {
+    /* the head bone's local axes face 180 deg away from the mesh facing, so in the bone-local
+       placement the shell has to be spun round or the fringe ends up at the nape */
+    const yaw=Math.atan2(fd.z,fd.x)+(fit?0:Math.PI);
+    const q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),yaw);
+    g.applyQuaternion(q);
+    if(fit){g.translate(fit.c.x,fit.c.y,fit.c.z);g.applyMatrix4(fit.mtx)}
+    g.computeVertexNormals();
+  }
+  const m=new THREE.Mesh(g,HAIRMAT2[key]);m.castShadow=false;m.frustumCulled=false;
+  window.__hairMesh=m;
+  return m;
+}
+/* fit the shell to the rig's own skull: bbox of the vertices the Head bone drives, in head-bone space */
+function headFit(m,B){
+  const hd=B['Head'];if(!hd)return null;
+  let body=null;m.traverse(x=>{if(x.isSkinnedMesh&&x.name==='SuperHero_Male')body=x});
+  if(!body)return null;
+  m.updateMatrixWorld(true);
+  const geo=body.geometry,pa=geo.attributes.position,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,sk=body.skeleton;
+  const cmp=(at,i,k)=>k===0?at.getX(i):k===1?at.getY(i):k===2?at.getZ(i):at.getW(i);
+  const bi=sk.bones.findIndex(b=>b.name==='Head');
+  if(bi<0)return null;
+  const bb=new THREE.Box3(),v=new THREE.Vector3();
+  for(let i=0;i<pa.count;i++){
+    let best=0,bw=-1;
+    for(let k=0;k<4;k++){const w=cmp(sw,i,k);if(w>bw){bw=w;best=cmp(si,i,k)}}
+    if(best!==bi)continue;
+    v.fromBufferAttribute(pa,i).applyMatrix4(body.matrixWorld);
+    bb.expandByPoint(v);
+  }
+  if(bb.isEmpty())return null;
+  const c=new THREE.Vector3(),sz=new THREE.Vector3();bb.getCenter(c);bb.getSize(sz);
+  const mtx=new THREE.Matrix4().copy(hd.matrixWorld).invert();
+  return {c:c,h:[sz.x/2,sz.y/2,sz.z/2],mtx:mtx,k:[c.x,c.y,c.z,sz.x,sz.y,sz.z].map(x=>x.toFixed(3)).join('_')};
+}
+/* which way the face points, in head-bone space: the rig's own eye mesh says so */
+function headFaceDir(m,B,fit){
+  const eyes=m.getObjectByName('Eyes'),hd=B['Head'];
+  if(!eyes||!eyes.geometry||!hd)return new THREE.Vector3(1,0,0);
+  const bb=new THREE.Box3().setFromObject(eyes),e=new THREE.Vector3();bb.getCenter(e);
+  let d;
+  if(fit&&fit.c){d=new THREE.Vector3(e.x-fit.c.x,0,e.z-fit.c.z)}
+  else{d=hd.worldToLocal(e.clone());d.y=0}
+  if(d.lengthSq()<1e-9)return new THREE.Vector3(1,0,0);
+  return d.normalize();
+}
+/* relaxed hands: the rig's fingers are real bones, its finger animation was stripped, so the
+   hands ship straight and splayed. Curl each chain toward the palm and slim the hand a little. */
+function lookHands(m,B){
+  let body=null;m.traverse(x=>{if(x.isSkinnedMesh&&x.name==='SuperHero_Male')body=x});
+  if(!body)return false;
+  m.updateMatrixWorld(true);
+  const geo=body.geometry,pa=geo.attributes.position,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,sk=body.skeleton;
+  const acc={},v=new THREE.Vector3();
+  /* skinIndex/skinWeight can be interleaved, and those have no getComponent */
+  const cmp=(at,i,k)=>k===0?at.getX(i):k===1?at.getY(i):k===2?at.getZ(i):at.getW(i);
+  for(let i=0;i<pa.count;i++){
+    let best=0,bw=-1;
+    for(let k=0;k<4;k++){const w=cmp(sw,i,k);if(w>bw){bw=w;best=cmp(si,i,k)}}
+    const nm=sk.bones[best]&&sk.bones[best].name;if(!nm)continue;
+    v.fromBufferAttribute(pa,i).applyMatrix4(body.matrixWorld);
+    const a=acc[nm]||(acc[nm]=[0,0,0,0]);a[0]+=v.x;a[1]+=v.y;a[2]+=v.z;a[3]++;
+  }
+  const C=n=>{const a=acc[n];return(a&&a[3])?new THREE.Vector3(a[0]/a[3],a[1]/a[3],a[2]/a[3]):null};
+  const CH=['index','middle','ring','pinky'],ANG=[.55,.80,.55],TANG=[.16,.26,.20];
+  const proof={on:LOOK.on,curl:LOOK.curl,handS:LOOK.handS,chains:{}};
+  const wp=b=>{const q=new THREE.Vector3();b.getWorldPosition(q);return q};
+  for(const s of['l','r']){
+    const hand=B['hand_'+s];if(!hand)continue;
+    hand.scale.multiplyScalar(LOOK.handS);
+    const palm=C('hand_'+s);if(!palm)continue;
+    const it=C('index_04_leaf_'+s),pt=C('pinky_04_leaf_'+s);
+    if(!it||!pt)continue;
+    const nrm=new THREE.Vector3().crossVectors(it.clone().sub(palm),pt.clone().sub(palm)).normalize();
+    const curl=(name,angs,axis,tipName,refBone)=>{
+      const bones=[1,2,3].map(j=>B[name+'_0'+j+'_'+s]).filter(Boolean);
+      const tipB=B[tipName]||bones[bones.length-1];
+      if(!bones.length||!tipB)return;
+      const saved=bones.map(b=>b.quaternion.clone());
+      const d=()=>wp(tipB).distanceTo(wp(refBone));
+      const apply=sg=>{bones.forEach((b,k)=>{b.quaternion.copy(saved[k]);
+        const pq=new THREE.Quaternion();b.parent.getWorldQuaternion(pq);
+        const aL=axis.clone().applyQuaternion(pq.invert());
+        b.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(aL,angs[k]*LOOK.curl*sg))});
+        m.updateMatrixWorld(true)};
+      m.updateMatrixWorld(true);const d0=d();
+      apply(1);const dp=d();apply(-1);const dm=d();
+      const sg=dp<=dm?1:-1;apply(sg);
+      proof.chains[s+'_'+name]={sg:sg,d0:+d0.toFixed(4),dPlus:+dp.toFixed(4),dMinus:+dm.toFixed(4)};
+    };
+    for(const ch of CH){
+      const tip=C(ch+'_04_leaf_'+s);if(!tip)continue;
+      const dir=tip.clone().sub(palm).normalize();
+      const ax=new THREE.Vector3().crossVectors(nrm,dir);
+      if(!ax.lengthSq())continue;
+      curl(ch,ANG,ax.normalize(),ch+'_04_leaf_'+s,hand);
+    }
+    const thTip=C('thumb_04_leaf_'+s);
+    if(thTip){
+      const tdir=thTip.clone().sub(palm).normalize();
+      const ax=new THREE.Vector3().crossVectors(nrm,tdir);
+      if(ax.lengthSq())curl('thumb',TANG,ax.normalize(),'thumb_04_leaf_'+s,hand);
+    }
+  }
+  m.updateMatrixWorld(true);
+  window.__lookdbg=proof;
+  return true;
+}
 /* ---------- models ---------- */
 function loadModel(name,cb,err){
   if(loaded[name]){cb(loaded[name]);return}
@@ -59827,12 +60272,14 @@ function shirtTex(num,color){
   return tex(c);
 }
 function numTex(n,ink,halo){
-  const c=cv(128,128),x=c.getContext('2d');
-  x.clearRect(0,0,128,128);
-  x.font='bold 92px Arial';x.textAlign='center';x.textBaseline='middle';
-  x.lineWidth=10;x.strokeStyle=halo;x.strokeText(String(n),64,68);
-  x.fillStyle=ink;x.fillText(String(n),64,68);
-  const t=tex(c);t.anisotropy=4;return t;
+  /* ENV: 160 px canvas with a heavier halo, so the digit survives the mip chain at the gameplay
+     camera instead of greying out. Same one texture per number, no extra draw call. */
+  const S2=160,c=cv(S2,S2),x=c.getContext('2d');
+  x.clearRect(0,0,S2,S2);
+  x.font='bold 116px Arial';x.textAlign='center';x.textBaseline='middle';
+  x.lineWidth=14;x.strokeStyle=halo;x.strokeText(String(n),S2/2,86);
+  x.fillStyle=ink;x.fillText(String(n),S2/2,86);
+  const t=tex(c);t.anisotropy=8;return t;
 }
 function kitMats(ti,gk,num){const k=M.KITS[ti];const key=ti+(gk?'g':'')+(num||'');
   if(MATS[key])return MATS[key];
@@ -59867,13 +60314,23 @@ function makePlayer(gl,p,hd){
   const wp=n=>{const v=new THREE.Vector3();B[n].getWorldPosition(v);return v};
   let fw=wp('ball_l').sub(wp('foot_l'));fw.y=0;fw.normalize();
   if(fw.z<0){m.rotation.y=Math.PI}
+  /* the skull fit has to be measured HERE, before the body parts are merged away: after the merge
+     the source mesh the measurement needs no longer exists, and headFit silently returned null */
+  let LOOKFIT=null;
+  if(LOOK.on){try{lookHands(m,B)}catch(e){console.error('LOOK hands',e&&e.message)}
+    try{LOOKFIT=headFit(m,B);window.__fitH=LOOKFIT?LOOKFIT.h.map(x=>+x.toFixed(4)):null}catch(e){console.error('LOOK fit',e&&e.message)}}
   const km=kitMats(p.team,p.role==='GK',p.num);
   const sk=SKIN[p.skin%SKIN.length];const skinC=new THREE.Color(Math.min(.72,sk[0]*.40),Math.min(.50,sk[1]*.30),Math.min(.40,sk[2]*.23));
   const hairC=HAIRC[(p.hair!=null?p.hair:p.id*3)%HAIRC.length],hs=['Hair0','Hair1','Hair2'][(p.hair!=null?p.hair:p.id)%3];
   m.traverse(x=>{if(!x.isMesh)return;x.frustumCulled=false;x.castShadow=true;const nm=x.name,om=x.material;
+    /* the rig carries a third hair mesh with no name, which the /^Hair\d$/ rule never hid: it draws a
+       bright seam down the back of the skull. Hide every plain (non-skinned) mesh in the model when
+       the look module is on: in this rig they are all hair variants. */
+    if(LOOK.on&&!x.isSkinnedMesh){x.visible=false;return}   /* the plain duplicate that draws the seam */
     if(nm==='Shirt')x.material=km.shirt;else if(nm==='Shorts')x.material=km.shorts;else if(nm==='Socks')x.material=km.socks;
     else if(nm==='SuperHero_Male'){const mt=new THREE.MeshLambertMaterial({color:skinC,polygonOffset:true,polygonOffsetFactor:2.6,polygonOffsetUnits:2.6});x.material=mt}
-    else if(/^Hair\d$/.test(nm)){x.visible=nm===hs;x.material=new THREE.MeshLambertMaterial({color:hairC,side:THREE.DoubleSide});x.castShadow=false}
+    else if(/^Hair\d$/.test(nm)){x.visible=(!LOOK.on||!LOOK.hair)&&nm===hs;
+      x.material=new THREE.MeshLambertMaterial({color:hairC,side:THREE.DoubleSide});x.castShadow=false}
     else if(nm==='Eyebrows'||nm==='Eyes'){x.visible=hd;x.castShadow=false}
     else if(nm==='Boots'){x.material=new THREE.MeshLambertMaterial({color:p.team===0?0x111111:0x222222})}
     else if(nm==='Mannequin'){x.visible=false}
@@ -59920,7 +60377,7 @@ function makePlayer(gl,p,hd){
   if(p.num!=null&&km.shirt.color&&B['spine_02']){
     const lum=km.shirt.color.r*.299+km.shirt.color.g*.587+km.shirt.color.b*.114;
     const ink=lum>.5?'#12161f':'#f6f8fb',halo=lum>.5?'rgba(246,248,251,.92)':'rgba(12,16,24,.9)';
-    const dm=new THREE.Mesh(new THREE.PlaneGeometry(.23,.23),new THREE.MeshLambertMaterial({map:numTex(p.num,ink,halo),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+    const dm=new THREE.Mesh(new THREE.PlaneGeometry(.28,.28),new THREE.MeshLambertMaterial({map:numTex(p.num,ink,halo),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
     const sp=B['spine_02'];
     sp.updateWorldMatrix(true,false);
     const spP=new THREE.Vector3(),spQ=new THREE.Quaternion(),spS=new THREE.Vector3();
@@ -59933,17 +60390,28 @@ function makePlayer(gl,p,hd){
     dm.castShadow=false;dm.frustumCulled=false;sp.add(dm);
   }
   // hair: every style procedural, parented to the head bone so it follows the animation
-  m.traverse(x=>{if(x.isMesh&&/^Hair\d$/.test(x.name))x.visible=false});
+  if(LOOK.on&&LOOK.hair)m.traverse(x=>{if(x.isMesh&&/^Hair\d$/.test(x.name))x.visible=false});
   if(B['Head']){
     const head=B['Head'],hp=new THREE.Vector3(),ws=new THREE.Vector3(),qw=new THREE.Quaternion();
     head.updateWorldMatrix(true,false);head.getWorldPosition(hp);head.getWorldScale(ws);head.getWorldQuaternion(qw);
     const style=(p.hair!=null?p.hair:(p.id*5)%7)%7;
     let col=HAIRCOL[(p.hair!=null?p.hair:p.id*3)%HAIRCOL.length];
     if(p.skin>=4)col=HAIRCOL[0];else if(p.skin>=2&&p.hair==null)col=HAIRCOL[1];
-    const hg=hairMesh(style,col);
-    hg.position.copy(head.worldToLocal(hp.clone().add(new THREE.Vector3(0,.134*ws.y,0))));
-    hg.quaternion.copy(qw.clone().invert());
-    hg.scale.setScalar(1/(ws.x||1));
+    let hg;
+    if(LOOK.on&&LOOK.hair){
+      hg=lookHair(style,col,headFaceDir(m,B,null),null);
+      /* the shell is authored already centred on the skull, so it sits on the head bone origin;
+         the 0.134 lift belongs to the old rig hair, which was authored around the bone base */
+      hg.position.copy(head.worldToLocal(hp.clone()));
+      hg.quaternion.copy(qw.clone().invert());
+      hg.scale.setScalar(1/(ws.x||1));
+    }else{
+      hg=hairMesh(style,col);
+      hg.position.copy(head.worldToLocal(hp.clone().add(new THREE.Vector3(0,.134*ws.y,0))));
+      hg.quaternion.copy(qw.clone().invert());
+      hg.scale.setScalar(1/(ws.x||1));
+    }
+    if(LOOK.on){window.__lookdbg=window.__lookdbg||{};window.__lookdbg.hair={geo:(hg.geometry.userData.look||'old-shell'),nv:hg.geometry.attributes.position.count,style:style,fit:window.__lastFit||null,h:window.__fitH||null,ang:window.__hairAng||null,rad:window.__hairRad||null}}
     head.add(hg);
   }
   const mixer=new THREE.AnimationMixer(m),A={};
@@ -60039,12 +60507,46 @@ function buildPlayers(gl,hd){
   players=[];
   for(const T of G.team)for(const p of T.pl){p.mdl=makePlayer(gl,p,hd);players.push(p)}
 }
+/* one clip cannot cover 2.4-6.6 m/s: the jog pose has to be played at a cadence it was not authored for
+   and it starts bounding as the speed climbs. Blend Jog and Sprint across the band instead, so the pose
+   changes continuously and the switch at the top of the band has nothing to pop. */
+/* measured on the real build: without sprint a player tops out at 4.7-5.2 m/s and with sprint at 7.3,
+   so a 4.0-7.0 band would leave his normal fast run 80% jog, which is where the bounding shows. The band
+   is set to the speeds he actually uses; the clips still meet at full sprint. */
+const LOCO={on:true,lo:3.6,hi:5.8};
 function playAnim(p,want,v){
   const U=p.mdl;if(!U)return;
+  if(LOCO.on&&window.__loco!==false&&(want==='Jog'||want==='Sprint')&&U.A.Jog&&U.A.Sprint){
+    const j=U.A.Jog,s=U.A.Sprint;
+    const t=clamp((v-LOCO.lo)/(LOCO.hi-LOCO.lo),0,1);
+    if(U.cur!=='loco'){
+      if(U.curA&&U.curA!==j&&U.curA!==s){try{U.curA.crossFadeTo(j,.14,false)}catch(e){}}
+      j.reset();j.enabled=true;j.play();s.reset();s.enabled=true;s.play();
+      U.cur='loco';
+    }
+    j.setEffectiveWeight(1-t);s.setEffectiveWeight(t);
+    const gj=gaitFor(U,'Jog'),gs=gaitFor(U,'Sprint');
+    j.setEffectiveTimeScale(gj&&gj.v>.35?clamp(v/gj.v,GAIT.lo,GAIT.hi):clamp(v/4.8,.7,1.35));
+    s.setEffectiveTimeScale(gs&&gs.v>.35?clamp(v/gs.v,GAIT.lo,GAIT.hi):clamp(v/7.6,.8,1.3));
+    U.curA=t<.5?j:s;
+    return;
+  }
+  if(U.cur==='loco'){
+    try{if(U.A.Jog)U.A.Jog.setEffectiveWeight(0);if(U.A.Sprint)U.A.Sprint.setEffectiveWeight(0)}catch(e){}
+    U.cur=null;
+  }
   if(U.cur!==want){const a=U.A[want];if(!a)return;const prev=U.curA;
     a.reset();a.enabled=true;a.setEffectiveWeight(1);a.setEffectiveTimeScale(1);a.play();
     if(prev&&prev!==a)prev.crossFadeTo(a,.14,false);U.cur=want;U.curA=a}
-  if(want==='Walk')U.curA.setEffectiveTimeScale(clamp(v/1.5,.6,1.6));
+  if(GAIT.on&&(want==='Walk'||want==='Jog'||want==='Sprint')){
+    /* cadence from the ground, not from a guessed speed: a planted foot must travel backwards
+       under the body at exactly the speed the body moves forwards, so the clip is measured once
+       and played at v/that speed. */
+    const GG=gaitFor(U,want);
+    if(GG&&GG.v>.35)U.curA.setEffectiveTimeScale(clamp(v/GG.v,GAIT.lo,GAIT.hi));
+    else U.curA.setEffectiveTimeScale(want==='Sprint'?clamp(v/7.6,.8,1.3):want==='Jog'?clamp(v/4.8,.7,1.35):clamp(v/1.5,.6,1.6));
+  }
+  else if(want==='Walk')U.curA.setEffectiveTimeScale(clamp(v/1.5,.6,1.6));
   else if(want==='Jog')U.curA.setEffectiveTimeScale(clamp(v/4.8,.7,1.35));
   else if(want==='Sprint')U.curA.setEffectiveTimeScale(clamp(v/7.6,.8,1.3));
 }
@@ -60054,6 +60556,180 @@ const ARM_ON=true;
 const ARM_TUNE={ul:[0,0,-0.28],ur:[0,0,0.28],ll:[0.34,0,0],lr:[0.34,0,0]};
 const ARM_W={Idle:1,Walk:1,Jog:.55,Sprint:.4,Pass:.5,Shot:.5,Slide:0,Jump:0,Dance:0,Hit:0};
 const _armQ=new THREE.Quaternion(),_armE=new THREE.Euler();
+/* ---------- procedural stride ----------
+   The clips carry a leg cycle, but their cadence is only scaled by speed, so the feet do not travel
+   the ground the player actually covers: he skates. This layer drives the legs from the distance he
+   has travelled instead, one step per STRIDE.step metres, so a foot is planted where it lands.
+   Reversible: set window.__stride=false (or STRIDE.on=false) and the clips run untouched. */
+const STRIDE={on:false,step:1.06,amp:.62,knee:.95,lean:.055};
+/* ---------- gait: cadence and ground contact from the clips themselves ----------
+   Two things the stock clips get wrong on a pitch this size: their legs cycle at a cadence that
+   ignores the ground the player covers (so he skates), and their lowest foot never reaches the
+   turf in Jog/Sprint (so he floats). Both are measured once per clip from the skeleton and fixed
+   per frame. GAIT.on=false restores the untouched clips. */
+const GAIT={on:true,lock:true,ground:true,lo:.55,hi:2.3};
+const GAITC={};
+function gaitFor(U,nm){
+  if(Object.prototype.hasOwnProperty.call(GAITC,nm))return GAITC[nm];
+  GAITC[nm]=null;
+  try{
+    const a=U.A&&U.A[nm];if(!a)return null;
+    const B=U.g.userData.B;if(!B||!B.foot_l||!B.foot_r)return null;
+    const clip=a.getClip();if(!clip)return null;
+    const mx=new THREE.AnimationMixer(U.g),act=mx.clipAction(clip);act.play();
+    const dt=1/150,N=Math.max(10,Math.round(clip.duration/dt));
+    const YL=[],XL=[],YR=[],XR=[];
+    for(let i=0;i<N;i++){mx.update(dt);U.g.updateMatrixWorld(true);
+      const el=B.foot_l.matrixWorld.elements,er=B.foot_r.matrixWorld.elements;
+      YL.push(el[13]-U.g.position.y);XL.push(el[12]-U.g.position.x);
+      YR.push(er[13]-U.g.position.y);XR.push(er[12]-U.g.position.x);}
+    mx.stopAllAction();mx.uncacheRoot(U.g);
+    let v=0,low=1e9;
+    [[YL,XL],[YR,XR]].forEach(function(pair){
+      const Y=pair[0],X=pair[1],mn=Math.min.apply(null,Y);if(mn<low)low=mn;
+      let x0=1e9,x1=-1e9,n=0;
+      for(let i=0;i<Y.length;i++){if(Y[i]<mn+.03){n++;if(X[i]<x0)x0=X[i];if(X[i]>x1)x1=X[i]}}
+      if(n>2){const s2=(x1-x0)/(n*dt);if(s2>v)v=s2}});
+    const g={v:v,low:low,T:clip.duration};
+    GAITC[nm]=g;
+    if(nm==='Idle')GAITC.__ground=low;
+    return g;
+  }catch(e){return null}
+}
+function _legX(b,rest,ang){if(!b||!rest)return;b.quaternion.copy(rest);b.rotateX(ang)}
+function applyStride(p,want,v,dt){
+  const U=p.mdl;if(!U)return;
+  /* drop the model so the lowest foot of the clip he is playing touches the turf */
+  if(GAIT.on&&GAIT.ground&&GAITC.__ground!=null){
+    const GG=GAITC[want];
+    const tgt=(GG&&GG.low!=null)?(GAITC.__ground-GG.low):0;
+    p.gy=(p.gy==null?tgt:p.gy+(tgt-p.gy)*Math.min(1,dt*12));
+    U.g.position.y=p.gy;
+  }
+  applyBody(p,want,v,dt);
+  if(!STRIDE.on||window.__stride===false)return;
+  const B=U.g.userData.B;
+  if(!(B&&B.thigh_l&&B.thigh_r&&B.calf_l&&B.calf_r))return;
+  if(!U.rest){U.rest={};['thigh_l','thigh_r','calf_l','calf_r','foot_l','foot_r','spine_02'].forEach(n=>{if(B[n])U.rest[n]=B[n].quaternion.clone()})}
+  const run=(want==='Walk'||want==='Jog'||want==='Sprint');
+  const k=run?clamp((v-.35)/1.1,0,1):0;
+  if(k<=0){p.ph=0;return}
+  p.ph=(p.ph||0)+dt*(v/STRIDE.step)*Math.PI;
+  const sn=Math.sin(p.ph);
+  const amp=STRIDE.amp*(0.6+0.4*clamp(v/7,0,1))*k;
+  const knee=STRIDE.knee*(0.5+0.5*clamp(v/7,0,1))*k;
+  _legX(B.thigh_l,U.rest.thigh_l, amp*sn);
+  _legX(B.thigh_r,U.rest.thigh_r,-amp*sn);
+  _legX(B.calf_l,U.rest.calf_l, knee*Math.max(0,-sn));
+  _legX(B.calf_r,U.rest.calf_r, knee*Math.max(0, sn));
+  /* the foot follows the leg so it stays flat when it lands instead of pointing at the sky */
+  if(B.foot_l&&U.rest.foot_l)_legX(B.foot_l,U.rest.foot_l,-amp*sn*.45-knee*Math.max(0,-sn)*.5);
+  if(B.foot_r&&U.rest.foot_r)_legX(B.foot_r,U.rest.foot_r, amp*sn*.45-knee*Math.max(0,sn)*.5);
+  if(B.spine_02&&U.rest.spine_02)_legX(B.spine_02,U.rest.spine_02,-STRIDE.lean*clamp(v/7,0,1));
+}
+/* ---------- body language the clips do not carry ----------
+   A runner leans into a hard turn, crouches to kill his speed and drives forward out of a standstill.
+   The clips are straight-line, so those three read as nothing. Small rotations composed on top of the
+   clip's own pose (never replacing it), so this stays reversible with BODY.on=false. */
+const BODY={on:true,lean:.24,crouch:.30,drive:.17,sign:-1};
+const _bq=new THREE.Quaternion(),_be=new THREE.Euler();
+function _bput(b,x,y,z){if(!b)return;_be.set(x,y,z,'XYZ');_bq.setFromEuler(_be);b.quaternion.multiply(_bq)}
+function applyBody(p,want,v,dt){
+  if(!BODY.on||window.__body===false)return;
+  const U=p.mdl;if(!U)return;const B=U.g.userData.B;if(!B)return;
+  const fx=p.fx||0,fz=p.fz||1;
+  if(p.bfx==null){p.bfx=fx;p.bfz=fz}
+  let dh=Math.atan2(fx*p.bfz-fz*p.bfx,fx*p.bfx+fz*p.bfz);
+  p.bfx=fx;p.bfz=fz;
+  const rate=dh/Math.max(dt,1e-4);
+  const tl=BODY.sign*clamp(rate/1.5,-1,1)*BODY.lean*clamp(v/4,0,1);
+  p.lean=(p.lean==null?tl:p.lean+(tl-p.lean)*Math.min(1,dt*8));
+  const dv=(v-(p.bv==null?v:p.bv))/Math.max(dt,1e-4);p.bv=v;
+  const kc=dv<-9?clamp((-dv-9)/14,0,1):0;
+  const kd=dv>9&&v>2.2?clamp((dv-9)/14,0,1):0;
+  p.cr=(p.cr==null?kc:p.cr+(kc-p.cr)*Math.min(1,dt*11));
+  p.dr=(p.dr==null?kd:p.dr+(kd-p.dr)*Math.min(1,dt*9));
+  const L=p.lean,cr=p.cr,dr=p.dr;
+  if(Math.abs(L)<.004&&cr<.004&&dr<.004)return;
+  if(B.spine_01)_bput(B.spine_01,L*.45,0,0);
+  if(B.spine_02)_bput(B.spine_02,L*.55+BODY.drive*dr,0,0);
+  if(cr>.004){
+    _bput(B.thigh_l,-BODY.crouch*cr*.55,0,0);_bput(B.thigh_r,-BODY.crouch*cr*.55,0,0);
+    _bput(B.calf_l,BODY.crouch*cr,0,0);_bput(B.calf_r,BODY.crouch*cr,0,0);
+    U.g.position.y-=.075*cr;
+  }
+}
+/* ---------- strike contact ----------
+   The Shot clip swings a leg, but nothing ties the swing to the ball: the foot passes nowhere near it
+   and the body stays upright, so a shot reads as the ball leaving from his waist. This drives the
+   striking leg through a windup, a contact frame and a follow-through on the existing skeleton, and
+   leans the torso over the ball at the moment of contact. Reversible with KICK.on=false. */
+const KICK={on:!/[?&]kick=0/.test(location.search),t1:.44,lean:.34,hit:.28};window.__kickC={on:KICK.on,t1:KICK.t1,hit:KICK.hit};
+const _KK=[[0,-.15],[.14,-.70],[.28,.38],[.50,.70],[1,.15]];
+const _KKE=[[0,.20],[.14,1.00],[.28,.05],[.50,.35],[1,.20]];
+function _kf(ks,u){for(let i=1;i<ks.length;i++){const a=ks[i-1],b=ks[i];if(u<=b[0]){const k=(u-a[0])/Math.max(1e-6,b[0]-a[0]);return a[1]+(b[1]-a[1])*k}}return ks[ks.length-1][1]}
+function applyKick(p,dt){
+  if(!KICK.on||window.__kick===false)return;
+  if(p.kickT==null)return;
+  const U=p.mdl;if(!U)return;const B=U.g.userData.B;
+  if(!B||!B.thigh_r||!B.calf_r)return;
+  /* the swing owns the leg for its 0.44 s: capture the pose it starts from and drive from there */
+  if(!p.kq)p.kq={th:B.thigh_r.quaternion.clone(),cf:B.calf_r.quaternion.clone(),
+    tl:B.thigh_l?B.thigh_l.quaternion.clone():null,cl:B.calf_l?B.calf_l.quaternion.clone():null,
+    sp:B.spine_02?B.spine_02.quaternion.clone():null};
+  p.kickT+=dt;
+  window.__kickN=(window.__kickN||0)+1;
+  const u=p.kickT/KICK.t1;
+  if(u>=1){p.kickT=null;p.kq=null;window.__kickLast={u:1};return}
+  _legX(B.thigh_r,p.kq.th,_kf(_KK,u));
+  _legX(B.calf_r,p.kq.cf,_kf(_KKE,u));
+  if(B.thigh_l&&p.kq.tl)_legX(B.thigh_l,p.kq.tl,-.18);
+  if(B.calf_l&&p.kq.cl)_legX(B.calf_l,p.kq.cl,.10);
+  if(B.spine_02&&p.kq.sp)_legX(B.spine_02,p.kq.sp,KICK.lean*Math.max(0,Math.sin(Math.min(1,u)*Math.PI)));
+  window.__kickLast={u:+u.toFixed(2),thigh:+_kf(_KK,u).toFixed(2),knee:+_kf(_KKE,u).toFixed(2)};
+}
+/* ---------- keeper dive ----------
+   The rig has no dive, and the save was a slide along the goal line in the Idle pose. This rolls the
+   body to horizontal through the air, keeps it down while he is on the ground, then stands him back up,
+   all on the existing skeleton. Reversible with DIVE.on=false or window.__dive=false. */
+const DIVE=(window.MPC&&window.MPC.DIVE)||{on:true,air:.34,ground:.46,up:.52,total:1.32,roll:1.34};
+const GETUP={on:true,tuck:.95,knee:1.75};
+function applyDive(p,dt){
+  if(!DIVE.on||window.__dive===false)return;
+  const U=p.mdl;if(!U)return;
+  window.__dvN=(window.__dvN||0)+1;
+  const t=p.dvT;
+  if(t==null){if(U.g.rotation.z){U.g.rotation.z*=Math.max(0,1-dt*10);if(Math.abs(U.g.rotation.z)<.01)U.g.rotation.z=0}return}
+  const A=DIVE.air,G2=DIVE.ground,R=DIVE.roll;
+  let k;
+  if(t<A)k=Math.pow(t/A,.62);                       /* launch: fast roll out of the standing pose */
+  else if(t<A+G2)k=1;                                /* on the ground, arms out */
+  else if(GETUP.on&&window.__getup!==false){
+    /* push up, then stand. Unwinding the roll straight from horizontal to vertical in one move read
+       as a pole pivoting on the spot: nothing in it pushed against the ground. Now the body stays low
+       for the first beat while the knees come under it, then the torso unwinds and the legs extend. */
+    const g=clamp((t-A-G2)/DIVE.up,0,1);
+    const push=clamp(g/.42,0,1), stand=clamp((g-.30)/.70,0,1);
+    k=1-stand;
+    U.g.rotation.z=-p.dvS*R*k;
+    U.g.position.y-=.12*k+.05*Math.sin(Math.PI*push);
+    const B2=U.g.userData.B;
+    if(B2&&B2.thigh_l&&B2.calf_l){
+      const tuck=Math.sin(Math.PI*clamp(push*1.08,0,1))*(1-stand*.75);
+      _bput(B2.thigh_l,-GETUP.tuck*tuck,0,0);_bput(B2.thigh_r,-GETUP.tuck*tuck,0,0);
+      _bput(B2.calf_l,GETUP.knee*tuck,0,0);_bput(B2.calf_r,GETUP.knee*tuck,0,0);
+    }
+  }
+  else k=1-clamp((t-A-G2)/DIVE.up,0,1);              /* get up */
+  if(!(GETUP.on&&window.__getup!==false)||t<A+G2)U.g.rotation.z=-p.dvS*R*k;
+  U.g.position.y-=.12*k;                             /* settle onto the turf, not through it */
+  const B=U.g.userData.B;
+  if(B&&B.upperarm_l&&B.upperarm_r&&k>.15){
+    const e=1.15*k;
+    _bput(B.upperarm_l,0,0,-e);_bput(B.upperarm_r,0,0,e);
+    _bput(B.lowerarm_l,.35*k,0,0);_bput(B.lowerarm_r,.35*k,0,0);
+  }
+}
 function armW(want){return ARM_W[want]==null?0:ARM_W[want]}
 function _armPut(b,x,y,z){if(!b)return;_armE.set(x,y,z,'XYZ');_armQ.setFromEuler(_armE);b.quaternion.multiply(_armQ)}
 /* applied AFTER the mixer update so the clip's swing survives and the offset sticks */
@@ -60070,6 +60746,7 @@ function applyArms(p,want){
 }
 let shadowRank=[];
 function syncPlayers(dt,ia){
+  window.__syncN=(window.__syncN||0)+1;
   if(labList.length)for(let i=0;i<labList.length;i++)labList[i].mixer.update(dt);
   /* cull against the ball, not the old camera tracking point: with the asomy camera camP is
      stale, which was hiding every player except those near the origin */
@@ -60090,6 +60767,9 @@ function syncPlayers(dt,ia){
     else want=v<.4?'Idle':v<2.4?'Walk':v<6.6?'Jog':'Sprint';
     playAnim(p,want,v);
   U.mixer.update(dt);
+  applyStride(p,want,v,dt);
+  applyKick(p,dt);
+  applyDive(p,dt);
   applyArms(p,want);
   }
   if(!shadowRank.length||shadowRank.tick==null||G.t-shadowRank.tick>0.25){
@@ -60099,7 +60779,13 @@ function syncPlayers(dt,ia){
   for(let i=0;i<players.length;i++){const U=players[i].mdl;if(!U)continue;
     const on=shadowRank.indexOf(i)>=0;
     U.g.traverse(o=>{if(o.isMesh)o.castShadow=on});}
-  const B=G.ball;ballM.position.set(ia!=null?prevBall.x+(B.x-prevBall.x)*ia:B.x,ia!=null?prevBall.y+(B.y-prevBall.y)*ia:B.y,ia!=null?prevBall.z+(B.z-prevBall.z)*ia:B.z);{const dx=B.x-cam.position.x,dy=B.y-cam.position.y,dz=B.z-cam.position.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz),sc=dd<9?Math.max(.45,dd/9):1;ballM.scale.setScalar(sc)}
+  const B=G.ball;
+  /* a ball that slides without spinning reads as a sticker on the pitch: roll it about the axis
+     across its direction of travel, at speed/radius, which is what rolling actually means */
+  {const _sp=Math.hypot(B.vx||0,B.vz||0);
+   if(_sp>.15&&!(B.owner&&_sp<.5)){const ax=new THREE.Vector3(B.vz||0,0,-(B.vx||0)).normalize();
+     ballM.rotateOnWorldAxis(ax,(_sp/BR)*(B.owner?0.55:1)*dt)}}
+  ballM.position.set(ia!=null?prevBall.x+(B.x-prevBall.x)*ia:B.x,ia!=null?prevBall.y+(B.y-prevBall.y)*ia:B.y,ia!=null?prevBall.z+(B.z-prevBall.z)*ia:B.z);{const dx=B.x-cam.position.x,dy=B.y-cam.position.y,dz=B.z-cam.position.z,dd=Math.sqrt(dx*dx+dy*dy+dz*dz),sc=dd<9?Math.max(.45,dd/9):1;ballM.scale.setScalar(sc)}
   const sp=hyp(B.vx,B.vz);if(sp>.1){const ax=-B.vz/sp,az=B.vx/sp;ballM.rotateOnWorldAxis(new THREE.Vector3(ax,0,az),sp*dt/BR*.9)}
   blobs[22].position.set(B.x,.03,B.z);blobs[22].material.opacity=clamp(1-B.y/4,.2,1);
   blobs[22].visible=!renderer.shadowMap.enabled&&!window.__noblob;
@@ -60285,7 +60971,11 @@ function updateCam(dt){
     }
     else if(asp<1&&camMode!=='side'){
       const PC=window.__camPort||{};
-      const _pq=camMode==='near'?{d:10.0,h:7.2}:camMode==='high'?{d:15.5,h:15.5}:{d:13.0,h:9.0};
+      /* OPTIONAL closer portrait framings, off unless asked for by name: ?cam=close1 or ?cam=close2.
+         The shipped framing stays the default and is untouched. */
+      const CAMSEL=(function(){const m=/[?&]cam=(close1|close2)/.exec(location.search);
+        return m?({close1:{d:9.5,h:6.8},close2:{d:7.2,h:5.2}})[m[1]]:null})();
+      const _pq=camMode==='near'?{d:10.0,h:7.2}:camMode==='high'?{d:15.5,h:15.5}:(CAMSEL||{d:13.0,h:9.0});
       const _pd0=(PC.d||_pq.d),_ph=(PC.h||_pq.h);
       const _bzx=B.z||0,_bxx=B.x||0;
       /* fit both the controlled player and the ball: the portrait frame is only a few metres wide,
@@ -60375,6 +61065,21 @@ function updateCam(dt){
   const fov=(camMode==="wide"&&WIDE_ENABLED())?(asp<1?38:30):(dbgCam?44:camFov);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
   /* portrait keeps the ball and the player in the middle of the frame by construction; the safe-box
      nudge is tuned for the side rig (and projects the ball with a flipped z), so it stays off there */
+  /* diagnostic camera: a tight side view of one player, used only by capture runs */
+  if(window.__diagCam&&!window.__diagCamLocked){const D=window.__diagCam;let pt=(D.i!=null&&players[D.i])?players[D.i]:(u||null);
+    if(D.pt3&&D.pt3.length===3)pt={x:D.pt3[0],y:D.pt3[1],z:D.pt3[2],__bone:1};
+    if(D.pos&&D.at&&D.pos.length===3&&D.at.length===3){
+      cam.position.set(D.pos[0],D.pos[1],D.pos[2]);cam.up.set(0,1,0);cam.lookAt(D.at[0],D.at[1],D.at[2]);
+      cam.near=.04;cam.fov=D.fov||46;cam.updateProjectionMatrix();
+      window.__diagCamLocked=1;}
+    else window.__diagCamLocked=0;
+    if(D.bone&&u&&u.mdl&&u.mdl.g){const bb=u.mdl.g.userData.B[D.bone];
+      if(bb){const bw=new THREE.Vector3();bb.getWorldPosition(bw);pt={x:bw.x,y:bw.y,z:bw.z,__bone:1}}}
+    if(pt){const A=D.ang||0,ox=D.ox||0,oz=D.oz||0;
+      const py=pt.__bone?(pt.y+(D.dy||0)):D.h;
+      cam.position.set(pt.x+ox+Math.cos(A)*D.d,py,pt.z+oz+Math.sin(A)*D.d);
+      cam.lookAt(pt.x+ox,pt.__bone?pt.y:(D.ty||0.95),pt.z+oz);cam.up.set(0,1,0);
+      if(cam.fov!==(D.fov||46)){cam.fov=D.fov||46;cam.updateProjectionMatrix()}}}
   if(!dbgCam&&SAFEBOX_ON&&asp>=1)safeBox(dt);
   {const bx=Math.round((G&&G.ball?G.ball.x:0)*4)/4,bz=Math.round((G&&G.ball?G.ball.z:0)*4)/4;
    sunL.target.position.set(bx,0,bz);sunL.position.set(bx-25.6,44.6,bz+21.8);sunL.target.updateMatrixWorld();}
@@ -60391,7 +61096,7 @@ function setupInput(){
   const end=e=>{if(e.pointerId!==jid)return;jid=null;IN.jx=0;IN.jy=0;base.style.display='none'};
   jz.addEventListener('pointerup',end);jz.addEventListener('pointercancel',end);
   const bind=(id,fn)=>{const el=$(id);if(!el)return;const on=e=>{e.preventDefault();el.setPointerCapture&&el.setPointerCapture(e.pointerId);el.classList.add('dn');fn(1)};const off=e=>{e.preventDefault();el.classList.remove('dn');fn(0)};el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('contextmenu',e=>e.preventDefault())};
-  bind('#bPass',d=>{if(d){IN.aE=true;IN.gE=!(G.ball&&G.ball.owner===G.user)}});
+  bind('#bPass',d=>{if(d){IN.aE=true;IN.aEHold=PASS_HOLD;IN.gE=!(G.ball&&G.ball.owner===G.user)}});
   bind('#bThrough',d=>{if(d)IN.bE=true});
   bind('#bShoot',d=>{if(d){IN.c=true;IN.cE=true;IN.cHold=0;if(!(G.ball&&G.ball.owner===G.user))IN.gE=true}else if(IN.c){IN.c=false;IN.cRel=true}});
   bind('#bSkill',d=>{if(d){IN.fE=true;IN.pE=true}});
@@ -60839,10 +61544,10 @@ function render(){
 }
 
 /* ================= MENU ================= */
-/* bump GAME_VER on every build; GAME_STAMP is the build date. tools/mkclean.sh replaces 10/12
+/* bump GAME_VER on every build; GAME_STAMP is the build date. tools/mkclean.sh replaces 14/12
    with the day the zip was built, and in an unreplaced dev copy it falls back to the file's own mtime. */
 const GAME_VER='0.5.0';
-const GAME_STAMP=(function(){var t='10/12';
+const GAME_STAMP=(function(){var t='14/12';
   if(t.indexOf('__BUILD')===0){var d=document.lastModified?new Date(document.lastModified):null;
     if(d&&!isNaN(d))return d.getDate()+'/'+(d.getMonth()+1);return ''}
   return t})();
