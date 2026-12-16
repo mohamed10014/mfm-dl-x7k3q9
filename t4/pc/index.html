@@ -58395,11 +58395,19 @@ function tryTackle(d,o,slide){
   if(o.shield>0)return false;
   const ang=Math.atan2(o.z-d.z,o.x-d.x);
   const behind=(d.fx*o.fx+d.fz*o.fz)>.35;
+  /* the duel is decided by the picture: skill difference, angle, whether he is off his feet, and
+     whether the carrier is running at him. No dice, so the same duel resolves the same way and the
+     outcome is legible instead of a coin toss. The .34 threshold replaces the old expected rate. */
   let pr=.19+(d.tkl-o.drb)*.55+(slide?.1:0)+(hyp(o.vx,o.vz)>6.5?.08:0)-(behind?.05:0);
   pr=clamp(pr,.1,.78);
   d.tkCd=slide?1.1:.7;
-  if(rnd()<pr){
-    const B=G.ball;B.owner=null;B.passer=null;const a=Math.atan2(d.fz,d.fx)+(rnd()-.5)*1.2;B.vx=Math.cos(a)*4.5;B.vz=Math.sin(a)*4.5;B.vy=.6;
+  if(pr>=.42){
+    /* knock the ball away from the tackler, in the direction he is pushing: the old +-0.6 rad of
+       random sprayed it anywhere, including back into the carrier's path */
+    const B=G.ball;B.owner=null;B.passer=null;
+    const a=Math.atan2(o.z-d.z,o.x-d.x)+Math.atan2(d.fz,d.fx)*0.0;
+    const sp=4.5+clamp(pr-.34,0,.4)*2;
+    B.vx=Math.cos(a)*sp;B.vz=Math.sin(a)*sp;B.vy=.6;
     o.touchLock=.55;o.stun=.45;d.touchLock=0;B.last=d;B.lastTeam=d.team;
     if(CT.on){setAnim(o,'Hit',CT.hit);o.vx+=d.fx*CT.shove;o.vz+=d.fz*CT.shove;
       window.__ctN=(window.__ctN||0)+1;window.__ctLast={k:'tackle',hit:CT.hit,shove:CT.shove}}
@@ -58555,9 +58563,22 @@ function aiOwner(p,dt){
      a half-blocked lane is still a finish. */
   const close=dg<12;
   const laneReq=p.human?.9:(close?.35:1.75),spaceReq=p.human?1.6:(close?.6:2.2);
-  if(dg<rng&&lane>laneReq&&(near>spaceReq||dg<6)){
-    const ch=(p.human?.34:.10)+(1-dg/rng)*(p.human?.5:.62);if(rnd()<ch*(p.role==='DF'?.35:1)){const fin=!p.human&&rnd()<.3;doShoot(p,.55+rnd()*.4,fin?null:aimZ,fin);return}}
-  const to=bestPassAI(p);
+  /* shooting is a RULE now, not a probability roll: he pulls the trigger when the picture says
+     shoot, so the same chance is taken every time and a viewer can learn his decisions.
+     One clear exception: a tap-in. Inside 6 m with any kind of lane he finishes, because a striker
+     who declines that is the thing that reads as random. */
+  const to0=bestPassAI(p);
+  const openShot=dg<rng&&lane>laneReq&&(near>spaceReq||dg<6);
+  const tapIn=dg<6&&lane>.2;
+  const noBetter=!to0||to0._sc<0.95;
+  const closeSight=dg<rng*0.55&&lane>laneReq;
+  const dfRange=p.role==='DF'?14:rng;
+  const shootNow=(tapIn||((openShot||closeSight)&&(dg<dfRange))||(noBetter&&openShot))&&(p.shotCd==null||p.shotCd<=0);
+  if(shootNow){
+    const fin=!p.human&&dg<16;p.shotCd=1.2;
+    doShoot(p,.55+clamp(1-dg/30,0,1)*.4,fin?null:aimZ,fin);return}
+  if(p.shotCd>0)p.shotCd-=dt;
+  const to=to0;
   const holdMax=p.role==='DF'?2.1:p.role==='MF'?2.8:3.4;
   const holdMin=p.role==='DF'?.8:p.role==='MF'?1.0:1.2;
   const pressured=near<2.0;
@@ -61544,10 +61565,10 @@ function render(){
 }
 
 /* ================= MENU ================= */
-/* bump GAME_VER on every build; GAME_STAMP is the build date. tools/mkclean.sh replaces 14/12
+/* bump GAME_VER on every build; GAME_STAMP is the build date. tools/mkclean.sh replaces 16/12
    with the day the zip was built, and in an unreplaced dev copy it falls back to the file's own mtime. */
 const GAME_VER='0.5.0';
-const GAME_STAMP=(function(){var t='14/12';
+const GAME_STAMP=(function(){var t='16/12';
   if(t.indexOf('__BUILD')===0){var d=document.lastModified?new Date(document.lastModified):null;
     if(d&&!isNaN(d))return d.getDate()+'/'+(d.getMonth()+1);return ''}
   return t})();
