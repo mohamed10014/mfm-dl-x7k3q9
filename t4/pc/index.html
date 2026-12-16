@@ -58753,6 +58753,12 @@ const RCV={on:true,sp:9,dur:.18};
 const CT={on:!/[?&]ct=0/.test(location.search),hit:.75,shove:2.6,fall:.9};
 const PASS_HOLD=.18;
 const TURN={on:true,k:.3,dead:.25};
+/* item 2: a hard cut now costs a plant step - a short brake where he digs in and comes out of it -
+   instead of the turn being a free rotation of the velocity vector. ?plant=0 restores the old cut. */
+const PLANT={on:!/[?&]plant=0/.test(location.search),ang:1.9,brake:.55,dur:.16};
+/* item 2: backpedal. When he is moving away from the ball and not carrying it, he keeps his chest to
+   the ball and runs backwards instead of turning his back on it. ?bp=0 restores the old behaviour. */
+const BP={on:!/[?&]bp=0/.test(location.search),minD:2.0,maxD:14,minV:1.0};
 const DIVE={on:true,air:.34,ground:.46,up:.52,total:1.32,roll:1.34};
 function movePlayer(p,tx,tz,sp,dt,sprint){
   const own=G.ball.owner===p;
@@ -58767,7 +58773,10 @@ function movePlayer(p,tx,tz,sp,dt,sprint){
   let ang=0;
   if(d>.3&&cur>.6){const _hx=dx/d,_hz=dz/d;ang=Math.acos(clamp((vx/cur)*_hx+(vz/cur)*_hz,-1,1))}
   const _bend=(p.human&&TURN.on&&window.__turn!==false)?clamp((Math.sin(ang)-TURN.dead)/(1-TURN.dead),0,1):0;
-  let maxv=(sprint?SPRINT:BASE)*(.74+p.pace*.42)*(own?.95:1)*clamp(sp,0,1.3)*stamK*(1-TURN.k*_bend);
+  /* a cut this hard at speed is a plant, not a swerve */
+  if(p.human&&PLANT.on&&ang>PLANT.ang&&cur>3&&!(p.plantT>0))p.plantT=PLANT.dur;
+  p.plantT=Math.max(0,(p.plantT||0)-dt);
+  let maxv=(sprint?SPRINT:BASE)*(.74+p.pace*.42)*(own?.95:1)*clamp(sp,0,1.3)*stamK*(1-TURN.k*_bend)*(p.plantT>0?PLANT.brake:1);
   if(p.stun>0)maxv*=.3;
   const wantSp=d>.3?Math.min(maxv,Math.sqrt(2*DEC*Math.max(0,d-.3))+.9):0;
   if(d>.3&&cur>.6){
@@ -58785,13 +58794,28 @@ function movePlayer(p,tx,tz,sp,dt,sprint){
   else{ux=p.fx||1;uz=p.fz||0}
   /* the man on the stick answers faster than the AI: snappier acceleration and braking is most of
      what "responsive" means when you play, even before anything moves on screen */
-  const _a=(p.human?ACC*1.9:ACC), _d=(p.human?DEC*1.7:DEC);
+  const _a=(p.human?ACC*1.9:ACC), _d=(p.human?DEC*1.7:DEC)*(p.plantT>0?1.9:1);
   const rate=(wantSp>sp0?_a:_d)*dt*(p.stam<.2?.85:1);
   const ns=Math.max(0,sp0+clamp(wantSp-sp0,-rate*1.4,rate));
   p.vx=ux*ns;p.vz=uz*ns;
   p.x+=p.vx*dt;p.z+=p.vz*dt;
   const v=hyp(p.vx,p.vz);
-  if(v>.4){const k=Math.min(1,dt*(own?7:9));p.fx+=(p.vx/v-p.fx)*k;p.fz+=(p.vz/v-p.fz)*k;const l=hyp(p.fx,p.fz)||1;p.fx/=l;p.fz/=l}
+  /* running backwards to hold the ball up: chest stays on the ball, legs go the other way */
+  let bp=0;
+  if(BP.on&&p.human&&!own&&G.ball){
+    /* a defender holding a man up: retreating towards his own goal, ball between him and the man,
+       close enough to be marking him. Running away from a loose ball in open play is not a backpedal */
+    const T=G.team[p.team],gd=-T.dir;
+    const bx=G.ball.x-p.x,bz=G.ball.z-p.z,bd=hyp(bx,bz);
+    const back=(p.vx*gd)/Math.max(.01,v);
+    const ballAhead=(bx*T.dir)>1.0;
+    if(bd>BP.minD&&bd<BP.maxD&&v>BP.minV&&back>.55&&ballAhead)bp=1;
+  }
+  p.bp=bp;
+  if(v>.4){const k=Math.min(1,dt*(own?7:9)*(p.plantT>0?.45:1));
+    let tx=p.vx/v,tz=p.vz/v;
+    if(bp){const bx=G.ball.x-p.x,bz=G.ball.z-p.z,bl=hyp(bx,bz)||1;tx=bx/bl;tz=bz/bl}
+    p.fx+=(tx-p.fx)*k;p.fz+=(tz-p.fz)*k;const l=hyp(p.fx,p.fz)||1;p.fx/=l;p.fz/=l}
   if(sprint&&v>5.8)p.stam=Math.max(0,p.stam-dt*(.003+v*.0003));
   else if(v>2.2)p.stam=Math.max(0,p.stam-dt*.00035);
   else p.stam=Math.min(1,p.stam+dt*.008);
@@ -58892,7 +58916,29 @@ function humanUpdate(p,dt){
 }
 /* ---------- contact / pickup ---------- */
 function pickups(dt){
-  const B=G.ball;if(B.owner||G.restart&&G.restart.t>0&&!G.restart.taker)return;
+  const B=G.ball;
+  /* possession as a contest: an opponent whose feet are on the ball, and closer to it than the man
+     carrying it, takes it off him. Tight radius, so this is a nick, not a magnet. */
+  if(B.owner&&!(G.restart&&G.restart.t>0&&!G.restart.taker)){
+    const o=B.owner;
+    if(o.touchLock<=0&&!o.sentOff){
+      let thief=null,td=1e9;
+      for(const p of G.team[1-o.team].pl){
+        if(p.stun>.2||p.touchLock>0||p.sentOff)continue;
+        const d=hyp(p.x-B.x,p.z-B.z);
+        if(d<.7&&d<td){td=d;thief=p}
+      }
+      const od=hyp(o.x-B.x,o.z-B.z);
+      if(thief&&td+0.18<od){
+        B.owner=null;B.passer=null;B.last=thief;B.lastTeam=thief.team;
+        B.vx+=thief.fx*1.6;B.vz+=thief.fz*1.6;
+        o.touchLock=.22;thief.touchLock=0;
+        if(thief.human)G.stat.touches++;
+        return;
+      }
+    }
+  }
+  if(B.owner||G.restart&&G.restart.t>0&&!G.restart.taker)return;
   const sp=hyp(B.vx,B.vy*0,B.vz);
   let best=null,bd=1e9;
   for(const T of G.team)for(const p of T.pl){
@@ -58996,23 +59042,36 @@ function ballStep(dt){
     if(G.restart&&G.restart.taker===o){ // wait position
       B.x=o.x+o.fx*.55;B.z=o.z+o.fz*.55;B.y=BR;B.vx=B.vz=B.vy=0;return}
     const sp=hyp(o.vx,o.vz);const sprint=sp>7?1:0;
-    /* real dribbling is a series of touches: the ball leaves the foot, rolls, and is caught again.
-       Gluing it at a fixed offset is the single most "primitive" thing in the match, so the ball now
-       gets pushed ahead on a cadence that follows his speed, then the player closes it down again. */
-    o.tchT=(o.tchT||0)-dt;
-    if(o.tchT<=0){o.tchT=clamp(.5-sp*.026,.15,.5);o.push=clamp((o.push||0)+.13+sp*.032,.13,.5)*(0.85+0.3*rnd());}
-    o.push=(o.push||0)*Math.exp(-dt*6.5);
     /* close control vs knock-and-run: stopped, the ball sits at his feet; at full sprint it is
        pushed a metre and a half ahead and he has to run on to it. That contrast is the difference
        between a player who dribbles and a ball that is glued on. */
     /* the man on the stick gets the knock-and-run look; the AI keeps the tighter carry so the
        passing game he just approved does not fall apart around him */
-    const _base=o.human?(sp<1.2?.38:.38+Math.min(sp,9)*.115+(sprint?.35:0)):(.5+sp*.045+sprint*.2);
-    const off=Math.min(1.12,_base)+(o.push||0);
-    const sway=Math.sin(G.t*9+o.id)*.06*Math.min(1,sp/4);
-    const tx=o.x+o.fx*off-o.fz*sway,tz=o.z+o.fz*off+o.fx*sway;
-    const k=Math.min(1,dt*(sprint?10:16));
-    B.x+=(tx-B.x)*k;B.z+=(tz-B.z)*k;B.y=BR+Math.abs(Math.sin(G.t*9+o.id))*.03*Math.min(1,sp/3);B.vx=o.vx;B.vz=o.vz;B.vy=0;B.last=o;B.lastTeam=o.team;return}
+    /* the ball ROLLS between touches now instead of sliding along on a spring: it is pushed out of
+       his feet on the touch cadence, then it runs on its own friction until he catches up with it and
+       touches it again. That is the difference between a dribble and a ball welded to a boot. */
+    B.x+=B.vx*dt;B.z+=B.vz*dt;B.y=BR;B.vy=0;
+    const _d=hyp(B.x-o.x,B.z-o.z);
+    const reach=o.human?1.25:1.1;
+    o.tchT=(o.tchT||0)-dt;
+    if(_d<reach&&o.tchT<=0){
+      /* a touch: he plays it a stride ahead of himself and lets it run, and the harder he is going
+         the further ahead it goes. */
+      o.tchT=clamp(.5-sp*.026,.15,.5);
+      const lead=clamp(1.0+sp*.11,1.0,2.4)*(1+(o.push||0)*.8);
+      /* push it where he is going, not where he is facing: the facing lags a turn by most of a second,
+         and a ball knocked along the old facing leaves him chasing his own touch sideways */
+      const dl=sp>.6?sp:0,dx=dl?o.vx/dl:o.fx,dz=dl?o.vz/dl:o.fz;
+      B.vx=o.vx+dx*lead;B.vz=o.vz+dz*lead;
+      o.push=clamp(.13+sp*.032,0,.5)*(0.85+0.3*rnd());
+    }
+    {const bs=hyp(B.vx,B.vz);
+     if(bs>0){const dec=Math.min(bs,(2.2+bs*.45)*dt);B.vx-=B.vx/bs*dec;B.vz-=B.vz/bs*dec;if(bs<.05){B.vx=B.vz=0}}}
+    /* if it gets away from him it is loose, not his any more: possession stops being a boolean.
+       A grace window, so turning or slowing down does not hand the ball to whoever is nearest. */
+    o.looseT=(_d>1.3)?((o.looseT||0)+dt):0;
+    if(o.looseT>.45||_d>2.8){o.looseT=0;B.owner=null;B.passer=null;o.touchLock=.18;B.last=o;B.lastTeam=o.team;return}
+    B.last=o;B.lastTeam=o.team;return}
   B.passT+=dt;if(B.shotBy)B.shotT+=dt;
   B.x+=B.vx*dt;B.y+=B.vy*dt;B.z+=B.vz*dt;B.vy-=GR*dt;
   if(B.curl){B.vz+=B.curl*dt;B.curl*=Math.exp(-.45*dt);if(Math.abs(B.curl)<.06)B.curl=0}
@@ -60537,6 +60596,7 @@ function buildPlayers(gl,hd){
 const LOCO={on:true,lo:3.6,hi:5.8};
 function playAnim(p,want,v){
   const U=p.mdl;if(!U)return;
+  const sgn=(p.bp?-1:1);
   if(LOCO.on&&window.__loco!==false&&(want==='Jog'||want==='Sprint')&&U.A.Jog&&U.A.Sprint){
     const j=U.A.Jog,s=U.A.Sprint;
     const t=clamp((v-LOCO.lo)/(LOCO.hi-LOCO.lo),0,1);
@@ -60547,8 +60607,8 @@ function playAnim(p,want,v){
     }
     j.setEffectiveWeight(1-t);s.setEffectiveWeight(t);
     const gj=gaitFor(U,'Jog'),gs=gaitFor(U,'Sprint');
-    j.setEffectiveTimeScale(gj&&gj.v>.35?clamp(v/gj.v,GAIT.lo,GAIT.hi):clamp(v/4.8,.7,1.35));
-    s.setEffectiveTimeScale(gs&&gs.v>.35?clamp(v/gs.v,GAIT.lo,GAIT.hi):clamp(v/7.6,.8,1.3));
+    j.setEffectiveTimeScale(sgn*(gj&&gj.v>.35?clamp(v/gj.v,GAIT.lo,GAIT.hi):clamp(v/4.8,.7,1.35)));
+    s.setEffectiveTimeScale(sgn*(gs&&gs.v>.35?clamp(v/gs.v,GAIT.lo,GAIT.hi):clamp(v/7.6,.8,1.3)));
     U.curA=t<.5?j:s;
     return;
   }
@@ -60564,12 +60624,12 @@ function playAnim(p,want,v){
        under the body at exactly the speed the body moves forwards, so the clip is measured once
        and played at v/that speed. */
     const GG=gaitFor(U,want);
-    if(GG&&GG.v>.35)U.curA.setEffectiveTimeScale(clamp(v/GG.v,GAIT.lo,GAIT.hi));
-    else U.curA.setEffectiveTimeScale(want==='Sprint'?clamp(v/7.6,.8,1.3):want==='Jog'?clamp(v/4.8,.7,1.35):clamp(v/1.5,.6,1.6));
+    if(GG&&GG.v>.35)U.curA.setEffectiveTimeScale(sgn*clamp(v/GG.v,GAIT.lo,GAIT.hi));
+    else U.curA.setEffectiveTimeScale(sgn*(want==='Sprint'?clamp(v/7.6,.8,1.3):want==='Jog'?clamp(v/4.8,.7,1.35):clamp(v/1.5,.6,1.6)));
   }
-  else if(want==='Walk')U.curA.setEffectiveTimeScale(clamp(v/1.5,.6,1.6));
-  else if(want==='Jog')U.curA.setEffectiveTimeScale(clamp(v/4.8,.7,1.35));
-  else if(want==='Sprint')U.curA.setEffectiveTimeScale(clamp(v/7.6,.8,1.3));
+  else if(want==='Walk')U.curA.setEffectiveTimeScale(sgn*clamp(v/1.5,.6,1.6));
+  else if(want==='Jog')U.curA.setEffectiveTimeScale(sgn*clamp(v/4.8,.7,1.35));
+  else if(want==='Sprint')U.curA.setEffectiveTimeScale(sgn*clamp(v/7.6,.8,1.3));
 }
 const ONE={Pass:1,Shot:1,Slide:1,Jump:1,Dance:1,Hit:1,Celebrate:1};
 /* --- arm posture layer --- */
