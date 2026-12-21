@@ -391,7 +391,7 @@ input[type=range]{width:100%;accent-color:var(--neon)}
 /* action buttons */
 .ab{position:absolute;border-radius:20px;border:1px solid rgba(255,255,255,.16);color:#fff;font-weight:900;font-size:11.5px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.05;
-  box-shadow:0 10px 24px rgba(0,0,0,.42);backdrop-filter:blur(3px)}
+  box-shadow:0 10px 24px rgba(0,0,0,.42)}
 .ab i{font-style:normal;font-size:17px;line-height:1}
 .ab span{opacity:.92}
 .ab.dn{transform:scale(.95);filter:brightness(1.18)}
@@ -888,15 +888,64 @@ html.h2 #bRun span{color:#C6F432;font-weight:800}
 try{var q=location.search;
 if(!/[?&]hud2=0/.test(q))document.documentElement.classList.add('h2');
 if(/[?&]rotate=0/.test(q)){var _st=document.createElement('style');_st.textContent='#rotate{display:none!important}';document.head.appendChild(_st)}
+/* ?perf=1 puts a frame-cost overlay on screen so a single screenshot from his phone is a real measurement */
+try{if(/[?&]perf=1/.test(location.search)){
+  var _pb=document.createElement('div');_pb.id='perfbox';
+  _pb.style.cssText='position:fixed;bottom:6px;left:6px;z-index:2147483000;font:11px/1.35 monospace;color:#C6F432;background:rgba(4,7,16,.78);padding:3px 7px;border-radius:6px;direction:ltr;pointer-events:none;white-space:nowrap;max-width:none';
+  (document.body||document.documentElement).appendChild(_pb);
+  var _pv=setInterval(function(){var b=document.getElementById('perfbox');if(b){b.style.display='block';clearInterval(_pv)}},200);
+  setTimeout(function(){try{clearInterval(_pv)}catch(e){}},20000);
+}}catch(e){}
 /* lime is the default palette (their accent); ?theme=teal brings his 10 Dec teal back */
 if(!/[?&]theme=teal/.test(q))document.documentElement.classList.add('lime');}catch(e){}
 </script>
+<style>
+/* career entry: two save slots */
+.slots{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:560px;margin:0 auto 12px;width:100%}
+.slot{flex:1 1 200px;min-width:180px;display:flex;flex-direction:column;gap:6px;text-align:right;
+  background:linear-gradient(165deg,#122a2e,#0c1a1d);border:none;border-radius:12px;padding:12px 13px;color:var(--txt);
+  box-shadow:inset 0 0 0 1.5px rgba(34,211,184,.40)}
+.slot.empty{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14);color:#9aa4b5}
+.slot .sl-top{display:flex;align-items:center;gap:9px}
+.slot .sl-nm{font-weight:800;font-size:14px}
+.slot .sl-cl{font-size:11.5px;color:#9aa4b5}
+.slot .sl-meta{font-size:11.5px;color:#c9cfdb}
+.slot .sl-go{font-size:12px;font-weight:800;color:#C6F432}
+/* create wizard */
+.cw{display:flex;flex-direction:column;min-height:100%;padding:10px 14px 12px}
+.cwtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.cwtop h2{font-size:17px;font-weight:800;margin:0}
+.cwtop .btn{flex:0 0 auto}
+.cwdots{display:flex;gap:5px;margin-top:6px}
+.cwdots i{width:16px;height:4px;border-radius:2px;background:rgba(255,255,255,.16)}
+.cwdots i.on{background:#C6F432}
+.cwbody{display:flex;gap:10px;flex:1;min-height:0;align-items:flex-start}
+.cwform{flex:1;min-width:0;overflow:auto;padding-inline-end:2px}
+.cwcard{flex:0 0 158px;width:158px}
+.pcard{background:linear-gradient(170deg,#1b2b1a,#0e1a12);border:1px solid rgba(198,244,50,.35);border-radius:14px;padding:10px;text-align:center}
+.pcard .ov{font-size:30px;font-weight:900;line-height:1;color:#C6F432}
+.pcard .rl{font-size:11.5px;color:#cfe3b8;margin-top:3px}
+.pcard .fl{display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;margin-top:7px}
+.pcard .nm{font-size:13px;font-weight:800;margin-top:7px;line-height:1.2}
+.pcard .cl{font-size:11px;color:#9aa4b5;margin-top:3px;min-height:14px}
+.flag{display:inline-block;width:18px;height:12px;border-radius:2px;overflow:hidden;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+.flag i{display:block;height:33.33%}
+.cflag{display:flex;align-items:center;gap:6px;background:#0c0e13;border:1px solid var(--line);color:#c9cfdb;border-radius:11px;padding:8px 10px;font-size:12.5px}
+.cflag.on{border-color:#C6F432;color:#fff;background:rgba(198,244,50,.10)}
+.flaggrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+.clubcard{display:flex;gap:9px;align-items:center;background:#0c0e13;border:1px solid var(--line);border-radius:12px;padding:9px 10px;color:#c9cfdb;text-align:right;margin-bottom:7px;width:100%}
+.clubcard.on{border-color:#C6F432;background:rgba(198,244,50,.08);color:#fff}
+.clubcard .cc-n{font-weight:800;font-size:13px}
+.clubcard .cc-s{font-size:11px;color:#9aa4b5}
+.clubcard .cc-r{margin-inline-start:auto;font-weight:900;font-size:15px;color:#C6F432}
+</style>
 </head>
 <body>
 <div id="scr"></div>
 <canvas id="cv"></canvas>
 <div id="rotate"><svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="#C6F432" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M4 12a8 8 0 0 1 1.6-4.8M20 12a8 8 0 0 1-1.6 4.8"/></svg><div style="font-size:17px;font-weight:800">لف الموبايل</div><div style="font-size:11px;color:#8b96ab">اللعبة بتشتغل بالعرض بس</div></div>
 <div id="hud">
+
   <div id="sb">
     <div class="cst" id="sbHomeDot">ش</div>
     <span class="tn" id="sbHome">الفريق</span>
@@ -57662,7 +57711,7 @@ function newGame(cfg){
 function emptyStats(){return {apps:0,goals:0,assists:0,motm:0,ratingSum:0,ratingN:0,minutes:0,yellow:0,red:0,shots:0,saves:0,tackles:0,passes:0}}
 
 /* ---------- persistence ---------- */
-function save(S){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
+function save(S,key){try{localStorage.setItem(key||KEY,JSON.stringify(S));return true}catch(e){return false}}
 function migrate(S){
   S.settings=S.settings||{};
   const d={sndBall:true,sndCrowd:true,comm:true,commSize:1};
@@ -57681,8 +57730,8 @@ function migrate(S){
   if(!S.national)S.national={caps:0,goals:0,called:false};
   return S;
 }
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return migrate(s)}catch(e){}return null}
-function wipe(){try{localStorage.removeItem(KEY)}catch(e){}}
+function load(key){try{const s=JSON.parse(localStorage.getItem(key||KEY)||'null');if(s&&s.v===1)return migrate(s)}catch(e){}return null}
+function wipe(key){try{localStorage.removeItem(key||KEY)}catch(e){}}
 
 /* ---------- squad ---------- */
 function clubSquad(S,clubName,tier,seedOff){
@@ -58389,6 +58438,10 @@ function doPass(p,to,kind){ // kind: pass|lob|throw
     const arr=kind==='lob'?0:3.4, sp0=kind==='lob'?18:passSpeed(d0,arr);
     const tt=d0/Math.max(4,(sp0+arr)*.5);
     tx=to.x+to.vx*tt*(kind==='lob'?1.05:.95);tz=to.z+to.vz*tt*(kind==='lob'?1.05:.95);
+    /* a lead that would send the ball back behind the passer is not a pass to that man: a teammate
+       running towards you takes it at his feet, not two metres behind your own heels */
+    if(p.human){const dx0=to.x-p.x,dz0=to.z-p.z,dl0=hyp(dx0,dz0)||1,lx=tx-p.x,lz=tz-p.z,ll=hyp(lx,lz)||1;
+     if(ll>1e-6&&(lx*dx0+lz*dz0)/(ll*dl0)<.6){tx=to.x;tz=to.z}}
     const no=nearestOpp(to);if(no&&no[0]&&no[1]<3.4){const ax=tx-no[0].x,az=tz-no[0].z,al=hyp(ax,az)||1,k=Math.min(1.2,(3.4-no[1])*.25);tx+=ax/al*k;tz+=az/al*k}
     to.rcv=2.2;to.rcvX=tx;to.rcvZ=tz;}
   else{tx=p.x+p.fx*12;tz=p.z+p.fz*12}
@@ -58429,7 +58482,11 @@ function doShoot(p,power,aimZ,fin){
      shooting still feels like it does what he asked */
   /* shots were landing off target far too often: 5-10 attempts a match produced one goal and no
      saves at all, because the keeper never had to work. Tighter error so a shot tests him. */
-  let err=(1-p.shoot)*.34*press*run*(power>.85?1.2:1)+.015+dg*(p.human?.003:.006);
+  /* the man on the stick pays a third of the AI's spread: a shot that lands 3-4 m from where he
+     pointed is the same complaint as a pass that goes to the wrong man. Pressure, power and
+     distance still cost him accuracy - they just cost him about a metre, not the whole goal. */
+  let err=(p.human?((1-p.shoot)*.10*press*run*(power>.85?1.2:1)+.008+dg*.0015)
+                  :((1-p.shoot)*.34*press*run*(power>.85?1.2:1)+.015+dg*.006));
   let sp=12+20*power*(.62+.5*p.shoot);
   if(fin){err*=.5;sp*=.88}
   const lift=power<.3?.5+rnd()*.6:(.8+power*2.6+dg*.045)*(.6+rnd()*.7);
@@ -58441,16 +58498,42 @@ function doShoot(p,power,aimZ,fin){
   if(p.human){G.stat.shots++}G.events.push({t:G.t,type:'shot_'+p.team,dg:+dg.toFixed(1),by:p.idx,human:!!p.human,fin:!!fin});G.lastShot={team:p.team,dg:dg,t:G.t,human:!!p.human,fin:!!fin};
   G.lastKick={p:p,t:G.t,kind:'shot'};
 }
-function pickTarget(p,dx,dz,kind){ // human target: align with stick direction
-  const T=G.team[p.team];let best=null,bs=-9;
-  const hasDir=hyp(dx,dz)>.25;let ux=hasDir?dx/hyp(dx,dz):p.fx,uz=hasDir?dz/hyp(dx,dz):p.fz;
-  for(const q of T.pl){if(q===p)continue;const d=dist(p,q);if(d<3.5||d>(kind==='lob'?60:42))continue;
+function pickTarget(p,dx,dz,kind){ // human target: the stick is the instruction
+  /* Measured before this change: aiming the stick exactly at a teammate and pressing pass picked a
+     different man in 3 of 9 trials, and the aim cone was 57 degrees wide, so the direction was
+     barely more than a tiebreaker next to the "safest man" score. Now the search runs in three
+     cones, narrow to wide, and inside a cone ALIGNMENT decides - openness and distance only break
+     ties. If nobody is within 26 degrees of the stick it widens to 39, then to the old 57. */
+  const T=G.team[p.team];
+  const hasDir=hyp(dx,dz)>.25;const ux=hasDir?dx/hyp(dx,dz):p.fx,uz=hasDir?dz/hyp(dx,dz):p.fz;
+  const dmax=kind==='lob'?60:42;
+  const cands=[];
+  for(const q of T.pl){
+    if(q===p)continue;const d=dist(p,q);
+    if(d<1.6||d>dmax)continue;
     if(kind==='lob'&&d<10)continue;
-    const cx=(q.x-p.x)/d,cz=(q.z-p.z)/d;const cosA=cx*ux+cz*uz;if(cosA<.55)continue;
+    const cx=(q.x-p.x)/d,cz=(q.z-p.z)/d;const cosA=cx*ux+cz*uz;
+    if(cosA<=0)continue;
     const [,od]=nearestOpp(q);const lane=kind==='lob'?9:laneBlock(p,q.x,q.z,1);
-    let sc=cosA*3+Math.min(od,7)*.12+Math.min(lane,4)*.25-d*.012+(q.role==='GK'?-2.2:0);
-    if(sc>bs){bs=sc;best=q}}
-  return best}
+    cands.push({q:q,d:d,cosA:cosA,od:od,lane:lane});
+  }
+  for(const cone of [.9,.78,.55]){
+    let mx=-9;
+    for(const c of cands){if(c.cosA>=cone&&c.cosA>mx)mx=c.cosA}
+    if(mx<0)continue;
+    /* the most-aligned man wins; openness and distance only separate men who are within about six
+       degrees of each other from where he is pointing. The first version of this let a fat openness
+       bonus beat a better angle, which is exactly how a pass ends up with the wrong man. */
+    let best=null,bs=-9;
+    for(const c of cands){
+      if(c.cosA<cone||c.cosA<mx-.003)continue;
+      if(c.q.role==='GK'&&c.d<8)continue;
+      const sc=Math.min(c.od,7)*.10+Math.min(c.lane,4)*.20-c.d*.004+(c.q.role==='GK'?-2.2:0);
+      if(sc>bs){bs=sc;best=c.q}
+    }
+    if(best)return best;
+  }
+  return null}
 /* عرضية: ball whipped into the box to the best-placed teammate, or into the space if there is none */
 function crossTarget(p){
   const T=G.team[p.team];let best=null,bs=-99;
@@ -58483,7 +58566,16 @@ function doCross(p){
 }
 function humanKick(p,type,power,fin){ // used by human buttons
   const T=G.team[p.team];
-  if(type==='shoot'){const gz=hyp(IN.x,IN.z)>.3?clamp(IN.z*3.4,-3.3,3.3):null;doShoot(p,power,fin?null:gz,fin);return}
+  if(type==='shoot'){
+    /* the stick points at a spot on the goal line: intersect the stick ray with the line instead of
+       mapping it to a fixed +-3.4 m offset, so aiming at the near post from a wide angle aims at the
+       near post. Measured before: aimed corners landed a mean 3.4 m from the aim point at the goal. */
+    const gx0=T.dir*HW;let gz=null;
+    if(hyp(IN.x,IN.z)>.3){
+      const t0=(gx0-p.x)/(IN.x||1e-6);
+      if(t0>0)gz=clamp(p.z+IN.z*t0,-GHW+.35,GHW-.35);
+    }
+    doShoot(p,power,fin?null:gz,fin);return}
   let to=pickTarget(p,IN.x,IN.z,type==='lob'?'lob':'pass');
   /* a pass tap with nobody in the aim cone used to hoof the ball at 9 m/s at no one, which reads as
      "the pass button sometimes does something random". Fall back to the best available teammate
@@ -58516,7 +58608,7 @@ function tryTackle(d,o,slide){
     if(CT.on){setAnim(o,'Hit',CT.hit);o.vx+=d.fx*CT.shove;o.vz+=d.fz*CT.shove;
       window.__ctN=(window.__ctN||0)+1;window.__ctLast={k:'tackle',hit:CT.hit,shove:CT.shove}}
     if(d.human)G.stat.tkw++;if(o.human){G.stat.loss++;G.stat.tkl++}
-    setAnim(d,slide?'Slide':'Pass',.4);snd('tackle');return true}
+    setAnim(d,slide?'Slide':(d.mdl&&d.mdl.A&&d.mdl.A.Tackle_Stand?'Tackle_Stand':'Pass'),.4);snd('tackle');return true}
   else{
     /* a mistimed tackle takes the man instead of the ball. More likely off the ground, from
        behind, or against a player running at speed. This is what makes fouls exist at all. */
@@ -58890,7 +58982,11 @@ function movePlayer(p,tx,tz,sp,dt,sprint){
   const wantSp=d>.3?Math.min(maxv,Math.sqrt(2*DEC*Math.max(0,d-.3))+.9):0;
   if(d>.3&&cur>.6){
     const hx=dx/d,hz=dz/d,chx=vx/cur,chz=vz/cur;
-    const omega=4.8/(1+cur*.42),mx=omega*dt;
+    /* turn rate: the AI keeps the old curve. The man on the stick turns faster because at 4.8/(1+7.5*.42)
+       a 90 degree cut at sprint took 0.83 s measured - longer than it takes a defender two metres away
+       to close him down, so the plant outlived the chance. Target: ~0.45-0.5 s for 90 degrees at
+       sprint, which is a real player planting and going, not a cursor. */
+    const omega=(p.human?5.4:4.8)/(1+cur*(p.human?.16:.42)),mx=omega*dt;
     if(ang>mx){
       const sg=(chx*hz-chz*hx)>=0?1:-1,ca=Math.cos(mx*sg),sa=Math.sin(mx*sg);
       vx=(chx*ca-chz*sa)*cur;vz=(chx*sa+chz*ca)*cur;
@@ -59069,6 +59165,10 @@ function pickups(dt){
   let best=null,bd=1e9;
   for(const T of G.team)for(const p of T.pl){
     if(p.touchLock>0||p.stun>.3||p.sentOff)continue;
+    /* your own pass cannot come back to you: without this the passer re-collects a short pass the
+       moment his touch lock expires, so a pass to a man eight metres away reads as a bounce off
+       your own boot */
+    if(p.human&&B.passer===p&&B.passT<.45)continue;
     const dxy=hyp(p.x-B.x,p.z-B.z);
     if(p.role==='GK'){
       /* reach: a keeper covers more of the frame the earlier he reads the shot, so a diving keeper
@@ -59300,6 +59400,8 @@ function step(dt){
       p.touchLock=Math.max(0,p.touchLock-dt);p.animT=Math.max(0,p.animT-dt);
       if(p===sc&&cel.kind==='Arms'&&p.mdl&&p.mdl.A&&p.mdl.A.Celebrate){
         /* authored celebrate: arms-up run 0-1.15, knee slide 1.15-2.45, up into a bounce to 4.0 */
+        try{const UU=p.mdl;if(UU&&UU.A&&UU.A.CelA){UU.A.Celebrate=(cel.kind==='Slide'&&UU.A.CelB)?UU.A.CelB:((cel.kind==='Dance'&&UU.A.CelC)?UU.A.CelC:UU.A.CelA)}}catch(e){}
+        try{if(p.mdl&&p.mdl.A){const A2=p.mdl.A;A2.Celebrate=(cel.kind==='Arms'&&A2.__celAuth)?A2.__celAuth:((cel.kind==='Slide'&&A2.CelB)?A2.CelB:((cel.kind==='Dance'&&A2.CelC)?A2.CelC:A2.Celebrate))}}catch(e){}
         p.anim='Celebrate';p.animT=0;
         if(cel.t<1.45){movePlayer(p,clamp(p.x+p.fx*4.6*dt,-HW+1,HW-1),clamp(p.z+p.fz*4.6*dt,-HH+1,HH-1),.9,dt,false)}
         else movePlayer(p,p.x,p.z,0,dt,false);
@@ -59513,6 +59615,12 @@ const {FW,FH,HW,HH,GHW,GH,BR}=M;
 const $=s=>document.querySelector(s),clamp=(v,a,b)=>v<a?a:v>b?b:v,hyp=Math.hypot;
 let renderer,scene,cam,sunL,ballM,ring,ring2,stadiumGroup;
 let MODEL=null,players=[],blobs=[],camP={x:0,z:0},camInit=false,loaded={};
+/* the player model has its own tier, separate from scene detail (SET.q): every match starts on the
+   smoothest build and the governor steps down to lo6 and then lo4 on slow frames. */
+let modelTier=2;
+/* true while the model being built carries its own maps: full material path on, flat path off */
+let SHADE_ON=false;
+const MODEL_TIER=['ubm_lo4','ubm_lo7','ubm_nb1'];   /* high tier: the new base body */
 let curOpts=null,callbacks={},officials=[];
 const SKIN=[[1.2,1.1,1.04],[1,.93,.88],[.93,.8,.68],[.78,.6,.45],[.6,.42,.3],[.42,.28,.2],[.9,.72,.58]];
 const HAIRC=[0x1a120c,0x0e0b09,0x3a2616,0x2b1b10,0x6b4a2a,0x181210];
@@ -59531,20 +59639,23 @@ function pitchTex(hi){
      gameplay distance the old pair (#27652b / #357d37) washed out into one flat green.
      hi=false keeps the original 20 across-bands recipe for the cheap path. */
   const n=20;
-  x.fillStyle='#2b6e2f';x.fillRect(0,0,W,H);
+  x.fillStyle='#33521a';x.fillRect(0,0,W,H);
   if(hi){
     /* their orientation: bands run ACROSS the width, so the mow lines run along the pitch length
        and converge to the vanishing point at the gameplay camera. Contrast kept close to theirs. */
+    /* measured against their frame: our pitch rendered at (109,185,102) where theirs is
+       (101,115,42) - 70 brighter in green, 60 in blue, which is the mint plastic. Their turf is a
+       dark olive. The stripe pair is pushed toward olive and darkened to match. */
     const bw=W/n;
     for(let i=-1;i<=n;i++){const g=x.createLinearGradient(0,0,0,H);
-      if(i%2){g.addColorStop(0,'#37823a');g.addColorStop(.5,'#3b883e');g.addColorStop(1,'#35803a')}
-      else{g.addColorStop(0,'#27652b');g.addColorStop(.5,'#2a692d');g.addColorStop(1,'#26632a')}
+      if(i%2){g.addColorStop(0,'#3c6520');g.addColorStop(.5,'#416b24');g.addColorStop(1,'#3a631f')}
+      else{g.addColorStop(0,'#2b4a12');g.addColorStop(.5,'#2e4f15');g.addColorStop(1,'#294710')}
       x.fillStyle=g;x.fillRect(i*bw,0,bw+1,H)}
   }else{
     const bw=W/n;
     for(let i=-1;i<=n;i++){const g=x.createLinearGradient(0,0,0,H);
-      if(i%2){g.addColorStop(0,'#357d37');g.addColorStop(.5,'#3a853a');g.addColorStop(1,'#347b36')}
-      else{g.addColorStop(0,'#27652b');g.addColorStop(.5,'#2a6a2d');g.addColorStop(1,'#26632a')}
+      if(i%2){g.addColorStop(0,'#3a4c14');g.addColorStop(.5,'#3f5216');g.addColorStop(1,'#384a13')}
+      else{g.addColorStop(0,'#2a370b');g.addColorStop(.5,'#2d3b0d');g.addColorStop(1,'#283409')}
       x.fillStyle=g;x.fillRect(i*bw,0,bw+1,H)}
   }
   for(let i=0;i<2400;i++){x.fillStyle='rgba('+(i%2?'255,255,255':'0,40,0')+',.014)';x.fillRect(Math.random()*W,Math.random()*H,6+Math.random()*34,3+Math.random()*10)}
@@ -59595,102 +59706,7 @@ function crowdTex(){
   x.fillStyle=hg;x.fillRect(0,0,512,256);
   const t=tex(c,1);return t}
 /* ---- crowd canvas generator (tools/crowdtex.js, inlined) ---- */
-const CROWD_GEN=(function(){
-  function rng(seed){let s=seed>>>0;return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
-
-  const SKIN=['#e8c3a0','#d9a97f','#c08d61','#a06a44','#7d5133','#5d3c26','#efd0b4','#c9946a'];
-  const SHIRT=['#8f4a44','#3f5c86','#b9bec6','#a89152','#4e6f4c','#8d6a44','#6f7a88','#7a5f86',
-               '#96566f','#3e5a78','#a89b86','#5c6470','#7d3f42','#4d6a8a','#8b9099','#a08a58',
-               '#4a7573','#b6bcc4','#6b4a3a','#33556e'];
-  const HAIR=['#241c17','#33261d','#4a3728','#1c1a1a','#5b4632','#6d6a66','#2b2119'];
-
-  function mix(hex,dim){
-    let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
-    /* pull a quarter of the way to grey so the crowd sits behind the pitch instead of competing */
-    const y=0.299*r+0.587*g+0.114*b;r=r*0.74+y*0.26;g=g*0.74+y*0.26;b=b*0.74+y*0.26;
-    return 'rgb('+Math.round(r*dim)+','+Math.round(g*dim)+','+Math.round(b*dim)+')';
-  }
-
-  function figure(x,topY,s,dim,r,ctx,U){
-    const head=20*s*U, shW=(34+r()*10)*s*U;
-    const skin=mix(SKIN[(r()*SKIN.length)|0],dim);
-    const shirt=mix(SHIRT[(r()*SHIRT.length)|0],dim);
-    const hair=mix(HAIR[(r()*HAIR.length)|0],dim);
-    const tilt=(r()-.5)*0.14;
-    const headY=topY+head*1.05, shoulderY=headY+head*0.78;
-    const bodyBot=topY+head*5.0;
-    ctx.save();ctx.translate(x,0);ctx.rotate(tilt);
-    ctx.fillStyle=shirt;
-    ctx.beginPath();
-    ctx.moveTo(-shW,bodyBot);
-    ctx.lineTo(-shW*0.94,shoulderY+head*0.30);
-    ctx.quadraticCurveTo(-shW*0.80,shoulderY-head*0.10,-head*0.34,shoulderY-head*0.16);
-    ctx.lineTo(head*0.34,shoulderY-head*0.16);
-    ctx.quadraticCurveTo(shW*0.80,shoulderY-head*0.10,shW*0.94,shoulderY+head*0.30);
-    ctx.lineTo(shW,bodyBot);
-    ctx.closePath();ctx.fill();
-    ctx.fillStyle=skin;
-    ctx.fillRect(-head*0.30,headY+head*0.55,head*0.60,head*0.62);
-    ctx.beginPath();ctx.ellipse(0,headY,head*0.78,head*0.96,0,0,7);ctx.fill();
-    const hat=r()<0.16;
-    if(hat){
-      ctx.fillStyle=mix(['#7d3f42','#3f5c86','#4e6f4c','#2f2f33','#8b7a4a'][(r()*5)|0],dim);
-      ctx.beginPath();ctx.ellipse(0,headY-head*0.42,head*0.84,head*0.52,0,Math.PI,0);ctx.fill();
-      ctx.fillRect(-head*0.84,headY-head*0.50,head*1.68,head*0.16);
-    } else {
-      ctx.fillStyle=hair;
-      ctx.beginPath();ctx.ellipse(0,headY-head*0.34,head*0.80,head*0.60,0,Math.PI*1.02,Math.PI*1.98);ctx.fill();
-    }
-    ctx.fillStyle='rgba(8,11,16,0.22)';
-    ctx.beginPath();ctx.moveTo(-shW,bodyBot);ctx.lineTo(-shW*0.94,shoulderY+head*0.30);
-    ctx.quadraticCurveTo(-shW*0.80,shoulderY-head*0.10,-head*0.34,shoulderY-head*0.16);
-    ctx.lineTo(-head*0.10,shoulderY+head*0.2);ctx.lineTo(-shW*0.55,bodyBot);ctx.closePath();ctx.fill();
-    ctx.restore();
-  }
-
-  function drawCrowd(ctx,W,H,variant){
-    const r=rng(9137+variant*3571);
-    const U=H/512;
-    const bg=ctx.createLinearGradient(0,0,0,H);
-    bg.addColorStop(0,'#3a414c');bg.addColorStop(.55,'#454d59');bg.addColorStop(1,'#4e5763');
-    ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
-    for(let i=0;i<2600*U*U;i++){ctx.fillStyle='rgba(255,255,255,'+(0.015+r()*0.035)+')';
-      ctx.fillRect(r()*W,r()*H,2+r()*5,1+r()*3)}
-    const aisles=[];
-    for(let ax=180+r()*160;ax<W-160;ax+=760+r()*220){
-      const aw=(18+r()*10)*U;aisles.push([ax,aw]);
-      const g2=ctx.createLinearGradient(ax,0,ax+aw,0);
-      g2.addColorStop(0,'#1e242c');g2.addColorStop(.4,'#3a424e');g2.addColorStop(.8,'#333b46');g2.addColorStop(1,'#1c222a');
-      ctx.fillStyle=g2;ctx.fillRect(ax,0,aw,H);
-    }
-    const inAisle=(x)=>aisles.some(a=>x>a[0]-6&&x<a[0]+a[1]+6);
-
-    const ROWS=7;
-    for(let row=0;row<ROWS;row++){
-      const s=0.56+row*0.075;
-      const dim=0.74+row*0.045;
-      const bandTop=H*(0.012+row*0.128);
-      const step=(66*s+2)*U;
-      for(let x=-40;x<W+40;x+=step){
-        const px=x+(r()-.5)*step*0.45;
-        if(px<-30||px>W+30)continue;
-        if(inAisle(px))continue;
-        if(r()<0.035)continue;
-        const topY=bandTop+(r()-.5)*16*s*U;
-        figure(px,topY,s,dim,r,ctx,U);
-      }
-      const sh=ctx.createLinearGradient(0,bandTop+H*0.125,0,bandTop+H*0.185);
-      sh.addColorStop(0,'rgba(6,9,13,0)');sh.addColorStop(1,'rgba(6,9,13,0.14)');
-      ctx.fillStyle=sh;ctx.fillRect(0,bandTop+H*0.125,W,H*0.06);
-    }
-    const vg=ctx.createLinearGradient(0,H*0.86,0,H);
-    vg.addColorStop(0,'rgba(6,9,13,0)');vg.addColorStop(1,'rgba(6,9,13,0.34)');
-    ctx.fillStyle=vg;ctx.fillRect(0,H*0.86,W,H*0.14);
-    return ctx;
-  }
-  
-
-return {drawCrowd:drawCrowd};})();
+/* the old full-bowl crowd generator is gone: crowdRowTex is the only crowd path */
 function crowdBandTex(){
   /* one tile = 13 m of stand width and one row of seats. Figures 0.62 m apart, filling the row,
      with heads behind the front rank so the band reads as a mass rather than a picket fence */
@@ -59741,16 +59757,28 @@ function crowdBandTex(){
    builder skips i%15===7 and 8). This draws exactly that grid, so the crowd lines up with the geometry
    instead of drifting across it, one texture row is one stand row, and the repeat period is the bay
    (7.5 m), which reads as architecture rather than as a tiling texture. */
+function mixPal(a,b,pb){ /* weighted palette: pb of the entries come from b */
+  const n=40,out=[];
+  for(let i=0;i<n;i++) out.push((i/n)<pb?b[i%b.length]:a[(i*7)%a.length]);
+  return out;
+}
 function crowdRowTex(seed){
   const SEATS=12,W=1024,H=96,c=cv(W,H),x=c.getContext('2d');
   let s=(9137+seed*3571)>>>0;const r=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
   const px=W/SEATS;
   const g=x.createLinearGradient(0,0,0,H);
-  g.addColorStop(0,'#17231e');g.addColorStop(.5,'#1c2a24');g.addColorStop(1,'#22322a');
+  g.addColorStop(0,'#0e1712');g.addColorStop(.5,'#121c16');g.addColorStop(1,'#16231b');
   x.fillStyle=g;x.fillRect(0,0,W,H);
   /* weighted like their crowd: mostly dark coats, with lime/white/red/orange standing out of it */
   /* their crowd is mostly muted blues and greys; white and red are pops, not the body of it */
-  const KIT=['#2b3a4c','#33465c','#3d4a5a','#4a5568','#556274','#2f3d4e','#415268','#5a6678','#6b7787','#7b8798','#8d97a6','#a3acb9','#b9c1cc','#5b6b80','#3a4a5e','#4d5f76','#2e3a48','#6a7686','#8792a1','#3f4e61','#d3d9e2','#e8ecf2','#c0392b','#e04a33','#8f2f2f','#d94f3d','#c9d13f'];
+  /* measured against their stand: our crowd came out at saturation 0.11 where theirs is 0.49, which
+     is why ours reads as static. The palette keeps a muted majority but carries a real minority of
+     club colours, the way a real away end does. */
+  const MUTED=['#2b3a4c','#33465c','#3d4a5a','#4a5568','#556274','#2f3d4e','#415268','#5a6678','#6b7787','#7b8798','#8d97a6','#a3acb9','#b9c1cc','#5b6b80','#3a4a5e','#4d5f76','#2e3a48','#6a7686','#8792a1','#3f4e61'];
+  const COLOUR=['#d3d9e2','#e8ecf2','#ffffff','#f2c53d','#ffd34a','#c0392b','#e04a33','#d94f3d','#a52a2a','#c9d13f','#3f8fe0','#2f6fb0','#1f4fa0','#2e7d4f','#3aa0a0','#7a3fa0','#e04f80','#ef8a2f','#f4e6c4','#8d5a3b'];
+  /* measured: our stand sat at saturation 0.10 against their 0.49. 45% of the crowd now wears a
+     real colour, the rest stays muted, which is what a stand looks like from 40 m. */
+  const KIT=mixPal(MUTED,COLOUR,.45);
   const SKIN=['#e8c3a0','#d9a97f','#c08d61','#a06a44','#7d5133','#5d3c26'];
   const HAIR=['#241c17','#33261d','#4a3728','#1c1a1a','#5b4632','#2b2119'];
   const pick=a=>a[(r()*a.length)|0];
@@ -59758,7 +59786,7 @@ function crowdRowTex(seed){
      pitch instead of a wall of bright confetti */
   function dim(hex,k){
     let R=parseInt(hex.slice(1,3),16),G=parseInt(hex.slice(3,5),16),B=parseInt(hex.slice(5,7),16);
-    const y=.299*R+.587*G+.114*B;R=R*.86+y*.14;G=G*.86+y*.14;B=B*.86+y*.14;
+    const y=.299*R+.587*G+.114*B;R=R*.99+y*.01;G=G*.99+y*.01;B=B*.99+y*.01;
     return 'rgb('+Math.round(R*k)+','+Math.round(G*k)+','+Math.round(B*k)+')';
   }
   function person(cx,baseY,h,bw,kit,skin,hair){
@@ -59790,14 +59818,23 @@ function crowdRowTex(seed){
     for(let k=0;k<N;k++){
       const cx=(k+.5)*step+(r()-.5)*step*.7;
       const hh=rh*(.74+r()*.20), bw=step*(1.05+r()*.40);
-      drawP(cx,baseY+(r()-.5)*rh*.08,hh,bw,dim(pick(KIT),.82+r()*.24),dim(pick(SKIN),.80+r()*.18),dim(pick(HAIR),.86+r()*.14));
+      drawP(cx,baseY+(r()-.5)*rh*.08,hh,bw,dim(pick(KIT),.74+r()*.46),dim(pick(SKIN),.80+r()*.30),dim(pick(HAIR),.86+r()*.20));
     }
     /* a few shorter figures between the front ones, so the rows overlap the way theirs do */
     for(let k=0;k<11;k++){
       const cx=r()*W,hh=rh*(.52+r()*.16);
-      drawP(cx,baseY+rh*.12,hh,step*.98,dim(pick(KIT),.78),dim(pick(SKIN),.74),dim(pick(HAIR),.80));
+      drawP(cx,baseY+rh*.12,hh,step*.98,dim(pick(KIT),.94),dim(pick(SKIN),.90),dim(pick(HAIR),.96));
     }
-    x.fillStyle='rgba(5,9,15,.50)';x.fillRect(0,baseY+1,W,Math.max(2,rh*.05));
+    x.fillStyle='rgba(4,7,12,.62)';x.fillRect(0,baseY+1,W,Math.max(2,rh*.05));
+    /* dark gaps between people: their stand reads as people because the colour is broken up by
+       shadow, ours read as coloured static with none. A shadowed top band and scattered dark slivers
+       put the dark back without giving up the colour. */
+    const tgap=x.createLinearGradient(0,baseY-rh*.42,0,baseY-rh*.10);
+    tgap.addColorStop(0,'rgba(4,7,12,0)');tgap.addColorStop(1,'rgba(4,7,12,.42)');
+    x.fillStyle=tgap;x.fillRect(0,baseY-rh*.42,W,rh*.32);
+    for(let g2=0;g2<26;g2++){const gx=r()*W,gw=2+r()*5,gh=rh*(.45+r()*.45);
+      x.fillStyle='rgba(4,7,12,'+(0.35+r()*0.35).toFixed(2)+')';
+      x.fillRect(gx,baseY-gh,gw,gh)}
   }
   /* soft aisle where the stand builder leaves a two-seat gap (i%15===7,8): without it the geometry
      hole shows as a black slot. Drawn as a gradient so it reads as a gangway, not a seam. */
@@ -59808,28 +59845,45 @@ function crowdRowTex(seed){
   const sg=x.createLinearGradient(0,H-14,0,H);
   sg.addColorStop(0,'rgba(0,0,0,0)');sg.addColorStop(1,'rgba(8,12,18,.5)');
   x.fillStyle=sg;x.fillRect(0,H-14,W,14);
-  const t=tex(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;
+    /* the muted crowd: pull the whole row toward grey and dim it a touch, the way the older generator
+     looked, while keeping this texture's row structure and per-bay repeat */
+  try{
+    x.globalCompositeOperation='saturation';
+    x.fillStyle='rgba(128,128,128,0.06)';x.fillRect(0,0,W,H);
+    x.globalCompositeOperation='source-over';
+    x.fillStyle='rgba(16,22,30,0.06)';x.fillRect(0,0,W,H);
+  }catch(e){}
+const t=tex(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t;
 }
 function hoardingTex(){
-  /* Their band is a dark LED board carrying bright words, not solid colour blocks. Slim (about
-     1.1 m tall) and read at ~100 m, so one tile is 8 segments of ~6.4 m: the plane repeats every
-     51 m and the canvas is 128x24 per segment, which keeps the words from squashing. */
-  const SEGN=6,W=768,H=24,c=cv(W,H),x=c.getContext('2d');
-  const SEG=[['#ffd94a','PLAYER CAREER'],['#ff5a4a','Score Big Win'],['#ffffff','PLAYER CAREER'],
-             ['#4ad8ee','PLAY MOMO'],['#ffd94a','PLAYER CAREER'],['#e6ecf5','Score Big Win']];
+  /* Their band mixes both kinds: most panels are dark with a coloured word, two or three are full
+     bright colour with white type. Measured on their frame the band averages luminance 116 and
+     saturation 0.59; all-dark panels gave us 79 / 0.33, all-bright gave 121 / 0.37. Five dark
+     panels plus two bright ones lands between. Seven varied sponsors per 38 m tile. */
+  const SEGN=7,W=1344,H=40,c=cv(W,H),x=c.getContext('2d');
+  const SEG=[['#e8402e','MOMO',1],['#ffd23f','NILE AIR',0],['#22b8d8','PLAY WITH PASSION',1],
+             ['#9dbcff','ALEX BANK',0],['#d9a8ff','ZAMAN',0],['#7fe8b0','DELTA',0],
+             ['#ffffff','CAIRO COLA',0]];
   x.fillStyle='#0a1017';x.fillRect(0,0,W,H);
   const sw=W/SEGN;
   SEG.forEach(function(sg,i){
-    x.fillStyle=i%2?'#080d14':'#0d1520';x.fillRect(Math.floor(i*sw),0,Math.ceil(sw)+1,H);
-    x.fillStyle='rgba(255,255,255,.12)';x.fillRect(Math.floor(i*sw),0,1,H);
+    const x0=Math.floor(i*sw),w=Math.ceil(sw),bright=!!sg[2];
+    x.fillStyle=bright?sg[0]:(i%2?'#121d28':'#16232f');x.fillRect(x0,0,w,H);
+    const g=x.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,bright?'rgba(255,255,255,.18)':'rgba(255,255,255,.07)');
+    g.addColorStop(.5,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.30)');
+    x.fillStyle=g;x.fillRect(x0,0,w,H);
+    if(!bright){x.fillStyle=sg[0];x.fillRect(x0+4,5,5,H-12);}
+    x.fillStyle='rgba(255,255,255,.12)';x.fillRect(x0,0,1,H);
+    x.fillStyle='rgba(0,0,0,.55)';x.fillRect(x0,H-3,w,3);
     x.textAlign='center';x.textBaseline='middle';
-    x.fillStyle=sg[0];
-    let fs=19;x.font='bold '+fs+'px Arial';
+    x.fillStyle=bright?'#ffffff':sg[0];
+    let fs=26;x.font='bold '+fs+'px Arial';
     const tw=x.measureText(sg[1]).width;
-    if(tw>sw*0.9){fs=fs*(sw*0.9)/tw;x.font='bold '+fs.toFixed(1)+'px Arial'}
-    x.fillText(sg[1],i*sw+sw/2,H/2+1);
+    if(tw>sw*0.78){fs=fs*(sw*0.78)/tw;x.font='bold '+fs.toFixed(1)+'px Arial'}
+    x.fillText(sg[1],x0+w/2+4,H/2-1);
   });
-  const t=tex(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=4;return t;
+  const t=tex(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.anisotropy=8;return t;
 }
 function adTex(){const c=cv(512,32),x=c.getContext('2d');
   x.fillStyle='#0b1018';x.fillRect(0,0,512,32);
@@ -59979,21 +60033,92 @@ function ensureGrade(sc0){
   gradeMat.uniforms.uAspect.value=w/Math.max(1,h);
 }
 function renderGrade(){
-  if(window.__nograde){renderer.setRenderTarget(null);renderer.render(scene,cam);return}
-  const gq=(typeof SET!=='undefined'&&SET.q!=null)?SET.q:2;
-  if(gq<=0){renderer.setRenderTarget(null);renderer.render(scene,cam);return}
-  ensureGrade(gq<2?.75:1);
-  renderer.setRenderTarget(gradeRT);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(gradeScene,gradeCam);
+  /* the grade pass is gone: it was a whole extra full-resolution render target plus a fullscreen
+     quad every frame. The look it added is gone with it; the renderer already tone-maps (ACES) and
+     outputs sRGB, and the pitch/kit colours were authored against that, so this is the honest cut. */
+  renderer.setRenderTarget(null);
+  renderer.render(scene,cam);
+  sceneInfo={calls:renderer.info.render.calls,tris:renderer.info.render.triangles};
+}
+/* ---------- static batching: dozens of props were each costing a draw call to draw nothing ----------
+   Merge every static, opaque, non-skinned mesh in the stadium that shares a material into one geometry.
+   Transparent things (nets, decals) keep their own draw so their order does not change, and ?batch=0
+   turns the whole pass off. */
+function batchStatic(){
+  if(/[?&]batch=0/.test(location.search))return 0;
+  if(!stadiumGroup)return 0;
+  stadiumGroup.updateMatrixWorld(true);
+  const byKey=new Map();
+  stadiumGroup.traverse(o=>{
+    if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh)return;
+    const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;
+    const m=o.material;if(!m||Array.isArray(m))return;
+    if(m.transparent||(m.alphaTest&&m.alphaTest>0))return;
+    const key=m.uuid+'|'+(g.index?'i':'n')+'|'+Object.keys(g.attributes).sort().join(',');
+    if(!byKey.has(key))byKey.set(key,{mat:m,geos:[],meshes:[]});
+    const e=byKey.get(key);
+    e.geos.push(g.clone().applyMatrix4(o.matrixWorld));
+    e.meshes.push(o);
+  });
+  let before=0,after=0;
+  for(const e of byKey.values()){
+    if(e.meshes.length<2){e.geos.forEach(g=>g.dispose());continue}
+    const merged=BGU.mergeBufferGeometries(e.geos,false);
+    e.geos.forEach(g=>g.dispose());
+    if(!merged)continue;
+    const mm=new THREE.Mesh(merged,e.mat);
+    mm.frustumCulled=false;mm.castShadow=e.meshes[0].castShadow;mm.receiveShadow=e.meshes[0].receiveShadow;
+    mm.name='batched';
+    stadiumGroup.add(mm);
+    for(const o of e.meshes)if(o.parent)o.parent.remove(o);
+    before+=e.meshes.length;after+=1;
+  }
+  return {before,after};
 }
 /* ---------- render budget: our version of their RenderBudget (asomy/js/timing.js).
    Their lever is the pixel ratio, not the textures: level 2 draws at min(dpr,1.75), level 1 at 1.25.
    We were drawing at 0.8x CSS pixels on mobile, which is why the picture read soft. */
+let sceneInfo={calls:0,tris:0};
 const PR_STEPS=[1.75,1.25,1.0];let prIdx=0,prSlow=0,prWarm=0,prSawFast=0;
 function prApply(){if(!renderer)return;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,PR_STEPS[prIdx]));
   renderer.setSize(innerWidth,innerHeight,false);
   const _q=document.getElementById('qline');
   if(_q)_q.textContent=renderer.getPixelRatio().toFixed(2)+'x'+(prIdx>0?' (تلقائي)':'');}
+/* ---------- self care on a weak phone: no setting for the player to find ----------
+   1) frames over 25 ms for ~2 s  -> drop the pixel ratio (1.75 -> 1.25 -> 1.0)
+   2) still slow after the ratio floor -> drop the full-screen grade pass, which is a whole extra
+      full-resolution fill every frame
+   3) still slow -> step the scene quality down for the next match (crowd/props), q=0 is the floor
+   Every step is logged to the perf overlay so a screenshot from his phone tells us which one fired. */
+let degGrade=0,degQ=0,degSlow=0,degWarm=0;
+function perfTick(dt){
+  const e=document.getElementById('perfbox');
+  if(e&&e.style.display!=='none'){
+    perfAcc=(perfAcc||0)+dt;perfN=(perfN||0)+1;
+    if(perfAcc>=.25){
+      const info={calls:sceneInfo.calls,triangles:sceneInfo.tris};
+      e.textContent='FPS '+(perfN/perfAcc).toFixed(0)+' · '+(1000*perfAcc/perfN).toFixed(0)+' ms'+
+        ' · draws '+info.calls+' · tris '+(info.triangles/1000).toFixed(0)+'k'+
+        ' · ratio '+(renderer?renderer.getPixelRatio().toFixed(2):'?')+
+        ' · q '+((typeof SET!=='undefined'&&SET.q!=null)?SET.q:'?')+
+        ' · degrade '+(degGrade?'grade ':'')+(degQ?('q-'+degQ):'')+(degSlow?(' slow '+degSlow.toFixed(1)+'s'):'');
+      perfAcc=0;perfN=0;
+    }
+  }
+  if(!renderer||G.mode!=='play')return;
+  degWarm+=dt;
+  if(degWarm<3)return;              /* shader compile and the first uploads are not the phone's fault */
+  if(dt>.025)degSlow+=dt;else degSlow=Math.max(0,degSlow-dt*.5);
+  if(degSlow>2){
+    degSlow=0;
+    if(prIdx<PR_STEPS.length-1){prIdx++;prApply();}
+    else if(!degGrade){degGrade=1;window.__nograde=1;}
+    else if((SET.q==null?2:SET.q)>0){SET.q=(SET.q==null?2:SET.q)-1;degQ++;}
+    else if(modelTier>0&&!window.__model){modelTier--;modelTierSwap();}
+  }
+}
+let perfAcc=0,perfN=0;
 function qmTick(dt){
   if(!renderer||prIdx>=PR_STEPS.length-1)return;
   if(G.mode!=='play'){prSlow=Math.max(0,prSlow-dt*.5);return}
@@ -60011,7 +60136,7 @@ function buildScene(q){
   if(!renderer){
     renderer=new THREE.WebGLRenderer({canvas:$('#cv'),antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
     renderer.outputEncoding=THREE.sRGBEncoding;
-    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
+    renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;
   }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,PR_STEPS[prIdx]));
   renderer.setSize(innerWidth,innerHeight,false);
@@ -60153,10 +60278,7 @@ function buildScene(q){
   if(riserGeos.length)mergeInto(riserGeos,new THREE.MeshLambertMaterial({color:0x2b323d,side:THREE.DoubleSide}));
   for(let rk=0;rk<3;rk++){
     if(!rakeGeos[rk].length)continue;
-    let tt;
-    if(_crowdHi){ tt=crowdRowTex(rk+1); }
-    else{ const cc=cv(2048,960);CROWD_GEN.drawCrowd(cc.getContext('2d'),2048,960,rk+1);
-      tt=tex(cc);tt.wrapS=THREE.RepeatWrapping;tt.wrapT=THREE.RepeatWrapping;tt.anisotropy=8; }
+    let tt=crowdRowTex(rk+1);   /* one crowd path: the row-aligned texture carries the muted palette */
     mergeInto(rakeGeos[rk],new THREE.MeshLambertMaterial({map:tt,side:THREE.DoubleSide})).name='crowdRake'+rk;
   }
   mergeInto(ledgeGeos,new THREE.MeshLambertMaterial({color:0x3b434d,side:THREE.DoubleSide}));
@@ -60175,7 +60297,7 @@ function buildScene(q){
       /* flip=false: the material is FrontSide, so the face we see is the front face and its texture
          must not be mirrored. The old (S.ox+S.oz)>0 condition was true for the +x stand, which is
          the band behind the goal in the celebration shot: that is the mirrored red hoarding. */
-      pushPlane(adWallGeos,w,1.15,S.x-S.ox*4,1.02,S.z-S.oz*4,S.ry,0,Math.max(1,Math.round(w/38)),1,0,false);
+      pushPlane(adWallGeos,w,1.40,S.x-S.ox*4,1.14,S.z-S.oz*4,S.ry,0,Math.max(1,Math.round(w/38)),1,0,false);
     }
     /* FrontSide, not DoubleSide: a text board drawn from behind reads mirrored, which is what showed up
        from the celebration camera. A board whose normal points the wrong way now disappears instead of
@@ -60298,6 +60420,7 @@ function buildScene(q){
   if(renderer.shadowMap.enabled)blobs.forEach(b=>{b.visible=false});
   ring=new THREE.Mesh(new THREE.RingGeometry(.62,.82,28),new THREE.MeshBasicMaterial({color:0xffd740,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;scene.add(ring);
   ring2=new THREE.Mesh(new THREE.RingGeometry(.45,.62,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}));ring2.rotation.x=-Math.PI/2;ring2.position.y=.06;ring2.visible=false;scene.add(ring2);
+  try{const bs=batchStatic();if(bs&&bs.before)console.log('batch',bs.before,'->',bs.after);}catch(e){console.error('batch',e&&e.message)}
 }
 
 
@@ -60499,6 +60622,8 @@ function lookHands(m,B){
   return true;
 }
 /* ---------- models ---------- */
+if(/[?&]lo3=1/.test(location.search))window.__lo3=1;
+{const mm=/[?&]model=([a-z0-9_]+)/.exec(location.search);if(mm)window.__model=mm[1]}
 function loadModel(name,cb,err){
   if(loaded[name]){cb(loaded[name]);return}
   fetch('models/'+name+'.glb').then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.arrayBuffer()}).then(buf=>{
@@ -60507,7 +60632,13 @@ function loadModel(name,cb,err){
       let body=null;gl.scene.updateMatrixWorld(true);gl.scene.traverse(x=>{if(x.isSkinnedMesh&&x.name==='SuperHero_Male')body=x});
       const bb=new THREE.Box3(),pos=body.geometry.attributes.position,v=new THREE.Vector3();
       for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i).applyMatrix4(body.matrixWorld);bb.expandByPoint(v)}
-      gl.H=bb.max.y-bb.min.y;gl.ymin=bb.min.y;loaded[name]=gl;cb(gl)},e=>err&&err(e))
+      gl.H=bb.max.y-bb.min.y;gl.ymin=bb.min.y;
+      /* a model that ships its own maps (the new base body) takes the full material path:
+         textured body and head, standard-lit kit. Models without maps keep today's flat path. */
+      /* the model says so itself (glTF root extras.mpcShade): a model without the marker keeps
+         exactly today's flat path, whatever textures it happens to carry */
+      try{gl.__tex=!!(gl.parser&&gl.parser.json&&gl.parser.json.extras&&gl.parser.json.extras.mpcShade)}catch(e){gl.__tex=false}
+      loaded[name]=gl;cb(gl)},e=>err&&err(e))
   }).catch(e=>err&&err(e))
 }
 const MATS={};
@@ -60528,7 +60659,7 @@ function numTex(n,ink,halo){
   x.fillStyle=ink;x.fillText(String(n),S2/2,86);
   const t=tex(c);t.anisotropy=8;return t;
 }
-function kitMats(ti,gk,num){const k=M.KITS[ti];const key=ti+(gk?'g':'')+(num||'');
+function kitMats(ti,gk,num){const k=M.KITS[ti];const key=ti+(gk?'g':'')+(num||'')+(SHADE_ON?'s':'');
   if(MATS[key])return MATS[key];
   const sh=gk?(ti===0?0x1fae4b:0xf59e0b):k[0],sk=gk?(ti===0?0x14532d:0x7c4a03):k[2];
   /* the renderer treats material colours as linear and converts on output, so a raw sRGB hex
@@ -60540,7 +60671,9 @@ function kitMats(ti,gk,num){const k=M.KITS[ti];const key=ti+(gk?'g':'')+(num||''
   const L=c=>{const col=(c&&c.isColor)?c.clone():new THREE.Color(c);
     if(col.getHex()===0xffffff)return col;
     const hsl={};col.getHSL(hsl);col.setHSL(hsl.h,Math.min(1,hsl.s*1.2),hsl.l);return col};
-  const mk=c=>new THREE.MeshLambertMaterial({color:L(c),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-1.2});
+  const mk=c=>SHADE_ON
+    ? new THREE.MeshStandardMaterial({color:L(c),side:THREE.DoubleSide,roughness:.88,metalness:0,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-1.2})
+    : new THREE.MeshLambertMaterial({color:L(c),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1.2,polygonOffsetUnits:-1.2});
   /* shorts in the shirt's colour family, 25% darker: a 50 px figure then reads as one block of
      kit colour instead of pale white shorts with tan legs under them */
   const dk=c=>{const col=(c&&c.isColor)?c.clone():new THREE.Color(c);col.multiplyScalar(.75);return col};
@@ -60566,6 +60699,7 @@ function makePlayer(gl,p,hd){
   let LOOKFIT=null;
   if(LOOK.on){try{lookHands(m,B)}catch(e){console.error('LOOK hands',e&&e.message)}
     try{LOOKFIT=headFit(m,B);window.__fitH=LOOKFIT?LOOKFIT.h.map(x=>+x.toFixed(4)):null}catch(e){console.error('LOOK fit',e&&e.message)}}
+  SHADE_ON=!!(gl&&gl.__tex);
   const km=kitMats(p.team,p.role==='GK',p.num);
   const sk=SKIN[p.skin%SKIN.length];const skinC=new THREE.Color(Math.min(.72,sk[0]*.40),Math.min(.50,sk[1]*.30),Math.min(.40,sk[2]*.23));
   const hairC=HAIRC[(p.hair!=null?p.hair:p.id*3)%HAIRC.length],hs=['Hair0','Hair1','Hair2'][(p.hair!=null?p.hair:p.id)%3];
@@ -60575,49 +60709,76 @@ function makePlayer(gl,p,hd){
        the look module is on: in this rig they are all hair variants. */
     if(LOOK.on&&!x.isSkinnedMesh){x.visible=false;return}   /* the plain duplicate that draws the seam */
     if(nm==='Shirt')x.material=km.shirt;else if(nm==='Shorts')x.material=km.shorts;else if(nm==='Socks')x.material=km.socks;
-    else if(nm==='SuperHero_Male'){const mt=new THREE.MeshLambertMaterial({color:skinC,polygonOffset:true,polygonOffsetFactor:2.6,polygonOffsetUnits:2.6});x.material=mt}
+    else if(nm==='SuperHero_Male'){
+      if(SHADE_ON){if(x.material){x.material.polygonOffset=true;x.material.polygonOffsetFactor=2.6;x.material.polygonOffsetUnits=2.6}}
+      else{const mt=new THREE.MeshLambertMaterial({color:skinC,polygonOffset:true,polygonOffsetFactor:2.6,polygonOffsetUnits:2.6});x.material=mt}}
+    else if(nm==='Hands'){x.material=new THREE.MeshLambertMaterial({color:p.role==='GK'?0xd8dde3:skinC})}
     else if(/^Hair\d$/.test(nm)){x.visible=(!LOOK.on||!LOOK.hair)&&nm===hs;
       x.material=new THREE.MeshLambertMaterial({color:hairC,side:THREE.DoubleSide});x.castShadow=false}
     else if(nm==='Eyebrows'||nm==='Eyes'){x.visible=hd;x.castShadow=false}
+    /* three.js drops the dot from a glTF node name, so 'Face.001' arrives as 'Face001' */
+    else if(nm==='Face'||nm==='Face001'){const eye=(nm==='Face001');x.material=new THREE.MeshLambertMaterial({color:eye?0x171b21:hairC});x.castShadow=false}
     else if(nm==='Boots'){x.material=new THREE.MeshLambertMaterial({color:p.team===0?0x111111:0x222222})}
     else if(nm==='Mannequin'){x.visible=false}
   });
   // one skinned draw for the body parts: bake each part's colour into vertex colours
   {
     const parts=[];
-    m.traverse(x=>{if(x.isSkinnedMesh&&x.visible&&x.geometry&&x.skeleton&&!/^(Eyes|Eyebrows)$/.test(x.name))parts.push(x)});
+    m.traverse(x=>{if(x.isSkinnedMesh&&x.visible&&x.geometry&&x.skeleton&&!/^(Eyes|Eyebrows)$/.test(x.name)
+      &&!(SHADE_ON&&/^SuperHero_Male$/.test(x.name)))parts.push(x)});
     if(parts.length>1){
-      const keep=['position','normal','uv','skinIndex','skinWeight','color'];
-      const geos=[];
+      /* merge by hand: the parts do not share attribute types (some skinIndex are Uint16, some
+         Float32), so a generic merge returns null and silently leaves five meshes per player.
+         Normalise every attribute into one buffer set, then one SkinnedMesh binds to the same skeleton. */
+      const WHITE=new THREE.Color(0xffffff);
+      let vTot=0,iTot=0;
+      const preps=[];
       for(const x of parts){
-        let g2=x.geometry.index?x.geometry.toNonIndexed():x.geometry.clone();
-        const n=g2.attributes.position.count;
-        if(!g2.attributes.uv){const u=new Float32Array(n*2);g2.setAttribute('uv',new THREE.BufferAttribute(u,2))}
-        if(!g2.attributes.normal)g2.computeVertexNormals();
-        /* the base body sits a hair inside the kit shells, otherwise the shirt, shorts and socks
-           lose the depth test against it at distance and every player reads as bare skin */
-        if(x.name==='SuperHero_Male'){
-          const pa=g2.attributes.position,na=g2.attributes.normal;
-          for(let i=0;i<pa.count;i++)pa.setXYZ(i,pa.getX(i)-na.getX(i)*.016,pa.getY(i)-na.getY(i)*.016,pa.getZ(i)-na.getZ(i)*.016);
+        const g0=x.geometry,n=g0.attributes.position.count,gi=g0.index;
+        preps.push({x,g0,n,base:vTot});
+        vTot+=n;iTot+=gi?gi.count:n;
+      }
+      const P=new Float32Array(vTot*3),NR=new Float32Array(vTot*3),UV=new Float32Array(vTot*2),
+            SI=new Uint16Array(vTot*4),SW=new Float32Array(vTot*4),CL=new Float32Array(vTot*3);
+      for(const q of preps){
+        const a=q.g0.attributes,n=q.n,base=q.base;
+        const col=(q.x.material&&q.x.material.color)?q.x.material.color:WHITE;
+        for(let i=0;i<n;i++){
+          const o=(base+i)*3,o2=(base+i)*2,o4=(base+i)*4;
+          let px=a.position.getX(i),py=a.position.getY(i),pz=a.position.getZ(i);
+          if(q.x.name==='SuperHero_Male'&&a.normal){px-=a.normal.getX(i)*.016;py-=a.normal.getY(i)*.016;pz-=a.normal.getZ(i)*.016}
+          P[o]=px;P[o+1]=py;P[o+2]=pz;
+          if(a.normal){NR[o]=a.normal.getX(i);NR[o+1]=a.normal.getY(i);NR[o+2]=a.normal.getZ(i)}
+          if(a.uv){UV[o2]=a.uv.getX(i);UV[o2+1]=a.uv.getY(i)}
+          if(a.skinIndex){SI[o4]=a.skinIndex.getX(i);SI[o4+1]=a.skinIndex.getY(i);SI[o4+2]=a.skinIndex.getZ(i);SI[o4+3]=a.skinIndex.getW(i)}
+          if(a.skinWeight){SW[o4]=a.skinWeight.getX(i);SW[o4+1]=a.skinWeight.getY(i);SW[o4+2]=a.skinWeight.getZ(i);SW[o4+3]=a.skinWeight.getW(i)}
+          CL[o]=col.r;CL[o+1]=col.g;CL[o+2]=col.b;
         }
-        const col=(x.material&&x.material.color)?x.material.color:new THREE.Color(0xffffff);
-        const arr=new Float32Array(n*3);
-        for(let i=0;i<n;i++){arr[i*3]=col.r;arr[i*3+1]=col.g;arr[i*3+2]=col.b}
-        g2.setAttribute('color',new THREE.BufferAttribute(arr,3));
-        for(const k of Object.keys(g2.attributes))if(keep.indexOf(k)<0)g2.deleteAttribute(k);
-        geos.push(g2);
       }
-      const mg=BGU.mergeBufferGeometries(geos,false);
-      geos.forEach(g2=>g2.dispose());
-      if(mg){
-        const src=parts[0];
-        const sm=new THREE.SkinnedMesh(mg,new THREE.MeshLambertMaterial({vertexColors:true}));
-        sm.name='MergedBody';sm.frustumCulled=false;sm.castShadow=true;sm.receiveShadow=false;
-        sm.bindMode=src.bindMode;sm.bindMatrix.copy(src.bindMatrix);sm.bindMatrixInverse.copy(src.bindMatrixInverse);
-        sm.skeleton=src.skeleton;sm.bind(src.skeleton,src.bindMatrix);
-        src.parent.add(sm);
-        for(const x of parts)if(x.parent)x.parent.remove(x);
+      const IDX=(vTot>65535)?new Uint32Array(iTot):new Uint16Array(iTot);
+      let io=0;
+      for(const q of preps){
+        const gi=q.g0.index;
+        if(gi){for(let i=0;i<gi.count;i++)IDX[io+i]=gi.getX(i)+q.base;io+=gi.count}
+        else{for(let i=0;i<q.n;i++)IDX[io+i]=q.base+i;io+=q.n}
       }
+      const mg=new THREE.BufferGeometry();
+      mg.setAttribute('position',new THREE.BufferAttribute(P,3));
+      mg.setAttribute('normal',new THREE.BufferAttribute(NR,3));
+      mg.setAttribute('uv',new THREE.BufferAttribute(UV,2));
+      mg.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(SI,4));
+      mg.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4));
+      mg.setAttribute('color',new THREE.BufferAttribute(CL,3));
+      mg.setIndex(new THREE.BufferAttribute(IDX,1));
+      const src=parts[0];
+      const sm=new THREE.SkinnedMesh(mg,SHADE_ON
+        ? new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:0})
+        : new THREE.MeshLambertMaterial({vertexColors:true}));
+      sm.name='MergedBody';sm.frustumCulled=false;sm.castShadow=true;sm.receiveShadow=false;
+      sm.bindMode=src.bindMode;sm.bindMatrix.copy(src.bindMatrix);sm.bindMatrixInverse.copy(src.bindMatrixInverse);
+      sm.skeleton=src.skeleton;sm.bind(src.skeleton,src.bindMatrix);
+      src.parent.add(sm);
+      for(const x of parts)if(x.parent)x.parent.remove(x);
     }
   }
   // squad number on the back, parented to the mid-spine bone so it rides the torso
@@ -60739,10 +60900,34 @@ function makePlayer(gl,p,hd){
       gl.__cel=new THREE.AnimationClip('Celebrate',4.0,tracks);
     }
     if(gl.__cel){const a2=mixer.clipAction(gl.__cel);a2.setLoop(THREE.LoopOnce,1);a2.clampWhenFinished=true;A.Celebrate=a2}
+    /* CC0 celebrations, keyed here on our own skeleton: arms-wide jump, knee slide, dance beat */
+    ['A','B','C'].forEach(function(k){const c=A['Celebrate_'+k];if(c){c.setLoop(THREE.LoopOnce,1);c.clampWhenFinished=true;A['Cel'+k]=c}});
+    if(A.Celebrate)A.__celAuth=A.Celebrate;
   }catch(e){}
 
   scene.add(g);
   return{g,m,mixer,A,cur:'Idle',curA:A.Idle}
+}
+function applyUAL(){
+  if(!UAL)return 0;
+  const map={Idle:'Idle_Loop',Jog:'Jog_Fwd_Loop',Sprint:'Sprint_Loop',Walk:'Walk_Loop'};
+  let n=0;
+  for(const p of players){
+    const U=p.mdl;if(!U||!U.mixer||!U.A)continue;
+    for(const k in map){
+      const clip=UAL[map[k]];if(!clip)continue;
+      const a=U.mixer.clipAction(clip);
+      a.setLoop(THREE.LoopRepeat,Infinity);a.enabled=true;a.setEffectiveWeight(1);
+      const wasCur=(U.curA===U.A[k]);
+      U.A[k]=a;n++;
+      if(wasCur){U.curA=a;U.cur=(k==='Idle'?'Idle':'loco')}
+    }
+    try{U.mixer.stopAllAction()}catch(e){}
+    const start=(U.cur==='Idle'||!U.cur)?U.A.Idle:U.A.Jog;
+    if(start){start.reset();start.setEffectiveWeight(1);start.play();U.curA=start;U.cur=(start===U.A.Idle?'Idle':'loco')}
+    else if(U.A.Idle){U.A.Idle.reset();U.A.Idle.play();U.curA=U.A.Idle;U.cur='Idle'}
+  }
+  return n;
 }
 function buildPlayers(gl,hd){
   for(const p of players){const U=p.mdl;if(!U)continue;
@@ -60753,6 +60938,17 @@ function buildPlayers(gl,hd){
     scene.remove(U.g)}
   players=[];
   for(const T of G.team)for(const p of T.pl){p.mdl=makePlayer(gl,p,hd);players.push(p)}
+}
+let tierSwapping=0;
+function modelTierSwap(){
+  const nm=MODEL_TIER[modelTier];
+  if(!nm||tierSwapping)return 0;
+  tierSwapping=1;
+  loadModel(nm,gl=>{tierSwapping=0;MODEL=gl;window.__modelInUse=nm;buildPlayers(gl,SET.q>0);
+    try{applyUAL()}catch(e){}
+    /* two drops can land while one load is still running: settle on the tier that is current now */
+    if(window.__modelInUse!==MODEL_TIER[modelTier])modelTierSwap();},()=>{tierSwapping=0;window.__tierFail=nm});
+  return 1;
 }
 /* one clip cannot cover 2.4-6.6 m/s: the jog pose has to be played at a cadence it was not authored for
    and it starts bounding as the speed climbs. Blend Jog and Sprint across the band instead, so the pose
@@ -60826,18 +61022,22 @@ function gaitFor(U,nm){
     const clip=a.getClip();if(!clip)return null;
     const mx=new THREE.AnimationMixer(U.g),act=mx.clipAction(clip);act.play();
     const dt=1/150,N=Math.max(10,Math.round(clip.duration/dt));
-    const YL=[],XL=[],YR=[],XR=[];
+    /* the stance foot sweeps along whichever horizontal axis the clip uses, so measure the
+       full horizontal path, not X alone */
+    const YL=[],PL=[],YR=[],PR=[];
     for(let i=0;i<N;i++){mx.update(dt);U.g.updateMatrixWorld(true);
       const el=B.foot_l.matrixWorld.elements,er=B.foot_r.matrixWorld.elements;
-      YL.push(el[13]-U.g.position.y);XL.push(el[12]-U.g.position.x);
-      YR.push(er[13]-U.g.position.y);XR.push(er[12]-U.g.position.x);}
+      YL.push(el[13]-U.g.position.y);PL.push([el[12]-U.g.position.x,el[14]-U.g.position.z]);
+      YR.push(er[13]-U.g.position.y);PR.push([er[12]-U.g.position.x,er[14]-U.g.position.z]);}
     mx.stopAllAction();mx.uncacheRoot(U.g);
     let v=0,low=1e9;
-    [[YL,XL],[YR,XR]].forEach(function(pair){
-      const Y=pair[0],X=pair[1],mn=Math.min.apply(null,Y);if(mn<low)low=mn;
-      let x0=1e9,x1=-1e9,n=0;
-      for(let i=0;i<Y.length;i++){if(Y[i]<mn+.03){n++;if(X[i]<x0)x0=X[i];if(X[i]>x1)x1=X[i]}}
-      if(n>2){const s2=(x1-x0)/(n*dt);if(s2>v)v=s2}});
+    [[YL,PL],[YR,PR]].forEach(function(pair){
+      const Y=pair[0],P=pair[1],mn=Math.min.apply(null,Y);if(mn<low)low=mn;
+      let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,n=0;
+      for(let i=0;i<Y.length;i++){if(Y[i]<mn+.03){n++;
+        if(P[i][0]<x0)x0=P[i][0];if(P[i][0]>x1)x1=P[i][0];
+        if(P[i][1]<z0)z0=P[i][1];if(P[i][1]>z1)z1=P[i][1]}}
+      if(n>2){const dx=x1-x0,dz=z1-z0,s2=Math.sqrt(dx*dx+dz*dz)/(n*dt);if(s2>v)v=s2}});
     const g={v:v,low:low,T:clip.duration};
     GAITC[nm]=g;
     if(nm==='Idle')GAITC.__ground=low;
@@ -61299,6 +61499,24 @@ function updateCam(dt){
     const _aimZ=((asp<1)?(_pAimZ!=null?_pAimZ:clamp((B.z||0),-HH+2,HH-2)):tZ)+camFeed.z*_fdk;
     cam.position.set(_gcam?_gx:(px2+camFeed.x*_fdk),_gcam?_gy:eYv,_gcam?_gz:(eZ+camFeed.z*_fdk));
     cam.lookAt(_gcam?_gtx:_aimX,_gcam?_gty:((_pAimY!=null?_pAimY:0.6)+safeOff.y),_gcam?_gtz:_aimZ);
+    /* CLOSER GAMEPLAY CAMERA (main's call, 2:30pm): the rig sat 56.9 m from the player at fov 22.2,
+       which draws a 1.8 m player about 30 px tall on a 390 px frame - 7.7% of the height. Halving
+       the standoff puts him near 56 px and keeps about 24 m of pitch width in frame, which is the
+       trade main accepted. Pulled straight toward the aim point, so the framing angle is unchanged. */
+    if(MAP==='play'&&!window.__diagCam&&!dbgCam){
+      /* closer rig with a floor and a ceiling, not a blind halving. A straight 50% pull collapsed the
+         composition when the ball went up the pitch: empty turf, no stand, no crowd. The standoff is
+         clamped to 24-34 m and the eye is kept high enough (never below 62% of the rig height, never
+         under 9.5 m) that the stand stays in shot. */
+      const _t=new THREE.Vector3(_aimX,0.6,_aimZ);
+      const _v=cam.position.clone().sub(_t);
+      const _d0=_v.length();
+      const _d=Math.max(24,Math.min(34,_d0*0.5));
+      _v.setLength(_d);
+      _v.y=Math.max(_v.y,cam.position.y*0.62,9.5);
+      cam.position.copy(_t).add(_v);
+      cam.lookAt(_t.x,_t.y+safeOff.y,_t.z);
+    }
     /* their ball-in-frame loop: if the ball drifts near an edge of the frame, pan the camera until
        it is back inside, then let the offset decay. This is what keeps the ball with the play. */
     if(!_gcam&&asp>=1){
@@ -61456,12 +61674,23 @@ function startMatch(opts,cb){
   SET.pos=opts.userPos||SET.pos;
   const cvs=$('#cv');if(cvs)cvs.style.display='block';
   buildScene(SET.q);
-  const name=SET.q===2?'ubm_hi':'ubm_lo';
+  /* model ladder: q2 = subdivided body+shirt+shorts+hands, q1 = hands, q0 = the old body.
+     ?model=<name> still overrides everything for captures. */
+  const name=window.__model||(window.__lo3?'ubm_lo3':MODEL_TIER[modelTier]);
   return new Promise((resolve,reject)=>{
     loadModel(name,gl=>{
-      MODEL=gl;
+      MODEL=gl;window.__modelInUse=name;
       M.newMatch({home:opts.home,away:opts.away,half:SET.half,userPos:opts.userPos});
       buildPlayers(gl,SET.q>0);camInit=false;camMode='tv';
+  /* CC0 clips are loaded but not applied by default: the retarget is not right yet, see ?ual=1 */
+  /* CC0 locomotion (Quaternius UAL, CC0 1.0) replaces the old run cycles */
+  try{
+    const map={Idle:'Idle_Loop',Jog:'Jog_Fwd_Loop',Sprint:'Sprint_Loop',Walk:'Walk_Loop'};
+    for(const p of players){const U=p.mdl;if(!U||!U.A)continue;
+      for(const k in map){const a=U.A[map[k]];if(a){a.setLoop(THREE.LoopRepeat,Infinity);U.A[k]=a}}
+      if(U.A.Idle){U.mixer.stopAllAction();U.A.Idle.reset().play();U.curA=U.A.Idle;U.cur='Idle'}
+    }
+  }catch(e){}
       $('#hud').style.display='block';
       const hn=$('#sbHome'),an=$('#sbAway');
       if(hn)hn.textContent=opts.home.name;if(an)an.textContent=opts.away.name;
@@ -61785,6 +62014,7 @@ function frame(now){
     if(msgTimer>0){msgTimer-=dt;if(msgTimer<=0){const e=$('#msg');if(e)e.style.display='none'}}
   }
   qmTick(dt);
+  perfTick(dt);
   frameNo++;if((frameNo&1)===0)renderer.shadowMap.needsUpdate=true;
   renderGrade();
 }
@@ -61823,12 +62053,24 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 function setScreen(n){screen=n;render()}
 function el(html){const d=document.createElement('div');d.innerHTML=html.trim();return d.firstElementChild}
 function crest(name,colors,size){
+  /* one badge language everywhere: shield outline, the club's own colour fading down the badge,
+     the club's initials inside in whichever ink reads on that colour */
   const c=colors&&colors[0]!=null?colors[0]:0x1f64e8;
   const hex='#'+c.toString(16).padStart(6,'0');
-  const words=name.replace(/^نادي\s+/,'').replace(/^مركز شباب\s+/,'').split(/\s+/).filter(Boolean);
-  const initials=(words.length>=2?[words[0],words[words.length-1]]:words).map(w=>w[0]).join('');
-  return '<span class="crest" style="--c:'+hex+';'+(size?'width:'+size+'px;height:'+size+'px;font-size:'+(size*.4)+'px':'')+'">'+esc(initials)+'</span>';
+  const words=String(name||'').replace(/^\u0646\u0627\u062f\u064a\s+/,'').replace(/^\u0645\u0631\u0643\u0632 \u0634\u0628\u0627\u0628\s+/,'').split(/\s+/).filter(Boolean);
+  const initials=(words.length>=2?[words[0],words[words.length-1]]:words).map(w=>w[0]).join('').slice(0,2);
+  const sz=size||34;
+  const lum=(((c>>16)&255)*.299+((c>>8)&255)*.587+(c&255)*.114)/255;
+  const ink=lum>.62?'#0c1119':'#f4f7fb';
+  const uid='c'+c.toString(16)+(initials.charCodeAt(0)||0);
+  return '<svg viewBox="0 0 24 24" width="'+sz+'" height="'+sz+'" aria-hidden="true" style="flex:0 0 auto;display:inline-block;vertical-align:middle">'+
+    '<defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="0.35" y2="1">'+
+    '<stop offset="0" stop-color="'+hex+'"/><stop offset="1" stop-color="'+hex+'" stop-opacity=".52"/></linearGradient></defs>'+
+    '<path d="M12 1.7l8.3 2.6v8c0 5-3.3 8.5-8.3 10-5-1.5-8.3-5-8.3-10v-8z" fill="url(#'+uid+')" stroke="rgba(255,255,255,.38)" stroke-width="1.1"/>'+
+    '<text x="12" y="15.1" text-anchor="middle" font-size="8.6" font-weight="900" fill="'+ink+'" font-family="inherit">'+esc(initials)+'</text>'+
+  '</svg>';
 }
+
 function bar(v,max,cls){return '<div class="bar '+(cls||'')+'"><i style="width:'+clamp(Math.round(v/max*100),0,100)+'%"></i></div>'}
 function ovClass(o){return o>=80?'elite':o>=70?'good':o>=60?'mid':'low'}
 
@@ -61837,11 +62079,12 @@ function boot(){
   V.boot();
   const pb=document.getElementById('pauseB');
   if(pb)pb.onclick=()=>showPause();
-  S=C.load();
+  try{activeSlot=localStorage.getItem(slotKey(1))?1:(localStorage.getItem(slotKey(2))?2:1)}catch(e){activeSlot=1}
+  S=C.load(slotKey(activeSlot));
   screen='menu';
   render();
 }
-function saveNow(){if(S&&!QM)C.save(S)}
+function saveNow(){if(S&&!QM)C.save(S,slotKey(activeSlot))}
 
 /* ---------- render dispatch ---------- */
 function render(){
@@ -61856,98 +62099,155 @@ function render(){
 }
 
 /* ================= MENU ================= */
-/* bump GAME_VER on every build; GAME_STAMP is the build date. tools/mkclean.sh replaces 17/12
+/* bump GAME_VER on every build; GAME_STAMP is the build date. tools/mkclean.sh replaces 21/12
    with the day the zip was built, and in an unreplaced dev copy it falls back to the file's own mtime. */
 const GAME_VER='0.5.0';
-const GAME_STAMP=(function(){var t='17/12';
+const GAME_STAMP=(function(){var t='21/12';
   if(t.indexOf('__BUILD')===0){var d=document.lastModified?new Date(document.lastModified):null;
     if(d&&!isNaN(d))return d.getDate()+'/'+(d.getMonth()+1);return ''}
   return t})();
+
+/* ================= CAREER SLOTS ================= */
+/* two save slots: slot 1 keeps the original key so existing saves stay where they are */
+let activeSlot=1;
+const SLOT_KEYS=['mpc_save_v1','mpc_save_v2'];
+function slotKey(i){return SLOT_KEYS[(+i||1)-1]||SLOT_KEYS[0]}
+function slotPeek(i){
+  try{const raw=localStorage.getItem(slotKey(i));if(!raw)return null;const s=JSON.parse(raw);
+    if(!s||!s.player)return null;
+    return {name:(s.player.first||'')+' '+(s.player.last||''),club:(s.club&&s.club.name)||'',
+      colors:(s.club&&s.club.colors)||null,season:s.season||1,countryId:s.countryId||'eg',tier:s.tier||3,
+      tierName:(D.tierClubs(s.countryId||'eg',s.tier||3).name||''),
+      ovr:(s.player.attrs?C.overall(s.player):'—')};
+  }catch(e){return null}
+}
+function slotBtn(i){
+  const s=slotPeek(i);
+  if(s)return '<button class="slot" data-a="continue" data-v="'+i+'">'+
+    '<span class="sl-top">'+crest(s.club,s.colors,30)+'<span><span class="sl-nm">'+esc(s.name)+'</span><br><span class="sl-cl">'+esc(s.club)+'</span></span></span>'+
+    '<span class="sl-meta">'+esc(s.tierName)+' \u00b7 \u0645\u0648\u0633\u0645 '+s.season+' \u00b7 '+s.ovr+'</span>'+
+    '<span class="sl-go">\u0643\u0645\u0651\u0644 \u0645\u0633\u064a\u0631\u062a\u0643 \u203a</span></button>';
+  return '<button class="slot empty" data-a="new" data-v="'+i+'">'+
+    '<span class="sl-top"><span class="mticon">'+ICO.ball+'</span><span><span class="sl-nm">\u0645\u0633\u064a\u0631\u0629 \u062c\u062f\u064a\u062f\u0629</span><br><span class="sl-cl">\u0627\u062e\u062a\u0627\u0631 \u0646\u0627\u062f\u064a\u0643 \u0648\u0627\u0628\u062f\u0623 \u0645\u0646 \u0627\u0644\u0635\u0641\u0631</span></span></span>'+
+    '<span class="sl-go">\u0627\u0628\u062f\u0623 \u203a</span></button>';
+}
+
+/* ================= CREATE: roles + flags ================= */
+/* five starting profiles; the engine still sees the four base roles, these only shape the start */
+const ROLE5=[
+  {k:'ST',n:'\u0645\u0647\u0627\u062c\u0645 \u0635\u0631\u064a\u062d',base:'FW',adj:{shoot:3,pace:1,drb:-1}},
+  {k:'RW',n:'\u062c\u0646\u0627\u062d \u0623\u064a\u0645\u0646', base:'FW',adj:{pace:4,drb:2,shoot:-1,phys:-2}},
+  {k:'LW',n:'\u062c\u0646\u0627\u062d \u0623\u064a\u0633\u0631', base:'FW',adj:{pace:4,drb:2,shoot:-1,phys:-2}},
+  {k:'AM',n:'\u0635\u0627\u0646\u0639 \u0623\u0644\u0639\u0627\u0628',base:'MF',adj:{pass:4,drb:3,shoot:1,tkl:-2}},
+  {k:'CM',n:'\u0648\u0633\u0637 \u0645\u0644\u0639\u0628', base:'MF',adj:{pass:3,tkl:2,phys:2,shoot:-1}}
+];
+function role5(k){return ROLE5.filter(r=>r.k===k)[0]||ROLE5[0]}
+function roleName(p){try{return p&&p.role5?role5(p.role5).n:POSNAME[p.pos]}catch(e){return ''}}
+const FLAGC={eg:['#CE1126','#ffffff','#000000'],sa:['#006C35','#ffffff','#006C35'],ae:['#00732F','#ffffff','#000000'],
+  ma:['#C1272D','#C1272D','#006233'],tn:['#E70013','#ffffff','#E70013'],dz:['#006233','#ffffff','#D21034'],
+  en:['#ffffff','#CE1126','#ffffff'],es:['#AA151B','#F1BF00','#AA151B'],it:['#009246','#ffffff','#CE2B37'],
+  de:['#000000','#DD0000','#FFCE00'],fr:['#0055A4','#ffffff','#EF4135'],tr:['#E30A17','#ffffff','#E30A17']};
+function flagHTML(id){
+  const c=FLAGC[id]||['#8b96ab','#c9cfdb','#8b96ab'];
+  return '<span class="flag">'+c.map(x=>'<i style="background:'+x+'"></i>').join('')+'</span>';
+}
+function createPreview(t){
+  const r5=role5(t.role5||'ST');
+  const base={pace:34,shoot:34,pass:34,drb:34,tkl:34,phys:34,gk:20};
+  if(r5.base==='GK'){base.gk=46;base.pace=30}
+  if(r5.base==='DF'){base.tkl=42;base.phys=40}
+  if(r5.base==='MF'){base.pass=42;base.drb=40}
+  if(r5.base==='FW'){base.shoot=43;base.pace=41}
+  for(const k in r5.adj)base[k]=clamp(base[k]+r5.adj[k],20,99);
+  return {pos:r5.base,attrs:base};
+}
+
 function menu(){
-  const has=!!S;
-  const tierName=has?(D.tierClubs(S.countryId,S.tier).name||''):'';
   return '<div class="screen menu">'+
    '<div class="logo"><span class="l1">MOMO</span><span class="l2">PLAYER CAREER</span></div>'+
-   '<div class="tag">من الصفر لأسطورة · مسيرتك كلاعب · نسخة <bdi dir="ltr">'+GAME_VER+'</bdi></div>'+
-   '<div class="menutiles">'+
-   (has?'<button class="mtile saved" data-a="continue">'+
-      '<span class="mtop">'+crest(S.club.name,S.club.colors,34)+'<span class="mtinfo"><b>'+esc(S.player.first+' '+S.player.last)+'</b>'+
-      '<span>'+esc(S.club.name)+'</span></span></span>'+
-      '<span class="mtmeta">'+esc(tierName)+' · موسم '+S.season+'</span>'+
-      '<span class="mtgo">كمّل مسيرتك ›</span></button>':'')+
-   '<button class="mtile fresh" data-a="new">'+
-     '<span class="mtop"><span class="mticon">'+ICO.ball+'</span><span class="mtinfo"><b>مسيرة جديدة</b>'+
-     '<span>اختار ناديك وابدأ من الصفر</span></span></span>'+
-     '<span class="mtgo">ابدأ ›</span></button>'+
-   '</div>'+
+   '<div class="tag">\u0645\u0646 \u0627\u0644\u0635\u0641\u0631 \u0644\u0623\u0633\u0637\u0648\u0631\u0629 \u00b7 \u0645\u0633\u064a\u0631\u062a\u0643 \u0643\u0644\u0627\u0639\u0628 \u00b7 \u0646\u0633\u062e\u0629 <bdi dir="ltr">'+GAME_VER+'</bdi></div>'+
+   '<div class="slots">'+slotBtn(1)+slotBtn(2)+'</div>'+
    '<div class="btns">'+
-   '<button class="btn primary" data-a="quick">'+ICO.ball2.replace('width="13" height="13"','width="14" height="14"')+' ماتش سريع</button>'+
-   '<button class="btn ghost" data-a="settings">الإعدادات</button>'+
-   '<button class="btn ghost" data-a="about">عن اللعبة</button>'+
+   '<button class="btn primary" data-a="quick">'+ICO.ball2.replace('width="13" height="13"','width="14" height="14"')+' \u0645\u0627\u062a\u0634 \u0633\u0631\u064a\u0639</button>'+
+   '<button class="btn ghost" data-a="settings">\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a</button>'+
+   '<button class="btn ghost" data-a="about">\u0639\u0646 \u0627\u0644\u0644\u0639\u0628\u0629</button>'+
    '</div>'+
-   '<div class="qseg"><span class="qlab">جودة الرسوميات</span>'+
+   '<div class="qseg"><span class="qlab">\u062c\u0648\u062f\u0629 \u0627\u0644\u0631\u0633\u0648\u0645\u064a\u0627\u062a</span>'+
      (function(){var qq=(typeof M!=='undefined'&&M.SET)?M.SET.q:1;
-       return [0,1,2,3].map(function(q){return '<button class="qb'+(qq===q?' on':'')+'" data-a="sq" data-v="'+q+'">'+['خفيف','منخفض','متوسط','عالي'][q]+'</button>'}).join('')})()+
+       return [0,1,2,3].map(function(q){return '<button class="qb'+(qq===q?' on':'')+'" data-a="sq" data-v="'+q+'">'+['\u062e\u0641\u064a\u0641','\u0645\u0646\u062e\u0641\u0636','\u0645\u062a\u0648\u0633\u0637','\u0639\u0627\u0644\u064a'][q]+'</button>'}).join('')})()+
    '</div>'+
-   '<div class="foot">نسخة <bdi dir="ltr">'+GAME_VER+'</bdi> · <bdi dir="ltr">'+GAME_STAMP+'</bdi> · دقة العرض <b id="qline">'+Math.min(window.devicePixelRatio||1,1.75).toFixed(2)+'x</b> · بدون موسيقى · تعمل على الأجهزة الضعيفة</div>'+
+   '<div class="foot">\u0646\u0633\u062e\u0629 <bdi dir="ltr">'+GAME_VER+'</bdi> \u00b7 <bdi dir="ltr">'+GAME_STAMP+'</bdi> \u00b7 \u062f\u0642\u0629 \u0627\u0644\u0639\u0631\u0636 <b id="qline">'+Math.min(window.devicePixelRatio||1,1.75).toFixed(2)+'x</b> \u00b7 \u0628\u062f\u0648\u0646 \u0645\u0648\u0633\u064a\u0642\u0649 \u00b7 \u062a\u0639\u0645\u0644 \u0639\u0644\u0649 \u0627\u0644\u0623\u062c\u0647\u0632\u0629 \u0627\u0644\u0636\u0639\u064a\u0641\u0629</div>'+
   '</div>';
 }
 
 /* ================= CREATE ================= */
 function defaultCreate(){
-  return {first:'محمد',last:'علي',pos:'FW',foot:'R',height:178,build:'normal',skin:2,hair:0,num:10,
+  return {first:'محمد',last:'علي',pos:'FW',role5:'ST',step:1,foot:'R',height:178,build:'normal',skin:2,hair:0,num:10,
     countryId:'eg',clubName:null,settings:{q:(/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)?0:1),snd:true,half:4,diff:1}};
 }
 function create(){
   if(!tmpCreate)tmpCreate=defaultCreate();
   const t=tmpCreate;
+  if(!t.step)t.step=1;
+  if(!t.role5)t.role5='ST';
   const country=D.countryById(t.countryId);
   const tier=D.tierClubs(t.countryId,3);
   if(!t.clubName||tier.clubs.indexOf(t.clubName)<0)t.clubName=tier.clubs[0];
+  const titles=['','\u0645\u064a\u0646 \u0625\u0646\u062a\u061f','\u0645\u0631\u0643\u0632\u0643 \u0648\u0634\u0643\u0644\u0643','\u0647\u062a\u0628\u062f\u0623 \u0641\u064a\u0646\u061f'];
+  const dots=[1,2,3].map(i=>'<i class="'+(i<=t.step?'on':'')+'"></i>').join('');
   const skins=[0,1,2,3,4,5,6].map(i=>'<button class="sw'+(t.skin===i?' on':'')+'" data-a="skin" data-v="'+i+'" style="background:'+['#f2d3b6','#e8c3a0','#d3a97f','#b98a5e','#8f6340','#6b4630','#4a2f20'][i]+'"></button>').join('');
-  const hairs=['قصير','كرلي','حلاقة قريبة'].map((h,i)=>'<button class="chip'+(t.hair===i?' on':'')+'" data-a="hair" data-v="'+i+'">'+h+'</button>').join('');
-  const posBtn=(k,n)=>'<button class="chip'+(t.pos===k?' on':'')+'" data-a="pos" data-v="'+k+'">'+n+'</button>';
-  const clubs=tier.clubs.map(c=>'<button class="clubchip'+(t.clubName===c?' on':'')+'" data-a="club" data-v="'+esc(c)+'">'+esc(c)+'</button>').join('');
-  const ctry=D.COUNTRIES.map(c=>'<option value="'+c.id+'"'+(c.id===t.countryId?' selected':'')+'>'+c.name+'</option>').join('');
-  return '<div class="screen create">'+
-   '<div class="topbar"><button class="back" data-a="menu">‹</button><h2>لاعب جديد</h2></div>'+
-   '<div class="card">'+
-     '<label class="lbl">اسمك</label>'+
-     '<div class="two"><input id="fFirst" class="inp" maxlength="14" value="'+esc(t.first)+'" placeholder="الاسم الأول"><input id="fLast" class="inp" maxlength="14" value="'+esc(t.last)+'" placeholder="اسم العائلة"></div>'+
-   '</div>'+
-   '<div class="card">'+
-     '<label class="lbl">مركزك</label><div class="chips">'+posBtn('GK','حارس')+posBtn('DF','مدافع')+posBtn('MF','وسط')+posBtn('FW','مهاجم')+'</div>'+
-     '<label class="lbl">قدمك القوية</label><div class="chips">'+
-       '<button class="chip'+(t.foot==='R'?' on':'')+'" data-a="foot" data-v="R">يمين</button>'+
-       '<button class="chip'+(t.foot==='L'?' on':'')+'" data-a="foot" data-v="L">شمال</button></div>'+
-     '<label class="lbl">الطول: <b id="hVal">'+t.height+'</b> سم</label>'+
-     '<input type="range" id="rHeight" min="165" max="196" value="'+t.height+'">'+
-     '<label class="lbl">رقم القميص</label><div class="chips numchips">'+[7,9,10,11,8,14,4,1].map(n=>'<button class="chip'+(t.num===n?' on':'')+'" data-a="num" data-v="'+n+'">'+n+'</button>').join('')+'</div>'+
-   '</div>'+
-   '<div class="card">'+
-     '<label class="lbl">لون البشرة</label><div class="swrow">'+skins+'</div>'+
-     '<label class="lbl">الشعر</label><div class="chips">'+hairs+'</div>'+
-   '</div>'+
-   '<div class="card">'+
-     '<label class="lbl">الدولة</label><select id="fCountry" class="inp">'+ctry+'</select>'+
-     '<label class="lbl">فريقك في '+esc(tier.name)+'</label><div class="clubgrid">'+clubs+'</div>'+
-     '<div class="hintline">هتبدأ من الدرجة الرابعة. اختار فريقك الأول، وبعدها شغلك إنك توصل لأكبر أندية.</div>'+
-   '</div>'+
-   '<div class="card">'+
-     '<label class="lbl">الجودة</label><div class="chips">'+
-       '<button class="chip'+(t.settings.q===0?' on':'')+'" data-a="q" data-v="0">ضعيف (الأخف)</button>'+
-       '<button class="chip'+(t.settings.q===1?' on':'')+'" data-a="q" data-v="1">متوسط</button>'+
-       '<button class="chip'+(t.settings.q===2?' on':'')+'" data-a="q" data-v="2">عالي</button></div>'+
-     '<label class="lbl">مدة الشوط <span style="opacity:.6">(الماتش '+((t.settings.half||4)*2)+' دقايق)</span></label><div class="chips">'+
-       [2,3,4,5].map(n=>'<button class="chip'+(t.settings.half===n?' on':'')+'" data-a="half" data-v="'+n+'">'+n+' دقايق</button>').join('')+'</div>'+
-     '<label class="lbl">الصعوبة</label><div class="chips">'+
-       [0,1,2].map(n=>'<button class="chip'+(t.settings.diff===n?' on':'')+'" data-a="diff" data-v="'+n+'">'+['سهل','عادي','صعب'][n]+'</button>').join('')+'</div>'+
-     '<label class="lbl">الصوت</label><div class="chips">'+
-       '<button class="chip'+(t.settings.snd?' on':'')+'" data-a="snd" data-v="1">شغال</button>'+
-       '<button class="chip'+(!t.settings.snd?' on':'')+'" data-a="snd" data-v="0">مقفول</button></div>'+
-   '</div>'+
-   '<button class="btn primary big" data-a="start">ابدأ المسيرة</button>'+
-   '<div class="pad"></div>'+
+  const hairs=['\u0642\u0635\u064a\u0631','\u0643\u0631\u0644\u064a','\u062d\u0644\u0627\u0642\u0629 \u0642\u0631\u064a\u0628\u0629'].map((h,i)=>'<button class="chip'+(t.hair===i?' on':'')+'" data-a="hair" data-v="'+i+'">'+h+'</button>').join('');
+  const flags=D.COUNTRIES.map(c=>'<button class="cflag'+(t.countryId===c.id?' on':'')+'" data-a="cc" data-v="'+c.id+'">'+flagHTML(c.id)+esc(c.name)+'</button>').join('');
+  let form='';
+  if(t.step===1){
+    form='<div class="card">'+
+      '<label class="lbl">\u0627\u0633\u0645\u0643</label>'+
+      '<div class="two"><input id="fFirst" class="inp" maxlength="14" value="'+esc(t.first)+'" placeholder="\u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0623\u0648\u0644"><input id="fLast" class="inp" maxlength="14" value="'+esc(t.last)+'" placeholder="\u0627\u0633\u0645 \u0627\u0644\u0639\u0627\u0626\u0644\u0629"></div>'+
+      '<label class="lbl">\u062c\u0646\u0633\u064a\u062a\u0643 (\u0627\u0644\u0645\u0646\u062a\u062e\u0628 \u0627\u0644\u0644\u064a \u0647\u062a\u0644\u0639\u0628 \u0644\u0647)</label>'+
+      '<div class="flaggrid">'+flags+'</div>'+
+    '</div>';
+  }else if(t.step===2){
+    form='<div class="card">'+
+      '<label class="lbl">\u0627\u0644\u0645\u0631\u0643\u0632</label><div class="chips">'+ROLE5.map(r=>'<button class="chip'+(t.role5===r.k?' on':'')+'" data-a="role5" data-v="'+r.k+'">'+r.n+'</button>').join('')+'</div>'+
+      '<label class="lbl">\u0631\u0642\u0645 \u0627\u0644\u0642\u0645\u064a\u0635</label><div class="chips numchips">'+[7,9,10,11,8,14,4,1].map(n=>'<button class="chip'+(t.num===n?' on':'')+'" data-a="num" data-v="'+n+'">'+n+'</button>').join('')+'</div>'+
+    '</div>'+
+    '<div class="card">'+
+      '<label class="lbl">\u0642\u062f\u0645\u0643 \u0627\u0644\u0642\u0648\u064a\u0629</label><div class="chips">'+
+        '<button class="chip'+(t.foot==='R'?' on':'')+'" data-a="foot" data-v="R">\u064a\u0645\u064a\u0646</button>'+
+        '<button class="chip'+(t.foot==='L'?' on':'')+'" data-a="foot" data-v="L">\u0634\u0645\u0627\u0644</button></div>'+
+      '<label class="lbl">\u0627\u0644\u0637\u0648\u0644: <b id="hVal">'+t.height+'</b> \u0633\u0645</label>'+
+      '<input type="range" id="rHeight" min="165" max="196" value="'+t.height+'">'+
+      '<label class="lbl">\u0644\u0648\u0646 \u0627\u0644\u0628\u0634\u0631\u0629</label><div class="swrow">'+skins+'</div>'+
+      '<label class="lbl">\u0627\u0644\u0634\u0639\u0631</label><div class="chips">'+hairs+'</div>'+
+    '</div>';
+  }else{
+    const fake={season:1,countryId:t.countryId};
+    const clubs=tier.clubs.map((c,ci)=>{
+      const sq=C.clubSquad(fake,c,3,0);
+      const r=Math.round(sq.reduce((a,b)=>a+b.ov,0)/sq.length);
+      const note=ci<4?'\u0647\u064a\u0639\u062a\u0645\u062f \u0639\u0644\u064a\u0643 \u0623\u0633\u0627\u0633\u064a':ci<8?'\u0645\u0634\u0631\u0648\u0639 \u0634\u0628\u0627\u0628':'\u062c\u0645\u0647\u0648\u0631 \u0643\u0628\u064a\u0631';
+      const col=D.clubColors(c,D.hash(c+t.countryId+3));
+      return '<button class="clubcard'+(t.clubName===c?' on':'')+'" data-a="club" data-v="'+esc(c)+'">'+crest(c,col,30)+
+        '<span><span class="cc-n">'+esc(c)+'</span><br><span class="cc-s">'+note+'</span></span><span class="cc-r">'+r+'</span></button>';
+    }).join('');
+    form='<div class="card"><label class="lbl">'+esc(tier.name)+' \u2014 \u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0646\u0627\u062f\u064a \u0627\u0644\u0644\u064a \u0647\u062a\u0645\u0636\u064a \u0644\u0647 \u0623\u0648\u0644 \u0639\u0642\u062f</label>'+clubs+'</div>'+
+      '<div class="card"><label class="lbl">\u063a\u064a\u0651\u0631 \u0627\u0644\u0628\u0644\u062f \u2014 \u0643\u0644 \u0627\u0644\u062f\u0648\u0631\u064a\u0627\u062a \u0628\u062a\u0628\u062f\u0623 \u0645\u0646 \u0627\u0644\u062f\u0631\u062c\u0629 \u0627\u0644\u0631\u0627\u0628\u0639\u0629</label><div class="flaggrid">'+flags+'</div></div>';
+  }
+  const prev=createPreview(t);
+  const ov=C.overall(prev);
+  const r5=role5(t.role5);
+  const card='<div class="pcard">'+
+    '<div class="ov">'+ov+'</div>'+
+    '<div class="rl">'+r5.n+' \u00b7 '+t.num+'</div>'+
+    '<div class="fl">'+flagHTML(t.countryId)+esc(country.name)+'</div>'+
+    '<div class="nm">'+esc((t.first||'')+' '+(t.last||''))+'</div>'+
+    '<div class="cl">'+esc(t.step===3&&t.clubName?t.clubName:'\u2014')+'</div>'+
+    '</div>';
+  return '<div class="cw">'+
+    '<div class="cwtop"><button class="back" data-a="cback">\u2039</button>'+
+      '<div style="flex:1;min-width:0;overflow:hidden"><h2 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+titles[t.step]+'</h2><div class="cwdots">'+dots+'</div></div>'+
+      '<button class="btn primary sm" data-a="cnext">'+(t.step<3?'\u0627\u0644\u062a\u0627\u0644\u064a':'\u0627\u0628\u062f\u0623 \u0627\u0644\u0645\u0633\u064a\u0631\u0629')+'</button></div>'+
+    '<div class="cwbody"><div class="cwform">'+form+'</div><div class="cwcard">'+card+'</div></div>'+
   '</div>';
 }
 
@@ -62285,7 +62585,7 @@ function hub(){
       '</div>'+
       '<div class="hqside">'+
         '<div class="pcard"><div class="pcTop">'+
-          '<div class="ring" style="--p:'+ov+'"><div><b>'+ov+'</b><span>'+C.POSNAME[p.pos]+'</span></div></div>'+
+          '<div class="ring" style="--p:'+ov+'"><div><b>'+ov+'</b><span>'+roleName(p)+'</span></div></div>'+
           '<div class="pcName"><b>'+esc(nm)+'</b><span>'+p.age+' سنة · #'+p.num+' · '+esc(tierName)+'</span></div></div>'+
           '<div class="pcBars"><div><span>اللياقة</span>'+bar(p.fitness,100)+'</div><div><span>المعنويات</span>'+bar(p.morale,100)+'</div><div><span>الفورمة</span>'+bar(p.form,100)+'</div></div>'+
         '</div>'+
@@ -62630,7 +62930,7 @@ function retire(){
   return '<div class="screen">'+
    '<div class="card center"><div class="cardtitle">نهاية المسيرة</div>'+
      '<div class="logo" style="margin:8px 0"><span class="l1" style="font-size:30px">'+esc(S.player.first+' '+S.player.last)+'</span>'+
-     '<span class="l2" style="font-size:11px">'+S.player.age+' سنة · '+esc(C.POSNAME[S.player.pos])+'</span></div>'+
+     '<span class="l2" style="font-size:11px">'+S.player.age+' سنة · '+esc(roleName(S.player))+'</span></div>'+
      '<div class="statgrid">'+[['مواسم',t.seasons.length],['ماتشات',t.apps],['أهداف',t.goals],['صناعة',t.assists],['تقييم',avg],['بطولات',S.trophies.length]].map(x=>'<div><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('')+'</div>'+
    '</div>'+
    (S.trophies.length?'<div class="card"><div class="cardtitle">بطولاتك</div>'+S.trophies.map(x=>'<div class="trophy">'+ICO.cup+' <b>'+esc(x.name)+'</b><span>موسم '+x.season+'</span></div>').join('')+'</div>':'')+
@@ -62714,12 +63014,21 @@ function bind(){
 }
 function action(a,v,btn){
   switch(a){
-    case 'continue':if(S){view={};tab='home';setScreen('hub')}break;
+    case 'continue':activeSlot=+v||activeSlot;S=C.load(slotKey(activeSlot));if(S){view={};tab='home';setScreen('hub')}break;
     case 'quick':startQuick();break;
     case 'quickexit':if(QM){S=QM.prev;QM=null}view={};setScreen('menu');break;
     case 'new':
-      if(S&&!confirm('ده هيمسح المسيرة الحالية. تبدأ مسيرة جديدة؟'))return;
-      tmpCreate=defaultCreate();C.wipe();S=null;setScreen('create');break;
+      activeSlot=+v||activeSlot;
+      if(slotPeek(activeSlot)&&!confirm('المسيرة دي هتتمسح وهتبدأ واحدة جديدة في نفس المكان. تكمل؟'))return;
+      tmpCreate=defaultCreate();C.wipe(slotKey(activeSlot));S=null;setScreen('create');break;
+    case 'cnext':
+      if(!tmpCreate)tmpCreate=defaultCreate();
+      if((tmpCreate.step||1)<3){tmpCreate.step=(tmpCreate.step||1)+1;render();return}
+      startCareer();break;
+    case 'cback':
+      if(tmpCreate&&(tmpCreate.step||1)>1){tmpCreate.step=(tmpCreate.step||1)-1;render()}else{screen='menu';render()}break;
+    case 'role5':tmpCreate.role5=v;tmpCreate.pos=role5(v).base;render();break;
+    case 'cc':tmpCreate.countryId=v;tmpCreate.clubName=null;render();break;
     case 'menu':screen='menu';render();break;
     case 'menu2':screen='menu';render();break;
     case 'settings':setScreen('settings');break;
@@ -62813,7 +63122,12 @@ function doPost(){
 }
 function startCareer(){
   const t=tmpCreate||defaultCreate();
-  S=C.newGame(t);
+  const r5=role5(t.role5||'ST');
+  S=C.newGame(Object.assign({},t,{pos:r5.base}));
+  try{
+    for(const k in r5.adj)S.player.attrs[k]=clamp(S.player.attrs[k]+r5.adj[k],20,99);
+    S.player.role5=r5.k;
+  }catch(e){}
   saveNow();tmpCreate=null;view={};tab='home';setScreen('hub');
 }
 function doTrain(k){
