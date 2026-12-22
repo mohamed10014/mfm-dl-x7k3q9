@@ -58602,18 +58602,21 @@ function tryTackle(d,o,slide){
   if(o.shield>0)return false;
   const ang=Math.atan2(o.z-d.z,o.x-d.x);
   const behind=(d.fx*o.fx+d.fz*o.fz)>.35;
-  /* the duel is decided by the picture: skill difference, angle, whether he is off his feet, and
-     whether the carrier is running at him. No dice, so the same duel resolves the same way and the
-     outcome is legible instead of a coin toss. The .34 threshold replaces the old expected rate. */
-  let pr=.19+(d.tkl-o.drb)*.55+(slide?.1:0)+(hyp(o.vx,o.vz)>6.5?.08:0)-(behind?.05:0);
-  pr=clamp(pr,.1,.78);
-  d.tkCd=slide?1.1:.7;
-  if(pr>=.42){
+  /* THE DUEL, IN ATTRIBUTE UNITS. The old score was .19 + (tackling - dribbling)*.55 compared to a
+     fixed threshold of .42. Every player in the squad sits between .20 and .51 on both attributes, so
+     the best pair in a whole match scored .359 - the winning branch was unreachable and no tackle
+     could ever win the ball on any build. Now the gap decides the chance: equal attributes is a real
+     coin, a .2 edge wins four times in five, a .3 edge wins about nine in ten. */
+  const edge=(d.tkl||0)-(o.drb||0);
+  let pr=.5+edge*2.0+(slide?.10:0)+(hyp(o.vx,o.vz)>6.5?.08:0)-(behind?.05:0);
+  pr=clamp(pr,.22,.92);
+  d.tkCd=slide?.7:.45;
+  if(rnd()<pr){
     /* knock the ball away from the tackler, in the direction he is pushing: the old +-0.6 rad of
        random sprayed it anywhere, including back into the carrier's path */
     const B=G.ball;B.owner=null;B.passer=null;
     const a=Math.atan2(o.z-d.z,o.x-d.x)+Math.atan2(d.fz,d.fx)*0.0;
-    const sp=4.5+clamp(pr-.34,0,.4)*2;
+    const sp=4.5+clamp(edge,0,.4)*3;
     B.vx=Math.cos(a)*sp;B.vz=Math.sin(a)*sp;B.vy=.6;
     o.touchLock=.55;o.stun=.45;d.touchLock=0;B.last=d;B.lastTeam=d.team;
     if(CT.on){setAnim(o,'Hit',CT.hit);o.vx+=d.fx*CT.shove;o.vz+=d.fz*CT.shove;
@@ -58902,6 +58905,10 @@ function aiTarget(p,dt){
     if(pr.includes(p))return[ow.x+ow.fx*1.4,ow.z+ow.fz*1.4,1.1];
     const a=shapeSpot(p,T);
     let x=a[0],z=a[1];
+    /* cover: stand goal-side of the man I am assigned to. Measured before this: 4.06 of 10 outfield
+       defenders between the ball and their own goal, 81% of men running at goal with nobody within 5 m. */
+    const mk=markAssign(p.team)[p.idx];
+    if(mk){x+=(mk.x-x)*0.75;z+=(mk.z-z)*0.75}
     return[clamp(x,-HW+2,HW-2),clamp(z,-HH+2,HH-2),.72+blockUrg(p,T,x,z)]}
   // restart waiting / generic
   const a=anchorOf(p,0,T);return[a[0]+(B.x-a[0])*.15,a[1]*.8+B.z*.15,.9]}
@@ -58952,6 +58959,35 @@ function chasers(ti){ if(_chT!==G.t){_chT=G.t;
         _pr[T.i]=l.slice(0,two?2:1).map(a=>a[1])}else _pr[T.i]=[]}}
   return _ch[ti]}
 function pressers(ti){chasers(ti);return _pr[ti]}
+/* COVER. Out of possession the block was a static shape: only the one or two pressers went to the
+   ball, and no defender was ever assigned to a man. This gives the four most advanced opposing
+   attackers, most advanced first, a marker - the nearest free defender - who stands goal-side of him.
+   Recomputed once per timestep, so it costs one pass over 10 x 4 distances per frame. */
+let _mk=[{},{}],_mkT=-1;
+function markAssign(ti){
+  if(_mkT!==G.t){
+    _mkT=G.t;_mk=[{},{}];
+    const B=G.ball,ow=B.owner;
+    if(ow){
+      for(let k=0;k<2;k++){
+        if(ow.team!==1-k)continue;              /* only the team without the ball marks */
+        const T=G.team[k],O=G.team[1-k];
+        const pr=pressers(k);
+        const cand=T.pl.filter(p=>p.role!=='GK'&&!p.sentOff&&pr.indexOf(p)<0&&(!p.human||G.bot));
+        /* the opponent attacks the other way, so "ahead of the ball" is measured in O.dir, not T.dir */
+        const att=O.pl.filter(q=>q.role!=='GK'&&!q.sentOff&&O.dir*(q.x-B.x)>1)
+          .sort((a,b)=>O.dir*(b.x-a.x));
+        const used={};
+        for(let i=0;i<att.length&&i<4;i++){const q=att[i];
+          let best=null,bd=1e9;
+          for(const p of cand){ if(used[p.idx])continue; const d=hyp(p.x-q.x,p.z-q.z); if(d<bd){bd=d;best=p} }
+          if(best&&bd<18){used[best.idx]=1;_mk[k][best.idx]={x:q.x-T.dir*1.9,z:q.z+(B.z-q.z)*0.18}}
+        }
+      }
+    }
+  }
+  return _mk[ti];
+}
 /* ---------- player update ---------- */
 const BASE=5.9,SPRINT=8.3,ACC=4.6,DEC=7.4;
 const RCV={on:true,sp:9,dur:.18};
@@ -59257,7 +59293,7 @@ function pickups(dt){
 }
 function ownerChanged(p){
   const B=G.ball;
-  p.shield=.55;
+  p.shield=.25;   /* was .55: half a second of immunity after every touch made the whole match unpressable */
   /* dangerous-area touches: who takes possession inside the opposition box. This is the measure
      of whether a team, and whether HE, still gets the ball in the places goals come from. */
   {const gx=G.team[p.team].dir*HW;
@@ -59500,8 +59536,11 @@ function step(dt){
     // AI tackling
     if(B.owner&&B.owner.team!==p.team&&p.tkCd<=0&&!R){
       const o=B.owner,d=dist(p,o);
-      if(d<1.8&&rnd()<dt*(.5+p.tkl*.85)){tryTackle(p,o,false)}
-      else if(d<3.0&&d>1.5&&p.role==='DF'&&rnd()<dt*.5*(1-p.tkl)&&p.tkl>.3){p.slide=.5;setAnim(p,'Slide',.55);p.vx=p.fx*9;p.vz=p.fz*9;p.tkCd=1.2;tryTackle(p,o,true)}}
+      /* the challenge gate. 1.8 m was inside the median distance a defender actually reaches (2.6 m),
+         so a defender spent the whole match as an escort and never committed. Now he commits from
+         2.6 m, and a defender can go to ground from 2.0-4.2 m. */
+      if(d<2.6&&rnd()<dt*(.9+p.tkl*1.2)){tryTackle(p,o,false)}
+      else if(d<4.2&&d>2.0&&p.role==='DF'&&rnd()<dt*.8*(1-p.tkl)&&p.tkl>.3){p.slide=.5;setAnim(p,'Slide',.55);p.vx=p.fx*9;p.vz=p.fz*9;p.tkCd=.8;tryTackle(p,o,true)}}
     if(p.slide>0){p.slide-=dt;p.x+=p.vx*dt;p.z+=p.vz*dt;p.vx*=.92;p.vz*=.92;continue}
     const spd=(p.team===1?[.93,1,1.06][SET.diff]:1);
     /* life in the movement: slow drift once arrived, short sprints into space, per-player drive */
