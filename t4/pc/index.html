@@ -61310,10 +61310,19 @@ function safeBox(dt){
     if(v.x>0.7)ex=Math.max(ex,v.x-0.7);else if(v.x<-0.7)ex=Math.min(ex,v.x+0.7);
     if(v.y>0.7)ey=Math.max(ey,v.y-0.7);else if(v.y<-0.45)ey=Math.min(ey,v.y+0.45);
   }
+  /* THE PLAYER OUTRANKS THE BALL. The ball correction alone let him walk out of the frame whenever
+     the ball was elsewhere (measured: player at screen x -1.24 with the ball on screen). His edge
+     error now overrides the ball's, so the ball may leave the frame and he may not. This is the
+     reference's own v344 rule, which we had not copied. */
+  {const v2=new THREE.Vector3(u.x,0.9,u.z).project(cam);
+   if(v2.z<1){let px=0,py=0;
+     if(v2.x>0.62)px=v2.x-0.62;else if(v2.x<-0.62)px=v2.x+0.62;
+     if(v2.y>0.62)py=v2.y-0.62;else if(v2.y<-0.40)py=v2.y+0.40;
+     if(px||py){ex=px;ey=py}}}
   const dist=cam.position.distanceTo(new THREE.Vector3(B.x,B.y,B.z));
   const vh=2*dist*Math.tan(cam.fov*Math.PI/360),vw=vh*(cam.aspect||1);
   const mx=ex*vw/2,my=ey*vh/2;
-  if(mx||my){const k=Math.min(1,1.2*dt);safeOff.x+=mx*k;safeOff.y+=my*k;}
+  if(mx||my){const k=Math.min(1,3.0*dt);safeOff.x+=mx*k;safeOff.y+=my*k;}
   else{const d=Math.exp(-2.5*dt);safeOff.x*=d;safeOff.y*=d}
   safeOff.x=clamp(safeOff.x,-14,14);safeOff.y=clamp(safeOff.y,-4,4);
 }
@@ -61403,9 +61412,19 @@ function updateCam(dt){
     const leadT=clamp(dir*5+(ow?ow.vx*.3:(B.vx||0)*.2),-8,8)*(asp<1?.35:1);
     if(camLead==null)camLead=leadT;
     camLead+=(leadT-camLead)*(1-Math.exp(-dt/1.1));
-    const xT=clamp(clamp(B.x,7,FW-7)+camLead,8,FW-8);
+    /* THE PLAYER IS THE SUBJECT. The rig used to follow the ball's x only, so whenever he was more
+       than about 25 m from the ball he left the frame entirely (measured: player at x -40 with the
+       ball at +40 put him at screen x -1.24, off the left edge, while the ball sat at 0.40). The
+       reference blends 42% star / 58% ball and then guarantees the star stays in frame (their v242
+       switch at 38 m and the v344 edge correction); we copied the blend and dropped the guarantee.
+       Now the player is 70% of the centre and the ball pulls the remaining 30%, and the hard clamp
+       below means he cannot leave the frame at any distance. */
+    const xT=clamp(clamp(u.x*.70+B.x*.30,7,FW-7)+camLead*.45,8,FW-8);
     if(camX==null)camX=xT;
     camX+=(xT-camX)*(1-Math.exp(-dt/0.24));
+    /* never let the camera leave him behind: at the shipped lens the frame is about +-17 m wide at
+       the eye distance, so hold the camera's x within 14 m of him whatever the ball does */
+    camX=clamp(camX,u.x-14,u.x+14);
     const dGo=Math.min(B.x,FW-B.x);
     const zt0=(G.mode==='play'&&Math.abs(B.z)<26)?1-.1*clamp((30-dGo)/16,0,1):1;
     const zmU=(SET.camZ==null?0:+SET.camZ||0);
@@ -61428,7 +61447,9 @@ function updateCam(dt){
     {const d=eZ-HH-6.5;
      if(d>0){const seatY=0.6+(d/1.05)*0.62, need=seatY+2;
        if(eYv<need){const dMax=(eYv-2-0.6)/0.62*1.05;eZ=HH+6.5+Math.max(0,Math.min(d,dMax));}}}
-    const _Dh=Math.max(9,eZ-(-(B.z||0))),_D3=Math.hypot(_Dh,eYv-((B&&B.y)||0));const _ft=2*Math.atan(4.1667/Math.max(6,_D3))*180/Math.PI;const _ftc=Math.min(_D3<9?40:26,Math.max(7,_ft))*(asp<1.5?1.62:1);if(camFovSm==null)camFovSm=_ftc;camFovSm+=(_ftc-camFovSm)*(1-Math.exp(-dt/0.55));const _fv=camFovSm;const tZ=MAP==='play'?(0.58+0.88*(B.z||0)):(function(){const b0=Math.atan2(eYv,_Dh);/* fixed downward offset from the base angle, NOT scaled by the live dynamic zoom: tying it to _fv
+    const _Dh=Math.max(9,eZ-(-(B.z||0))),_D3=Math.hypot(_Dh,eYv-((B&&B.y)||0));const _ft=2*Math.atan(4.1667/Math.max(6,_D3))*180/Math.PI;const _fovK=(camMode==='mid'?1.42:1);
+    if(camMode==='mid')eYv*=1.12;
+    const _ftc=Math.min(_D3<9?40:26,Math.max(7,_ft))*(asp<1.5?1.62:1)*_fovK;if(camFovSm==null)camFovSm=_ftc;camFovSm+=(_ftc-camFovSm)*(1-Math.exp(-dt/0.55));const _fv=camFovSm;const tZ=MAP==='play'?(0.58+0.88*(B.z||0)):(function(){const b0=Math.atan2(eYv,_Dh);/* fixed downward offset from the base angle, NOT scaled by the live dynamic zoom: tying it to _fv
          made the horizon drift with the ball distance, which is why the same build framed two different
          grass lines in two captures. 1.0 deg down from the base angle is what puts our grass line on their 99. */
     const th=b0-(window.__aimK||1.0)*(0.9*Math.PI/180);return eZ-(eYv-0.6)/Math.tan(th)})();
@@ -61557,7 +61578,7 @@ function updateCam(dt){
         if(Math.abs(camFeed.x)<0.02)camFeed.x=0;if(Math.abs(camFeed.z)<0.02)camFeed.z=0;
       }
     }
-    camFov=_gcam?30:(_pFov||((REFC&&asp>=1.5)?22.2*zoomK:_fv*P[2]));
+    camFov=_gcam?30:(_pFov||((REFC&&asp>=1.5)?22.2*zoomK*(camMode==='mid'?1.42:1):_fv*P[2]));
   }
   if(cam.aspect!==asp){cam.aspect=asp;cam.updateProjectionMatrix()}
   const fov=(camMode==="wide"&&WIDE_ENABLED())?(asp<1?38:30):(dbgCam?44:camFov);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
@@ -62056,7 +62077,7 @@ function boot(){
   }
   const cb=document.getElementById('camB');
   if(cb)cb.onclick=()=>{camMode=camMode==='mid'?'tv':'mid';   /* exactly two views, nothing else */
-    M.msg(camMode==='tv'?'كاميرا اللاعب':'كاميرا نص الطريق',1.0)};
+    M.msg(camMode==='tv'?'كاميرا اللاعب':'كاميرا واسعة',1.0)};
   addEventListener('resize',()=>{if(renderer)renderer.setSize(innerWidth,innerHeight,false)});
   requestAnimationFrame(t=>{last=t;frame(t)});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&(G.mode==='play'||G.mode==='goal')){if(callbacks.onPause)callbacks.onPause()}});
@@ -62125,10 +62146,10 @@ function render(){
 }
 
 /* ================= MENU ================= */
-/* bump GAME_VER on every build; GAME_STAMP is the build date. tools/mkclean.sh replaces 21/12
+/* bump GAME_VER on every build; GAME_STAMP is the build date. tools/mkclean.sh replaces 22/12
    with the day the zip was built, and in an unreplaced dev copy it falls back to the file's own mtime. */
 const GAME_VER='0.5.0';
-const GAME_STAMP=(function(){var t='21/12';
+const GAME_STAMP=(function(){var t='22/12';
   if(t.indexOf('__BUILD')===0){var d=document.lastModified?new Date(document.lastModified):null;
     if(d&&!isNaN(d))return d.getDate()+'/'+(d.getMonth()+1);return ''}
   return t})();
