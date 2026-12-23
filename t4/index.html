@@ -65273,6 +65273,7 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
     pc: null, dc: null, peer: null, code: '', mode: 'broker',
     connected: false, started: false, myTeam: null, oppTeam: null, oppName: '',
     lastSnapT: 0, snapCount: 0, lastTacSig: '', lastTacT: 0, ticks: 0, lastErr: '',
+    buf: [], rp: null, lastState: null,
     sendBytes: 0, recvBytes: 0, err: ''
   };
 
@@ -65619,7 +65620,7 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
     NET.started = true;
     NET.snapCount = 0;
     NET.lastTacSig = '';
-    lastSc = null;
+    lastSc = null; NET.buf = []; NET.rp = null; NET.lastState = null; rpBanner(false);
     const e = eng();
     if (e && e.setNoHT) e.setNoHT(true);
     const me = myTeamData(), opp = NET.oppTeam;
@@ -65663,6 +65664,12 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
   function applySnap(s){
     const mm = M(); if (!mm || !mm.teams) return;
     NET.snapCount++;
+    try {
+      NET.buf.push({ b: s.b, p: s.p, sc: s.sc });
+      if (NET.buf.length > 95) NET.buf.shift();
+      if (s.st === 'goal' && NET.lastState !== 'goal') startReplay();
+      NET.lastState = s.st;
+    } catch (e) {}
     if (lastSc && (lastSc[0] !== s.sc[0] || lastSc[1] !== s.sc[1])) {
       try { toast('⚽ ' + s.sc[0] + ' - ' + s.sc[1]); } catch (e) {}
     }
@@ -65686,6 +65693,46 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
     try { call('updHud'); } catch (e) {}
   }
 
+  function rpBanner(on){
+    let b = $id('netRp');
+    if (on) {
+      if (!b) {
+        b = document.createElement('div'); b.id = 'netRp';
+        b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));z-index:9000;background:#0b1429dd;border:1px solid #f5c54288;color:#f5c542;font:bold 14px Tahoma;padding:6px 14px;border-radius:20px;direction:rtl';
+        b.textContent = '🎥 إعادة الهدف';
+        document.body.appendChild(b);
+      }
+      b.style.display = 'block';
+    } else if (b) { b.style.display = 'none'; }
+  }
+  function startReplay(){
+    if (NET.role !== 'guest') return;
+    if (!NET.buf.length) return;
+    const frames = NET.buf.slice(-Math.min(NET.buf.length, 70));
+    NET.rp = { frames: frames, t: performance.now(), dur: 4500, active: true };
+    rpBanner(true);
+  }
+  function replayTick(dt){
+    const rp = NET.rp; if (!rp || !rp.active) return false;
+    const mm = M(); if (!mm || !mm.teams) { rp.active = false; rpBanner(false); return false; }
+    const el = performance.now() - rp.t;
+    const k = Math.min(1, el / rp.dur);
+    const idx = Math.min(rp.frames.length - 1, Math.floor(k * rp.frames.length));
+    const f = rp.frames[idx];
+    if (f) {
+      mm.ballPos = { x: f.b[0] / 100, y: f.b[1] / 100, z: f.b[2] / 100 };
+      let i = 0;
+      mm.teams.forEach(T => T.pl.forEach(p => {
+        const a = f.p[i++]; if (!a) return;
+        p.x = a[0] / 100; p.z = a[1] / 100; p.face = a[2] / 100;
+        p.vx = a[3] / 100; p.vz = a[4] / 100;
+        p.kick = a[5] / 100; p.fall = a[6] / 100; p.slide = a[7] / 100; p.hd = a[8] / 100;
+      }));
+    }
+    if (k >= 1) { rp.active = false; rpBanner(false); return false; }
+    return true;
+  }
+
   function smooth(dt){
     const mm = M(); if (!mm || !mm.teams) return;
     const k = Math.min(1, dt * 12);
@@ -65707,7 +65754,7 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
       if (now - NET.lastSnapT >= 90) { NET.lastSnapT = now; try { NET.sendSnap(); } catch (e) {} }
     } else {
       if (!mm.L) { try { call('lvInit'); } catch (e) {} }
-      smooth(dt);
+      if (!replayTick(dt)) smooth(dt);
       const now = performance.now();
       if (now - NET.lastTacT > 400) { NET.lastTacT = now; try { pushTac(); } catch (e) { NET.lastErr = 'tac ' + e.message; } }
     }
@@ -65758,12 +65805,13 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
     if (t) { e.preventDefault(); e.stopPropagation(); try { NET.menu(); } catch (err) { toast('خطأ: ' + err.message); } }
   }, true);
 
+  NET._feed = applySnap;
   NET.dbg = function(){
     const mm = M(), g = GAME();
     return { active: NET.active, role: NET.role, connected: NET.connected, code: NET.code,
       snaps: NET.snapCount, mode: MODE(), score: (mm && mm.score) || null, min: (mm && mm.min) || 0,
       state: (mm && mm.state) || null, over: !!(mm && mm.over),
-      ticks: NET.ticks, err: NET.lastErr, running: !!(mm && mm.running), paused: !!(mm && mm.paused),
+      ticks: NET.ticks, err: NET.lastErr, replay: !!(NET.rp && NET.rp.active), buf: NET.buf.length, running: !!(mm && mm.running), paused: !!(mm && mm.paused),
       sent: NET.sendBytes, recv: NET.recvBytes, opp: NET.oppName,
       myClub: (g && g.club) || null, x: (mm && mm.U && mm.U.pl[0] && Math.round(mm.U.pl[0].x * 10) / 10) || null };
   };
