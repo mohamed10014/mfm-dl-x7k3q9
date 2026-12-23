@@ -1,0 +1,73 @@
+return;
+    if (NET.role === 'host') {
+      if (mm.running && !mm.over) { try { call('update', [sd, dt]); } catch (e) { NET.lastErr = 'upd ' + e.message; } }
+      const now = performance.now();
+      if (now - NET.lastSnapT >= 90) { NET.lastSnapT = now; try { NET.sendSnap(); } catch (e) {} }
+    } else {
+      if (!mm.L) { try { call('lvInit'); } catch (e) {} }
+      if (!replayTick(dt)) smooth(dt);
+      const now = performance.now();
+      if (now - NET.lastTacT > 400) { NET.lastTacT = now; try { pushTac(); } catch (e) { NET.lastErr = 'tac ' + e.message; } }
+    }
+  };
+
+  /* ---------- guest -> host: tactics + subs ---------- */
+  function tacSig(T){
+    return [T.ment, T.press ? 1 : 0, T.width, T.line, T.tempo, T.shoot, T.mark, T.trap,
+      T.cpress, T.build, T.wing, T.waste, T.subs, T.pl.map(p => p.id).join(','), T.bench.map(p => p.id).join(',')].join('|');
+  }
+  function pushTac(){
+    const mm = M(); if (!mm || !mm.U || !NET.dc) return;
+    const T = mm.U;
+    const sig = tacSig(T);
+    if (sig === NET.lastTacSig) return;
+    NET.lastTacSig = sig;
+    send({
+      t: 'tac', m: T.ment, pr: T.press ? 1 : 0, w: T.width, l: T.line, tp: T.tempo, sh: T.shoot,
+      mk: T.mark, tr: T.trap, cp: T.cpress, bd: T.build, wg: T.wing, ws: T.waste, sb: T.subs,
+      lineup: T.pl.map(p => p.id), bench: T.bench.map(p => p.id)
+    });
+  }
+  function applyRemoteTac(m){
+    const mm = M(); if (!mm || !mm.teams) return;
+    const T = mm.U.home ? mm.O : mm.U;
+    T.ment = m.m; T.press = !!m.pr; T.width = m.w; T.line = m.l; T.tempo = m.tp; T.shoot = m.sh;
+    T.mark = m.mk; T.trap = m.tr; T.cpress = m.cp; T.build = m.bd; T.wing = m.wg; T.waste = m.ws;
+    if (Array.isArray(m.lineup)) {
+      for (let i = 0; i < T.pl.length && i < m.lineup.length; i++) {
+        if (T.pl[i].id === m.lineup[i]) continue;
+        const b = T.bench.find(x => x.id === m.lineup[i]);
+        if (b) { try { call('doSub', [T, T.pl[i], b]); } catch (e) {} }
+      }
+    }
+    if (typeof m.sb === 'number') T.subs = Math.max(T.subs || 0, m.sb);
+  }
+
+  /* ---------- end ---------- */
+  NET.endSend = function(score){
+    if (!NET.active || NET.role !== 'host') return;
+    send({ t: 'end', sc: [score[0], score[1]] });
+  };
+
+  /* ---------- entry: menu item in the friendly menu ---------- */
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  document.addEventListener('click', function(e){
+    const t = e.target && e.target.closest ? e.target.closest('#frNet') : null;
+    if (t) { e.preventDefault(); e.stopPropagation(); try { NET.menu(); } catch (err) { toast('خطأ: ' + err.message); } }
+  }, true);
+
+  NET._feed = applySnap;
+  NET.dbg = function(){
+    const mm = M(), g = GAME();
+    return { active: NET.active, role: NET.role, connected: NET.connected, code: NET.code,
+      snaps: NET.snapCount, mode: MODE(), score: (mm && mm.score) || null, min: (mm && mm.min) || 0,
+      state: (mm && mm.state) || null, over: !!(mm && mm.over),
+      ticks: NET.ticks, err: NET.lastErr, replay: !!(NET.rp && NET.rp.active), buf: NET.buf.length, running: !!(mm && mm.running), paused: !!(mm && mm.paused),
+      sent: NET.sendBytes, recv: NET.recvBytes, opp: NET.oppName,
+      myClub: (g && g.club) || null, x: (mm && mm.U && mm.U.pl[0] && Math.round(mm.U.pl[0].x * 10) / 10) || null };
+  };
+  try { console.log('[NET] multiplayer module loaded', NET.build); } catch (e) {}
+})();
+
+boot();
+</script></body></html>
