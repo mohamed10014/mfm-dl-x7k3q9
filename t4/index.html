@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v20m"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
+<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v20m-net1"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 .file-nav { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--ds-hairline); }
 .file-nav a { padding: 10px 0; color: var(--ds-ink-2); text-decoration: none; }
@@ -57834,7 +57834,7 @@ async function momoBuf(url){
   let buf=null;
   try{if(window.DecompressionStream){const r=await fetch(url+'.gz');if(r.ok&&r.body){buf=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();if(!buf||buf.byteLength<1000||new Uint8Array(buf,0,4)[0]!==0x67)buf=null}}}catch(e){buf=null}
   if(!buf){const r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);buf=await r.arrayBuffer()}
-  try{if(MAC)MAC.put(url,new Response(buf.slice(0),{headers:{'content-type':'model/gltf-binary'}}))}catch(e){}
+  try{if(MAC&&/^https?:/i.test(String(url))){const __cp=MAC.put(url,new Response(buf.slice(0),{headers:{'content-type':'model/gltf-binary'}}));if(__cp&&__cp.catch)__cp.catch(()=>{})}}catch(e){}
   return buf;
 }
 let MDONE=0,MKN=0;
@@ -60467,7 +60467,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v20m';
+const APP_WEB_VER='v20m-net1';
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -63424,7 +63424,7 @@ function friendlyFromHub(){
 Object.assign(window,{friendlyFromHub});Object.assign(ACT,{friendlyFromHub,friendlyMenu,pitchTap,notifF});
 function tFr(){
   const last=(G.news||[]).filter(n=>/ودية/.test(n.t)).slice(0,6);
-  body(`<div class="card"><h3>🤝 مباراة ودية</h3><div class="mut">العب ودية ضد أي نادي في العالم. القبول بيعتمد على قوة النادي وسمعتك، والإيراد بيروح لميزانية النادي (${money(G.budget)}).</div><div style="margin:10px 0"><button class="pri" onclick="friendlyFromHub()">🔍 اختار النادي وابعت الدعوة</button></div>${last.length?'<h4>آخر الوديات</h4>'+last.map(n=>`<div style="padding:4px 0;border-bottom:1px solid #2a3558">${n.t}</div>`).join(''):'<div class="mut">لسه مالعبتش ودية.</div>'}</div>`)
+  body(`<div class="card"><h3>🤝 مباراة ودية</h3><div class="mut">العب ودية ضد أي نادي في العالم. القبول بيعتمد على قوة النادي وسمعتك، والإيراد بيروح لميزانية النادي (${money(G.budget)}).</div><div style="margin:10px 0"><button class="pri" id="frNet2" style="width:100%;padding:10px;border-radius:10px;font-size:15px">🌐 العب مع صاحبك (أونلاين)</button></div><div style="margin:10px 0"><button class="pri" onclick="friendlyFromHub()">🔍 اختار النادي وابعت الدعوة</button></div>${last.length?'<h4>آخر الوديات</h4>'+last.map(n=>`<div style="padding:4px 0;border-bottom:1px solid #2a3558">${n.t}</div>`).join(''):'<div class="mut">لسه مالعبتش ودية.</div>'}</div>`)
 }
 function tNotif(){
   const f=G.nf2||'all',ns=(G.news||[]).filter(n=>f==='all'||n.k===f).slice(0,80);
@@ -65801,7 +65801,7 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
   /* ---------- entry: menu item in the friendly menu ---------- */
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   document.addEventListener('click', function(e){
-    const t = e.target && e.target.closest ? e.target.closest('#frNet') : null;
+    const t = e.target && e.target.closest ? e.target.closest('#frNet,#frNet2') : null;
     if (t) { e.preventDefault(); e.stopPropagation(); try { NET.menu(); } catch (err) { toast('خطأ: ' + err.message); } }
   }, true);
 
