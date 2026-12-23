@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v26"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
+<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v28"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 .file-nav { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--ds-hairline); }
 .file-nav a { padding: 10px 0; color: var(--ds-ink-2); text-decoration: none; }
@@ -485,6 +485,48 @@ html body .hn-btn,.hn-shell .hn-btn{color:#C9CCD4!important}
 .soc-rl:hover{color:#E8B33A}
 .soc-empty{font:600 11px 'Cairo',sans-serif;color:#8A93A6;padding:14px 4px;text-align:center}
 .soc-men{background:#0B1220;border:1px solid rgba(255,255,255,.07);border-inline-start:2px solid rgba(232,179,58,.5);border-radius:2px;padding:10px 12px;margin-bottom:9px}
+</style><style id="mxFormCss">
+/* ===== MOMO formation board v27 ===== */
+#tabbody .mx-pitch{--js:28px;position:relative;width:100%;height:clamp(196px,calc(100vh - 182px),300px);overflow:hidden;
+ background:repeating-linear-gradient(90deg,#123f22 0 8.333%,#164a2a 8.333% 16.666%);
+ border:2px solid #E8B33A!important;border-radius:2px!important;margin:0 0 7px;touch-action:pan-y;
+ box-shadow:inset 0 0 46px rgba(0,0,0,.5)}
+#tabbody .mx-pitch .mx-cl{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(232,179,58,.30)}
+#tabbody .mx-pitch .mx-cc{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border:2px solid rgba(232,179,58,.30);border-radius:50%}
+#tabbody .mx-pitch .mx-spot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:rgba(232,179,58,.45);border-radius:50%}
+#tabbody .mx-pitch .mx-bx{position:absolute;top:20%;height:60%;width:12%;border:2px solid rgba(232,179,58,.30)}
+#tabbody .mx-pitch .mx-bx.l{left:0;border-left:0}
+#tabbody .mx-pitch .mx-bx.r{right:0;border-right:0}
+#tabbody .mx-pitch .mx-gb{position:absolute;top:34%;height:32%;width:4.5%;border:2px solid rgba(232,179,58,.26)}
+#tabbody .mx-pitch .mx-gb.l{left:0;border-left:0}
+#tabbody .mx-pitch .mx-gb.r{right:0;border-right:0}
+#tabbody .mx-pitch .mx-zb{position:absolute;top:0;bottom:0;pointer-events:none}
+#tabbody .mx-pitch .mx-zb span{position:absolute;top:3px;left:50%;transform:translateX(-50%);
+ font:600 8px 'Cairo',Tahoma,sans-serif;letter-spacing:.16em;color:rgba(232,179,58,.6);white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+#tabbody .mx-pitch .mx-sep{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed rgba(232,179,58,.14)}
+#tabbody .mx-pitch .mp{position:absolute;transform:translate(-50%,-50%);width:66px;text-align:center;cursor:pointer;
+ -webkit-user-select:none;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+#tabbody .mx-pitch .mpj{position:relative;width:var(--js);height:var(--js);margin:0 auto;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+#tabbody .mx-pitch .mpj svg{width:100%;height:100%;display:block}
+#tabbody .mx-pitch .mpj b{position:absolute;left:0;right:0;top:68%;margin-top:-5.5px;height:11px;line-height:11px;
+ font-family:'Oswald',Tahoma,sans-serif;font-weight:700;font-size:calc(var(--js)*.33 + 1.4px);letter-spacing:.02em;pointer-events:none}
+#tabbody .mx-pitch .mpt{margin-top:0;height:11px;line-height:11px;white-space:nowrap;overflow:hidden;display:flex;justify-content:center}
+#tabbody .mx-pitch .mpt span{display:inline-flex;align-items:center;gap:3px;max-width:66px;overflow:hidden;
+ background:rgba(8,13,22,.72);border-radius:2px;padding:0 3px}
+#tabbody .mx-pitch .mpt b{font:700 8.5px/11px 'Cairo',Tahoma,sans-serif;color:#F2F3F5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tabbody .mx-pitch .mpt i{font:700 7px/11px 'Oswald',Tahoma,sans-serif;font-style:normal;letter-spacing:.05em;direction:ltr;unicode-bidi:isolate;flex:none}
+#tabbody .mx-pitch .mp.on{transform:translate(-50%,-50%) scale(1.09);z-index:6}
+#tabbody .mx-pitch .mp.on .mpj{filter:drop-shadow(0 0 7px rgba(232,179,58,.95)) drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+#tabbody .mx-pitch .mp.on:before{content:'';position:absolute;left:50%;top:15px;width:36px;height:36px;margin:-18px 0 0 -18px;
+ border:2px solid #E8B33A;border-radius:50%;background:rgba(232,179,58,.12)}
+#tabbody .mx-pitch .mp.drag{pointer-events:none;z-index:9}
+#tabbody .mx-pitch .mp.over:before{content:'';position:absolute;left:50%;top:15px;width:42px;height:42px;margin:-21px 0 0 -21px;
+ border:2px solid #E8B33A;border-radius:50%;background:rgba(232,179,58,.16)}
+#tabbody .mx-lg{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;overflow:hidden;margin:0 0 7px;height:13px;
+ font:600 8px 'Cairo',Tahoma,sans-serif;color:#8A93A6}
+#tabbody .mx-lg span{display:inline-flex;align-items:center;gap:4px}
+#tabbody .mx-lg i{width:8px;height:8px;display:block;border-radius:2px}
+#tabbody .mx-lg em{font-style:normal;color:#6E7480;margin-inline-start:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style></head><body><div class="momo" id="momo-root" dir="rtl">
 <div id="app"></div>
 <div id="game">
@@ -51319,28 +51361,126 @@ function showEvent(ev){
 // حتى لا يتكرر الحدث في نفس الأسبوع
 const _fe=fixtureEvent;fixtureEvent=function(){if(G._evDone===G.league.week)return null;return _fe()};
 
+const SLOTPOS={
+ '4-3-3':['GK','LB','CB','CB','RB','CM','CDM','CM','LW','ST','RW'],
+ '4-4-2':['GK','LB','CB','CB','RB','LM','CM','CM','RM','ST','ST'],
+ '3-5-2':['GK','CB','CB','CB','LM','CM','CDM','CM','RM','ST','ST'],
+ '4-2-3-1':['GK','LB','CB','CB','RB','CDM','CDM','LW','CAM','RW','ST'],
+ '3-4-3':['GK','CB','CB','CB','LM','CM','CM','RM','LW','ST','RW'],
+ '5-3-2':['GK','LB','CB','CB','CB','RB','CM','CDM','CM','ST','ST'],
+ '4-1-4-1':['GK','LB','CB','CB','RB','CDM','LM','CM','CM','RM','ST'],
+ '4-5-1':['GK','LB','CB','CB','RB','LM','CM','CDM','CM','RM','ST'],
+ '4-3-2-1':['GK','LB','CB','CB','RB','CM','CDM','CM','CAM','CAM','ST'],
+ '5-4-1':['GK','LB','CB','CB','CB','RB','LM','CM','CM','RM','ST']
+};
+function slotPos(i){const t=SLOTPOS[G.formation];return (t&&t[i])||sdp(G.formation,i)||''}
+const MXLN={GK:'#F2F3F5',DF:'#E8B33A',MF:'#5FBF8A',FW:'#E2685C'};
+const MXPATH='M14 3 L20 6.5 L26 3 L30 6 L39 15 L33 21 L30 18 L30 37 L10 37 L10 18 L7 21 L1 15 L10 6 Z';
+function mxLum(c){let h=String(c||'#888').replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];const n=parseInt(h,16);if(isNaN(n))return 0;return ((n>>16&255)*.2126+(n>>8&255)*.7152+(n&255)*.0722)/255}
+function mxKit(){const kd=KITDB[G.club]||[];const s=G.ownClub?(G.ownClub.secondary||'#F2F3F5'):(kd[1]||'#F2F3F5');return {c:G.col||kd[0]||'#111827',s:s||'#F2F3F5',p:G.ownClub?0:(kd[2]||0)}}
+function mxNames(ps){
+  const W=p=>String((p&&p.name)||'').trim().split(/\s+/).filter(Boolean);
+  const last=p=>{const w=W(p);return w.length?w[w.length-1]:''};
+  const first=p=>{const w=W(p);return w.length>1?w[0]:''};
+  const grp={},out={};
+  ps.forEach(p=>{if(!p)return;const l=last(p);(grp[l]=grp[l]||[]).push(p)});
+  Object.keys(grp).forEach(l=>{
+    const g=grp[l];
+    if(g.length<2){g.forEach(p=>{out[p.id]=l});return}
+    let done=false;
+    for(const n of [1,2,0]){
+      const mk=p=>{const f=first(p);if(!f)return l;return l+' '+(n?f.slice(0,n)+'.':f)};
+      const vals=g.map(mk);
+      if(new Set(vals).size===g.length){g.forEach(p=>{out[p.id]=mk(p)});done=true;break}
+    }
+    if(!done)g.forEach(p=>{out[p.id]=String(p.name||'')});
+  });
+  return out;
+}
 function pitchHtml(f,ps){
-  const tok=ps.map((p,i)=>{const x=6+(f[i][1]+.95)/1.55*86,y=50+f[i][2]*41,sel=SELSLOT===i,bad=p.pos!==f[i][0],pc={GK:'#e8b923',DF:'#E8B33A',MF:'#4E8C5A',FW:'#e5484d'}[f[i][0]]||'#888';
-    const nm=(p.name||'').split(' ').slice(-1)[0];
-    return `<div onclick="pitchTap(${i})" style="position:absolute;left:${x}%;top:${y}%;transform:translate(-50%,-50%);text-align:center;width:64px;cursor:pointer"><div style="margin:auto;width:30px;height:30px;border-radius:50%;background:${p.gold?'linear-gradient(135deg,#fff3b0,#e0a800)':pc};border:${sel?'3px solid #fff':bad?'3px solid #ff3b3b':p.gold?'2px solid #fff3b0':'2px solid #0b1b10'};color:#0b1b10;font-weight:900;font-size:14px;line-height:26px;box-shadow:0 2px 4px #0008${sel?',0 0 10px #fff':''}">${p.ovr}</div><div style="font-size:10px;line-height:11px;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden">${isInj(p)?'🤕':''}${nm}</div></div>`}).join('');
-  return `<div style="direction:ltr;position:relative;width:100%;height:260px;border-radius:10px;overflow:hidden;background:repeating-linear-gradient(90deg,#2c8a3c 0 12.5%,#34994a 12.5% 25%);border:2px solid #e8f5e9;margin-bottom:8px">
-  <div style="position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #ffffffaa"></div><div style="position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px;border:2px solid #ffffffaa;border-radius:50%"></div>
-  <div style="position:absolute;left:0;top:25%;width:14%;height:50%;border:2px solid #ffffffaa;border-left:0"></div><div style="position:absolute;right:0;top:25%;width:14%;height:50%;border:2px solid #ffffffaa;border-right:0"></div>
-  <div style="position:absolute;left:0;top:38%;width:5%;height:24%;border:2px solid #ffffffaa;border-left:0"></div><div style="position:absolute;right:0;top:38%;width:5%;height:24%;border:2px solid #ffffffaa;border-right:0"></div>
-  <div style="position:absolute;left:4px;top:4px;font-size:10px;color:#fff;opacity:.8">حارسك ◀ هجومك</div>${tok}</div>`;
+  const kit=mxKit(),X=fx=>6+(fx+.95)/1.55*86,Y=fz=>50+fz*41;
+  const NMS=mxNames(ps);
+  const grp={DF:[],MF:[],FW:[]};
+  f.forEach(s=>{if(grp[s[0]])grp[s[0]].push(s[1])});
+  const ord=['DF','MF','FW'].filter(k=>grp[k].length);
+  const ZN={DF:'الدفاع',MF:'الوسط',FW:'الهجوم'};
+  const cen=ord.map(k=>X(grp[k].reduce((a,b)=>a+b,0)/grp[k].length));
+  const ed=[0];for(let i=1;i<ord.length;i++)ed.push((cen[i-1]+cen[i])/2);ed.push(100);
+  const band=ord.map((k,i)=>`<div class="mx-zb" style="left:${ed[i]}%;width:${ed[i+1]-ed[i]}%"><span>${ZN[k]}</span></div>`).join('');
+  const sep=ed.slice(1,-1).map(x=>`<div class="mx-sep" style="left:${x}%"></div>`).join('');
+  const tok=ps.map((p,i)=>{
+    const s=f[i];if(!s)return '';
+    const line=s[0],lc=MXLN[line]||'#8A93A6',x=Math.max(10,Math.min(90,X(s[1]))),y=Y(s[2]);
+    const sel=SELSLOT===i,bad=!!p&&p.pos!==line,gold=!!(p&&p.gold),inj=!!p&&isInj(p);
+    if(!p)return `<div class="mp" style="left:${x}%;top:${y}%"><div class="mpj"><svg viewBox="0 0 40 40"><path d="${MXPATH}" fill="none" stroke="#E2685C" stroke-width="2" stroke-dasharray="4 3"/></svg></div></div>`;
+    const body=gold?'#E8B33A':(line==='GK'?kit.s:kit.c);
+    const num=gold?'#1A1305':(mxLum(body)>.62?'#0A101C':'#F2F3F5');
+    const stroke=sel?'#FFFFFF':bad?'#FF4D4D':lc;
+    const nm=NMS[p.id]||(p.name||'').split(' ').slice(-1)[0];
+    const role=slotPos(i)||line;
+    const pat=(!gold&&line!=='GK'&&kit.p===1)?`<g clip-path="url(#mxJC)"><rect x="16" y="0" width="5" height="40" fill="${kit.s}" opacity=".9"/><rect x="28" y="0" width="4" height="40" fill="${kit.s}" opacity=".9"/></g><rect x="12.5" y="20.5" width="15" height="13" rx="1" fill="${body}" opacity=".96"/>`:'';
+    const bad2=inj?`<g><rect x="28.5" y="0.5" width="10" height="10" rx="1.5" fill="#E2685C"/><path d="M33.5 3v5M31 5.5h5" stroke="#0A101C" stroke-width="1.7" stroke-linecap="round"/></g>`:'';
+    return `<div class="mp${sel?' on':''}" data-i="${i}" style="left:${x}%;top:${y}%"><div class="mpj"><svg viewBox="0 0 40 40"><path d="${MXPATH}" fill="${body}" stroke="#0A101C" stroke-width="4" stroke-linejoin="round"/><path d="${MXPATH}" fill="none" stroke="${stroke}" stroke-width="2" stroke-linejoin="round"/>${pat}${bad2}</svg><b style="color:${num}">${p.ovr}</b></div><div class="mpt"><span><b>${nm}</b><i style="color:${sel?'#E8B33A':bad?'#FF4D4D':lc}">${role}</i></span></div></div>`}).join('');
+  const gz=[],rows={};f.forEach(q=>{(rows[q[0]]=rows[q[0]]||[]).push(q[2])});Object.keys(rows).forEach(k=>{const v=rows[k].sort((a,b)=>a-b);for(let i=1;i<v.length;i++)gz.push(v[i]-v[i-1])});const mgz=gz.length?Math.min.apply(null,gz):0.48;
+  return `<div class="mx-pitch" id="mxPitch" data-gap="${mgz}"><svg width="0" height="0" style="position:absolute;left:-1px;top:-1px"><defs><clipPath id="mxJC"><path d="${MXPATH}"/></clipPath></defs></svg><div class="mx-cl"></div><div class="mx-cc"></div><div class="mx-spot"></div><div class="mx-bx l"></div><div class="mx-bx r"></div><div class="mx-gb l"></div><div class="mx-gb r"></div>${band}${sep}${tok}</div>
+  <div class="mx-lg"><span><i style="background:#F2F3F5"></i>حارس</span><span><i style="background:#E8B33A"></i>دفاع</span><span><i style="background:#5FBF8A"></i>وسط</span><span><i style="background:#E2685C"></i>هجوم</span><em>الإطار الأحمر = مش في مركزه · الرقم على القميص = التقييم</em></div>`;
+}
+function mxFit(){
+  const root=document.getElementById('mxPitch');if(!root)return;
+  const h=root.clientHeight||220,gap=parseFloat(root.getAttribute('data-gap')||'0.48')||0.48;
+  const gp=h*gap*41/100,js=Math.max(17,Math.min(32,Math.round(gp-13)));
+  root.style.setProperty('--js',js+'px');
+}
+function pitchWire(){
+  const root=document.getElementById('mxPitch');if(!root)return;
+  try{mxFit()}catch(e){}
+  let st=null;
+  const all=()=>Array.prototype.slice.call(root.querySelectorAll('.mp[data-i]'));
+  const hitAt=(x,y)=>{const el=document.elementFromPoint(x,y);const t=el&&el.closest?el.closest('.mp[data-i]'):null;return (t&&root.contains(t))?t:null};
+  root.addEventListener('pointerdown',e=>{
+    const el=e.target.closest?e.target.closest('.mp[data-i]'):null;if(!el||!root.contains(el))return;
+    st={i:+el.dataset.i,el,x0:e.clientX,y0:e.clientY,moved:false};
+    try{root.setPointerCapture(e.pointerId)}catch(_){}
+    e.preventDefault();
+  });
+  root.addEventListener('pointermove',e=>{
+    if(!st)return;
+    const dx=e.clientX-st.x0,dy=e.clientY-st.y0;
+    if(!st.moved&&Math.abs(dx)+Math.abs(dy)>8){st.moved=true;st.el.classList.add('drag')}
+    if(!st.moved)return;
+    st.el.style.transform='translate(-50%,-50%) translate('+dx+'px,'+dy+'px)';
+    const t=hitAt(e.clientX,e.clientY);
+    all().forEach(p=>p.classList.toggle('over',!!t&&p===t&&p!==st.el));
+    e.preventDefault();
+  },{passive:false});
+  const end=e=>{
+    if(!st)return;const s=st;st=null;
+    s.el.classList.remove('drag');s.el.style.transform='';
+    all().forEach(p=>p.classList.remove('over'));
+    if(!s.moved){pitchTap(s.i);return}
+    const t=hitAt(e.clientX,e.clientY);
+    if(t&&t!==s.el){const j=+t.dataset.i,a=G.lineup[s.i],b=G.lineup[j];G.lineup[s.i]=b;G.lineup[j]=a;SELSLOT=-1;save();hub();return}
+    pitchTap(s.i);
+  };
+  root.addEventListener('pointerup',end);
+  root.addEventListener('pointercancel',end);
+  if(!window.__mxRz){window.__mxRz=1;window.addEventListener('resize',()=>{try{mxFit()}catch(e){}})}
 }
 function pitchTap(i){
   if(SELSLOT>=0&&SELSLOT!==i){const t=G.lineup[SELSLOT];G.lineup[SELSLOT]=G.lineup[i];G.lineup[i]=t;SELSLOT=-1;save();hub();return}
   SELSLOT=SELSLOT===i?-1:i;hub()}
 Object.assign(window,{pitchTap});
 function tSquad(){
-  const f=FORM[G.formation],ps=lineupPlayers();
+  const f=FORM[G.formation];
+  if(!G.lineup||G.lineup.length!==f.length||G.lineup.some(id=>!id||!G.squad.find(p=>p.id===id))){try{G.lineup=autoPick(G.squad,G.formation)}catch(e){}}
+  const ps=lineupPlayers();
   const inL=new Set(G.lineup);
   const bench=G.squad.filter(p=>!inL.has(p.id)).sort((a,b)=>b.ovr-a.ovr);
-  const pr=(p,i)=>`<div class="slot ${SELSLOT===i?'on':''}${p.gold?' gold-slot':''}" onclick="selSlot(${i})"><span class="pill ${f[i][0]}">${sdp(G.formation,i)}</span><b style="flex:1">${isInj(p)?'<span class="bad">مصاب</span> ':''}${p.ban>0?'<span class="bad">موقوف</span> · ':''}${p.yw>0?'<span class="gold">إنذار</span> ':''}${p.name}</b><span class="${p.pos!==f[i][0]?'bad':dFit(p,sdp(G.formation,i))?'gold':''}">${dpos(p)}</span><span>${p.ovr}</span><span class="mut">⚡${Math.round(p.stam)}</span></div>`;
+  const pr=(p,i)=>`<div class="slot ${SELSLOT===i?'on':''}${p.gold?' gold-slot':''}" onclick="selSlot(${i})"><span class="pill ${f[i][0]}">${slotPos(i)}</span><b style="flex:1">${isInj(p)?'<span class="bad">مصاب</span> ':''}${p.ban>0?'<span class="bad">موقوف</span> · ':''}${p.yw>0?'<span class="gold">إنذار</span> ':''}${p.name}</b><span class="${p.pos!==f[i][0]?'bad':dFit(p,sdp(G.formation,i))?'gold':''}">${dpos(p)}</span><span>${p.ovr}</span><span class="mut">⚡${Math.round(p.stam)}</span></div>`;
   body(`<div class="row" style="margin-bottom:8px">التشكيلة: ${Object.keys(FORM).map(k=>`<button class="${G.formation===k?'pri':''}" onclick="setForm('${k}')">${k}</button>`).join('')}<button onclick="autoLineup()">اختيار تلقائي</button></div>
-  <div class="grid g2"><div class="card"><h3>التشكيلة الأساسية <span class="mut" style="font-size:13px">(اضغط لاعب على الملعب ثم لاعب تاني لتبديل مكانهم، أو لاعب من الاحتياطي)</span></h3>${pitchHtml(f,ps)}<div class="mut" style="font-size:11px">دايرة حمرا = اللاعب في غير مركزه</div>${ps.map(pr).join('')}<div class="mut">قوة الفريق: ${teamStr().toFixed(1)}</div></div>
+  <div class="grid g2"><div class="card"><h3>التشكيلة الأساسية <span class="mut" style="font-size:13px">(اسحب لاعب على لاعب يتبدلوا · أو اضغط لاعب واختار من الاحتياطي)</span></h3>${pitchHtml(f,ps)}${ps.map((p,i)=>p?pr(p,i):'').join('')}<div class="mut">قوة الفريق: ${teamStr().toFixed(1)}</div></div>
   <div class="card"><h3>الاحتياطي</h3>${bench.map(p=>`<div class="slot${p.gold?' gold-slot':''}" onclick="benchPick(${p.id})"><span class="pill ${p.pos}">${dpos(p)}</span><b style="flex:1">${isInj(p)?'<span class="bad">مصاب</span> ':''}${p.name}</b><span>${p.ovr}</span><span class="mut">${p.age} سنة</span><span class="mut">لياقة ${Math.round(p.stam)}</span><span class="mut">أهداف ${p.goals}</span></div>`).join('')}</div></div>${tacCard()}`);
+  try{pitchWire()}catch(e){}
 }
 function setForm(k){G.formation=k;G.lineup=autoPick(G.squad,k);SELSLOT=-1;hub()}
 function selSlot(i){SELSLOT=SELSLOT===i?-1:i;hub()}
@@ -60840,7 +60980,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=127,APP_VN='5.3.1';
+const APP_VC=129,APP_VN='5.3.3';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -60910,7 +61050,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v26';
+const APP_WEB_VER='v28';
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
