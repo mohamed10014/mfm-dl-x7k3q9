@@ -59722,7 +59722,7 @@ function friendlyMenu(){
     const nq=nrm(q);
     let L=all.filter(c=>c.name!==G.club&&(lg==='ALL'||(lg==='other'?!FR_CC[c.cc]:c.cc===lg))&&(!nq||nrm(c.name).includes(nq)));
     L.sort((a,b)=>b.str-a.str);const tot=L.length;L=L.slice(0,40);
-    p.innerHTML=`<div class="who" style="display:flex;justify-content:space-between;align-items:center">🤝 مباراة ودية <button class="c" id="frX" style="padding:2px 12px">رجوع</button></div><div class="mut" style="font-size:11px">القبول بيعتمد على قوة النادي وسمعتك (فريقك ورخصك وجماهيرك). لو رفض، حاول تاني بعد كام أسبوع.</div>
+    p.innerHTML=`<div class="who" style="display:flex;justify-content:space-between;align-items:center">🤝 مباراة ودية <button class="c" id="frX" style="padding:2px 12px">رجوع</button></div><div style="margin:8px 0"><button class="pri" id="frNet" style="width:100%;padding:10px;border-radius:10px;font-size:15px">🌐 العب مع صاحبك (أونلاين)</button></div><div class="mut" style="font-size:11px">القبول بيعتمد على قوة النادي وسمعتك (فريقك ورخصك وجماهيرك). لو رفض، حاول تاني بعد كام أسبوع.</div>
     <div style="display:flex;gap:6px;margin:6px 0"><input id="frQ" value="${esc(q)}" placeholder="🔍 اسم النادي (مثلاً ريال مدريد)" style="flex:1;min-width:0"><select id="frL">${leagues.map(([k,n])=>`<option value="${k}"${k===lg?' selected':''}>${n}</option>`).join('')}</select></div>
     <div style="max-height:44vh;overflow:auto">${L.map((c,i)=>{const cd=(G.fdl[c.name]||0)>frNow();return `<div class="offer" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px"><div><b>${esc(c.name)}</b> <span style="color:#9fb0d8">· ${esc(frLeagueName(c))}${c.tier>1?' · د٢':''} · قوة ${c.str}${c.stars?' · ⭐'+c.stars+' نجوم':''}</span><br><span style="color:#9fb0d8;font-size:12px">قبول: ${cd?'<b style=color:#f87171>رفضوا مؤخراً</b>':frChanceTxt(frChance(c))}</span></div><button class="c" data-i="${i}" ${cd?'disabled':''} style="padding:2px 10px;font-size:12px;white-space:nowrap">ابعت دعوة</button></div>`}).join('')||'<div class="bub">مفيش نتايج.</div>'}${tot>40?`<div class="mut" style="font-size:12px">عرض أول 40 من ${tot}. استخدم البحث.</div>`:''}</div>`;
     p.querySelector('#frX').onclick=()=>{closePanel()};
@@ -65333,7 +65333,13 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
   }
 
   NET.menu = function(){
+    const live = NET.connected && NET.oppName;
     show(head('🌐 العب مع صاحبك') +
+      (live ? '<div style="' + CARD + '">' +
+        '<div style="font-size:15px">متوصل بـ <b style="color:#f5c542">' + esc(NET.oppName) + '</b></div>' +
+        '<div style="display:flex;gap:8px;margin-top:10px">' +
+        '<button id="netAgain" style="' + BTNP + ';flex:1">🔄 مباراة تانية مع نفس الشخص</button>' +
+        '<button id="netDrop" style="' + BTN + '">اقفل</button></div></div>' : '') +
       '<div style="' + CARD + ';font-size:13px;line-height:1.7;color:#9fb0d8">' +
       'انت وصاحبك على نفس المباراة، كل واحد بيدرب فريقه. واحد فيكم بيعمل كود ويبعته، والتاني بيدخل بالكود. المباراة ودية، مش بتأثر على الدوري.</div>' +
       '<div style="display:flex;flex-direction:column;gap:10px;margin-top:6px">' +
@@ -65344,6 +65350,16 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
     wireX();
     $id('netHost').onclick = () => NET.hostFlow();
     $id('netJoin').onclick = () => NET.joinFlow();
+    if (live) {
+      const a = $id('netAgain'); if (a) a.onclick = () => NET.rematch();
+      const d = $id('netDrop'); if (d) d.onclick = () => { try { NET.dc.close(); } catch (e) {} NET.connected = false; NET.oppName = ''; NET.menu(); };
+    }
+  };
+
+  NET.rematch = function(){
+    if (!NET.connected || !NET.oppTeam) { toast('مفيش اتصال بصاحبك'); return; }
+    if (NET.role === 'host') { send({ t: 'go' }); hide(); setTimeout(() => { try { NET.startMatch(true); } catch (e) { toast('مشكلة: ' + e.message); } }, 400); }
+    else { send({ t: 'rematch' }); show(head('🌐 مباراة تانية') + '<div id="netStatus" style="' + CARD + ';font-size:15px">بعتناله. هيبدأ لما يفتح.</div>'); wireX(); }
   };
 
   /* ---------- transport: PeerJS broker ---------- */
@@ -65563,6 +65579,13 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
         NET.oppTeam = m.team; NET.oppName = m.name || 'صاحبك';
         statusLine('انت مع ' + NET.oppName + '. مستني يبدأ…');
         break;
+      case 'rematch':
+        if (NET.role === 'host') {
+          send({ t: 'go' });
+          hide();
+          setTimeout(() => { try { NET.startMatch(true); } catch (e) { toast('مشكلة: ' + e.message); } }, 300);
+        }
+        break;
       case 'go':
         statusLine('بدأنا…');
         setTimeout(() => { try { NET.startMatch(false); } catch (e) { toast('مشكلة في بدء المباراة: ' + e.message); } }, 900);
@@ -65595,6 +65618,8 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
     NET.role = isHost ? 'host' : 'guest';
     NET.started = true;
     NET.snapCount = 0;
+    NET.lastTacSig = '';
+    lastSc = null;
     const e = eng();
     if (e && e.setNoHT) e.setNoHT(true);
     const me = myTeamData(), opp = NET.oppTeam;
@@ -65726,23 +65751,12 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
     send({ t: 'end', sc: [score[0], score[1]] });
   };
 
-  /* ---------- entry button ---------- */
-  function fab(){
-    let b = $id('netFab');
-    const appEl = $id('app');
-    const inMenu = appEl && appEl.style.display !== 'none';
-    const ok = (MODE() !== 'match') && inMenu && (!ui || ui.style.display === 'none');
-    if (!ok) { if (b) b.style.display = 'none'; return; }
-    if (!b) {
-      b = document.createElement('button');
-      b.id = 'netFab'; b.textContent = '🌐'; b.title = 'العب مع صاحبك';
-      b.style.cssText = 'position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(76px + env(safe-area-inset-bottom));z-index:9000;width:48px;height:48px;border-radius:50%;border:1px solid #f5c54288;background:#101a2eee;color:#f5c542;font-size:21px;box-shadow:0 4px 14px #000a;display:flex;align-items:center;justify-content:center';
-      b.onclick = () => { try { NET.menu(); } catch (e) { toast('خطأ: ' + e.message); } };
-      document.body.appendChild(b);
-    }
-    b.style.display = 'flex';
-  }
-  setInterval(fab, 1500);
+  /* ---------- entry: menu item in the friendly menu ---------- */
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  document.addEventListener('click', function(e){
+    const t = e.target && e.target.closest ? e.target.closest('#frNet') : null;
+    if (t) { e.preventDefault(); e.stopPropagation(); try { NET.menu(); } catch (err) { toast('خطأ: ' + err.message); } }
+  }, true);
 
   NET.dbg = function(){
     const mm = M(), g = GAME();
