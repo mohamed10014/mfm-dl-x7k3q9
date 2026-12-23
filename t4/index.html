@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v25"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
+<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v26"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 .file-nav { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--ds-hairline); }
 .file-nav a { padding: 10px 0; color: var(--ds-ink-2); text-decoration: none; }
@@ -60840,7 +60840,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=127,APP_VN='5.3.0';
+const APP_VC=127,APP_VN='5.3.1';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -60910,7 +60910,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v25';
+const APP_WEB_VER='v26';
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -61512,11 +61512,35 @@ function achMatch(us,cup){
   if(a>b){if(!cup)s.w++;s.streak++;s.unb++;if(a-b>=4)s.big++}else if(a===b){if(!cup)s.d++;s.streak=0;s.unb++}else{if(!cup)s.l++;s.streak=0;s.unb=0}
   s.bestStreak=Math.max(s.bestStreak,s.streak);s.bestUnb=Math.max(s.bestUnb,s.unb);achCheck()}
 function achSeason(rank,moved){const s=stInit();if(moved===1)s.promoted++;if(rank===1&&G.tier===1&&moved!==1)s.titles++;achCheck()}
+/*MOMO-TABS-V5*/
 function tAch(){
- stInit();achCheck();const n=Object.keys(G.ach).length;
- body(`<div class="card"><h3> الإنجازات (${n}/${ACHL.length})</h3><div class="mut">كل إنجاز بيدّيك مكافأة فلوس للنادي. ده هدفك طويل المدى.</div></div>
- <div class="grid g3">${ACHL.map(a=>{const cur=Math.min(a[5],a[4](G.st)),done=!!G.ach[a[0]];
-  return `<div class="card" style="${done?'border:1px solid #f5c542':'opacity:.9'}"><div class="big">${a[1]} ${a[2]}</div><div class="mut">${a[3]}</div><div class="bar"><i style="width:${Math.round(cur/a[5]*100)}%;background:${done?'#f5c542':'#4E8C5A'}"></i></div><div class="mut">${done?' تم · +'+money(a[6]):cur+' / '+a[5]+' · المكافأة '+money(a[6])}</div></div>`}).join('')}</div>`);
+ try{stInit();achCheck()}catch(e){}
+ const n=Object.keys((G&&G.ach)||{}).length;
+ const list=(typeof ACHL!=='undefined'&&Array.isArray(ACHL))?ACHL:[];
+ const clean=s=>String(s==null?'':s).replace(/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF\uFE0F]/gu,'').trim();
+ let head='<div class="card"><h3>الإنجازات ('+n+'/'+list.length+')</h3>'
+   +'<div class="mut">كل إنجاز بيدّيك مكافأة فلوس للنادي. ده هدفك طويل المدى.</div>';
+ if(n===0)head+='<div class="mut" style="margin-top:8px">لسه مفيش إنجازات — أول فوز أو أول ٢٥ هدف هيفتح أول بطاقة.</div>';
+ if(!list.length)head+='<div class="mut" style="margin-top:8px">مفيش إنجازات متاحة في النسخة دي.</div>';
+ head+='</div>';
+ let grid='';
+ if(list.length){
+  try{
+   grid='<div class="grid g3">'+list.map(a=>{
+     const cur=Math.min(a[5],a[4](G.st)),done=!!G.ach[a[0]];
+     return '<div class="card" style="'+(done?'border:1px solid #E8B33A':'opacity:.92')+'">'
+       +'<div class="big">'+clean(a[2])+'</div>'
+       +'<div class="mut">'+clean(a[3])+'</div>'
+       +'<div class="bar"><i style="width:'+Math.round(cur/a[5]*100)+'%;background:'+(done?'#E8B33A':'#4E8C5A')+'"></i></div>'
+       +'<div class="mut">'+(done?'تم · +'+money(a[6]):cur+' / '+a[5]+' · المكافأة '+money(a[6]))+'</div></div>';
+   }).join('')+'</div>';
+  }catch(e){
+   grid='<div class="card"><div class="mut">الإنجازات مش ظاهرة دلوقتي — اقفل التاب وافتحه تاني.</div></div>';
+  }
+ }else{
+  grid='<div class="card"><div class="mut">لسه مفيش إنجازات.</div></div>';
+ }
+ body(head+grid);
 }
 /* --- الكأس --- */
 function cupInit(){
