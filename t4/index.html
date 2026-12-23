@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v28"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
+<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v29"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 .file-nav { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--ds-hairline); }
 .file-nav a { padding: 10px 0; color: var(--ds-ink-2); text-decoration: none; }
@@ -527,6 +527,46 @@ html body .hn-btn,.hn-shell .hn-btn{color:#C9CCD4!important}
 #tabbody .mx-lg span{display:inline-flex;align-items:center;gap:4px}
 #tabbody .mx-lg i{width:8px;height:8px;display:block;border-radius:2px}
 #tabbody .mx-lg em{font-style:normal;color:#6E7480;margin-inline-start:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/*MOMO-V29-MOBILE-NOGOLD*/
+@media (max-width:640px){
+ .hn-shell{max-width:100vw!important;overflow-x:hidden!important}
+ .hn-hd{height:auto!important;min-height:46px!important;flex-wrap:wrap!important;padding:6px 10px!important;gap:6px!important}
+ .hn-idn{flex:1 1 auto!important;min-width:0!important;gap:8px!important}
+ .hn-wm{font-size:15px!important}
+ .hn-club{font-size:14px!important}
+ .hn-meta{font-size:9px!important;white-space:normal!important}
+ .hn-hright{flex:1 1 100%!important;justify-content:space-between!important;gap:8px!important;min-width:0!important}
+ .hn-figs{gap:12px!important}
+ .hn-fig u{font-size:8px!important}
+ .hn-fig b{font-size:12px!important}
+ .hn-fig i{font-size:8px!important}
+ .hn-btns{flex-wrap:wrap!important;gap:4px!important}
+ .hn-shell .hn-btn{padding:5px 9px!important;font-size:10px!important}
+ .hn-nav{height:auto!important;flex-wrap:wrap!important;overflow:visible!important;gap:4px 12px!important;padding:6px 10px!important}
+ .hn-nav button{font-size:11px!important;padding:4px 0!important}
+ #tabbody{padding:0!important}
+ .soc{padding:8px!important;gap:8px!important}
+ .soc-head{flex-wrap:wrap!important;gap:8px!important;padding:10px!important}
+ .soc-av{width:38px!important;height:38px!important;font-size:16px!important}
+ .soc-nm{font-size:13px!important}
+ .soc-sub{font-size:9.5px!important}
+ .soc-stats{margin-inline-start:0!important;gap:16px!important;padding-inline-end:0!important}
+ .soc-stats b{font-size:16px!important}
+ .soc-btn{padding:7px 11px!important;font-size:10.5px!important;margin-inline-start:auto!important}
+ .soc-tabs button{font-size:10.5px!important;padding:6px 10px!important}
+ .soc-post{padding:9px 10px!important}
+ .soc-pt{font-size:12px!important;line-height:1.7!important}
+ .soc-pf{gap:12px!important;font-size:9.5px!important}
+ .soc-in input{font-size:11px!important}
+ .soc-comp textarea{min-height:46px!important;font-size:11.5px!important}
+ .soc-feed{max-width:100%!important}
+}
+@media (max-width:400px){
+ .hn-figs{gap:8px!important}
+ .hn-nav button{font-size:10.5px!important}
+ .soc-stats b{font-size:15px!important}
+}
 </style></head><body><div class="momo" id="momo-root" dir="rtl">
 <div id="app"></div>
 <div id="game">
@@ -50905,13 +50945,16 @@ function save(){try{G.sv=3;G.coachV=2;if(!G.cid)G.cid='c'+Date.now().toString(36
   }
   try{localStorage.setItem(SAVE,nw)}catch(e){if(!window.__saveWarned){window.__saveWarned=1;try{toast('⚠ مفيش مساحة للحفظ، انسخ كود المسيرة من القائمة')}catch(_){}}}
 }catch(e){}}
+function goldPurge(d){try{if(!d)return d;(d.squad||[]).forEach(function(p){if(p&&p.gold)p.gold=0});
+ (d.lineup||[]).forEach(function(x){var q=(d.squad||[]).find(function(p){return p.id===x});if(q)q.gold=0});
+ d.tickets=0;d.gpity=0;d.goldPending=null;if(d.gdLast)d.gdLast=[];}catch(e){}return d}
 function loadSave(){const ok=d=>d&&Array.isArray(d.squad)&&d.squad.length&&d.league;
   const tryS=s=>{try{if(!s)return null;const d=JSON.parse(s);if(!ok(d))return null;try{return migrate(d)}catch(e){try{window.__momoErr&&window.__momoErr('migrate '+e.message)}catch(_){}return d}}catch(e){return null}};
   let m=null,b=null;try{m=localStorage.getItem(SAVE)}catch(e){}
   try{if(m&&!localStorage.getItem(SAVE+'_v36')&&!/"sv":3/.test(m))localStorage.setItem(SAVE+'_v36',m)}catch(e){}
-  let d=tryS(m);if(d)return d;
+  let d=tryS(m);if(d)return goldPurge(d);
   try{b=localStorage.getItem(SAVE+'_bak')}catch(e){}
-  d=tryS(MEM)||tryS(b);if(d){try{toast('الحفظ الأساسي كان تالف، اتسترجعت آخر نسخة سليمة')}catch(e){}return d}
+  d=tryS(MEM)||tryS(b);if(d){try{toast('الحفظ الأساسي كان تالف، اتسترجعت آخر نسخة سليمة')}catch(e){}return goldPurge(d)}
   return null}
 const STAFF=[['sd','المدير الرياضي','يخفض أسعار شراء اللاعبين 4% لكل مستوى'],['fd','مدير الكرة','يرفع معنويات الفريق ويحمي ثقة الإدارة'],['an','المحلل الفني','يرفع قوة الهجوم والدفاع في المباراة +1 لكل مستوى'],['gk','مدرب الحراس','يرفع مستوى حارس المرمى +2 لكل مستوى'],['as','الجهاز الفني','يسرّع تطور اللاعبين في التدريب']];
 const staffCost=l=>l*3000, staffWage=l=>l*50;
@@ -51006,7 +51049,6 @@ function playWeek(userRes){ // userRes=[homeGoals,awayGoals] لمباراة ال
 }
 function applyUserMatch(res,m){ // res من منظور المستخدم، m = بيانات المباراة (اختياري)
   const [us,them]=res;
-  if(us>them&&us>=3&&!G.nt){G.tickets=(G.tickets||0)+1;setTimeout(()=>{try{toast('🎫 +1 تذكرة سحب ذهبي (عندك '+G.tickets+')')}catch(e){}},1200)}
   try{G.cvSM=(G.cvSM||0)+1;if(us<them)G.cvSL=(G.cvSL||0)+1;
     if(us>them){G.cvStreak=(G.cvStreak||0)+1;if(G.cvStreak>(G.cvBest||0))G.cvBest=G.cvStreak;if(us-them>((G.cvBig&&G.cvBig.d)||0))G.cvBig={d:us-them,s:us+'-'+them}}else G.cvStreak=0}catch(e){}
   if(us>them)G.mw=(G.mw||0)+1;else if(us===them)G.md=(G.md||0)+1;else G.ml=(G.ml||0)+1;
@@ -51217,14 +51259,14 @@ function newMenu(){return newStory();
 
 function hubKeepGet(){const o={items:[]};try{const r=document.documentElement;document.querySelectorAll('body *').forEach(e=>{if(e.scrollTop>0||e.scrollLeft!==0){let p=[],n=e;while(n&&n!==r&&n.parentNode){p.unshift(Array.prototype.indexOf.call(n.parentNode.children,n));n=n.parentNode}o.items.push({p:p,t:e.scrollTop,l:e.scrollLeft})}})}catch(e){}return o}
 function hubKeepSet(o){try{(o.items||[]).forEach(it=>{let n=document.documentElement;for(const i of it.p){n=n&&n.children[i]}if(n){n.scrollTop=it.t;n.scrollLeft=it.l}})}catch(e){}}
-function hub(tab){const keep=(tab==='market'&&typeof TAB!=='undefined'&&TAB==='market')?hubKeepGet():null;hub0(tab);if(keep){hubKeepSet(keep);setTimeout(()=>hubKeepSet(keep),60)}try{hubXAdd()}catch(e){}try{if(G&&G.goldPending&&G.goldPending.length&&!window.__gdAsk)setTimeout(goldMoveAsk,400)}catch(e){}}
+function hub(tab){const keep=(tab==='market'&&typeof TAB!=='undefined'&&TAB==='market')?hubKeepGet():null;hub0(tab);if(keep){hubKeepSet(keep);setTimeout(()=>hubKeepSet(keep),60)}try{hubXAdd()}catch(e){}}
 setInterval(()=>{try{const hx=document.getElementById('hubXBar');if(!hx)return;const wh=document.getElementById('whud');if(MODE!=='menu'||(wh&&wh.style.display==='block'))hx.remove()}catch(e){}},400);
 function hubXAdd(){const o=document.getElementById('hubXBar');if(o)o.remove();if(document.querySelector('.hn-shell'))return;if(!G||!G.stage||G.over||MODE!=='menu')return;const bar=document.createElement('div');bar.id='hubXBar';bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(11,18,38,.97);border-top:1px solid #111827;padding:5px 10px;display:flex;pointer-events:none';const b=document.createElement('button');b.id='hubX';b.innerHTML=iconize('🏢 رجوع للمبنى');b.style.cssText='pointer-events:auto;display:flex;align-items:center;gap:6px;background:#b02a37;color:#fff;border:1px solid #ffffff44;border-radius:10px;padding:7px 12px;font:bold 13px Tahoma;min-height:36px';b.onclick=()=>{bar.remove();toWorld()};bar.appendChild(b);document.body.appendChild(bar)}
 window.__HNCSS="\n.hn-shell{position:relative;height:100vh;display:flex;flex-direction:column;overflow:hidden;\n font-family:'Cairo',Tahoma,sans-serif;color:#F2F3F5;direction:rtl}\n.hn-shell #tabbody{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}\n.hn-home{display:flex;flex-direction:column;min-height:100%}\n.hn-home .hn-cols{flex:1 1 auto}\n.hn-shell *{box-sizing:border-box}\n.hn-hd{flex:0 0 auto;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.07)}\n.hn-idn{display:flex;align-items:center;gap:10px}\n.hn-wm{font:600 11px 'Oswald',Tahoma,sans-serif;letter-spacing:3.6px;color:#E8B33A;direction:ltr}\n.hn-vr{width:1px;height:20px;background:rgba(255,255,255,.13)}\n.hn-club{font:700 15px 'Cairo',Tahoma,sans-serif;color:#fff;line-height:1}\n.hn-meta{margin-top:3px;font:600 8.5px 'Cairo',Tahoma,sans-serif;color:#7E8A9C}\n.hn-meta b{color:#A9B6C9}\n.hn-dot{color:#E8B33A;opacity:.55;margin:0 5px}\n.hn-hright{display:flex;align-items:center;gap:14px}\n.hn-figs{display:flex;align-items:center;gap:14px}\n.hn-fig{text-align:left;direction:ltr}\n.hn-fig u{display:block;text-decoration:none;font:600 7px 'Cairo',Tahoma,sans-serif;color:#6E7A8C}\n.hn-fig b{display:block;font:600 15px 'Oswald',Tahoma,sans-serif;color:#fff;letter-spacing:.4px;line-height:1.15}\n.hn-fig b i{font-style:normal;font-size:8px;font-family:'Cairo',Tahoma,sans-serif;font-weight:600;color:#7E8A9C;margin-left:3px}\n.hn-btns{display:flex;gap:6px}\n.hn-btn{height:24px;padding:0 10px;border:1px solid rgba(255,255,255,.13);border-radius:2px;background:transparent;\n color:#DDE0E6;font:600 9.5px 'Cairo',Tahoma,sans-serif;display:flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer}\n.hn-btn.on{border-color:rgba(232,179,58,.5);color:#E8B33A}\n.hn-nav{flex:0 0 auto;height:28px;display:flex;align-items:stretch;gap:17px;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.07);overflow-x:auto;overflow-y:hidden;scrollbar-width:none}\n.hn-nav::-webkit-scrollbar{display:none}\n.hn-nav button{flex:0 0 auto;border:0;background:transparent;padding:0;font:600 10.5px 'Cairo',Tahoma,sans-serif;color:#7E8A9C;\n border-bottom:2px solid transparent;white-space:nowrap;display:flex;align-items:center;cursor:pointer}\n.hn-nav button.on{color:#fff;border-bottom-color:#E8B33A}\n.hn-hero{flex:0 0 auto;position:relative;height:100px;display:flex;align-items:center;padding:0 18px;border-bottom:1px solid rgba(255,255,255,.07);overflow:hidden}\n.hn-pl{position:absolute;left:0;top:-46px;width:430px;height:412px;pointer-events:none;\n background:url(title/mbappe.jpg) left top/auto 100% no-repeat;opacity:.13;\n -webkit-mask-image:linear-gradient(to right,#000 0%,transparent 68%);mask-image:linear-gradient(to right,#000 0%,transparent 68%)}\n.hn-hl{position:relative;z-index:2;display:flex;align-items:center;gap:12px}\n.hn-hl svg{flex:0 0 auto}\n.hn-tn{font:700 20px 'Cairo',Tahoma,sans-serif;color:#fff;white-space:nowrap;letter-spacing:-.3px}\n.hn-vs{font:600 10px 'Oswald',Tahoma,sans-serif;color:#4E5A6C;direction:ltr;padding:0 3px}\n.hn-hmeta{position:relative;z-index:2;margin-top:8px;font:600 8.5px 'Cairo',Tahoma,sans-serif;color:#7E8A9C}\n.hn-hmeta b{color:#B9C6D8}\n.hn-hacts{position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:6px;\n margin-right:11px;padding-right:13px}\n.hn-hacts .row{display:flex;gap:7px;align-items:center}\n.hn-cta{height:30px;padding:0 20px;border:0;border-radius:2px;background:#E8B33A;color:#1A1305;\n font:700 11px 'Cairo',Tahoma,sans-serif;display:flex;align-items:center;white-space:nowrap;cursor:pointer}\n.hn-gh{height:30px;padding:0 14px;border:1px solid rgba(255,255,255,.15);border-radius:2px;background:transparent;\n color:#DDE0E6;font:600 10px 'Cairo',Tahoma,sans-serif;display:flex;align-items:center;white-space:nowrap;cursor:pointer}\n.hn-cd{font:600 8.5px 'Cairo',Tahoma,sans-serif;color:#5F6B7D;direction:ltr}\n.hn-cd b{font:600 12px 'Oswald',Tahoma,sans-serif;color:#DDE0E6;letter-spacing:.6px}\n.hn-cols{display:grid;grid-template-columns:1.14fr 1fr 1.06fr;padding:0 18px}\n.hn-c1,.hn-c2,.hn-c3{padding:11px 16px 8px 0;display:flex;flex-direction:column;justify-content:space-between}\n.hn-c1,.hn-c2{border-left:1px solid rgba(255,255,255,.06);padding-right:16px}\n.hn-c3{padding-right:16px}\n.hn-eb{display:flex;align-items:center;gap:9px}\n.hn-eb span{font:700 8.5px 'Cairo',Tahoma,sans-serif;color:#E8B33A;white-space:nowrap}\n.hn-eb i{flex:1;height:1px;background:rgba(232,179,58,.20);display:block}\n.hn-eb em{font:600 8.5px 'Cairo',Tahoma,sans-serif;color:#5F6B7D;font-style:normal;white-space:nowrap}\n.hn-eb.nt span{color:#8A96A8}\n.hn-eb.nt i{background:rgba(255,255,255,.07)}\n.hn-chips{display:flex;gap:5px;margin-top:8px}\n.hn-chip{width:26px;height:26px;display:flex;align-items:center;justify-content:center;font:700 10px 'Cairo',Tahoma,sans-serif;\n border:1px solid rgba(255,255,255,.10);border-radius:2px;color:#B9C6D8}\n.hn-chip.W{background:rgba(234,240,255,.17);color:#fff;border-color:rgba(255,255,255,.22)}\n.hn-chip.D{background:rgba(234,240,255,.05)}\n.hn-chip.L{color:#5F6B7D;border-color:rgba(255,255,255,.06)}\n.hn-g{display:grid;grid-template-columns:1fr auto;align-items:baseline;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.06)}\n.hn-g u{text-decoration:none;font:600 9px 'Cairo',Tahoma,sans-serif;color:#8A96A8}\n.hn-g b{font:600 14px 'Oswald',Tahoma,sans-serif;color:#F2F3F5;direction:ltr}\n.hn-g b i{font-style:normal;font-size:8px;color:#6E7A8C;margin-left:1px}\n.hn-g .bar{grid-column:1/3;height:2px;background:rgba(255,255,255,.08);margin-top:4px}\n.hn-g .bar span{display:block;height:2px;background:rgba(234,240,255,.6)}\n.hn-kv{display:flex;align-items:baseline;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.055)}\n.hn-kv u{text-decoration:none;font:600 9px 'Cairo',Tahoma,sans-serif;color:#98A4B6}\n.hn-kv b{font:600 11px 'Oswald',Tahoma,sans-serif;color:#F2F3F5;direction:ltr}\n.hn-kv b.sm{font-family:'Cairo',Tahoma,sans-serif;font-size:9px;font-weight:700}\n.hn-big{font:600 24px 'Oswald',Tahoma,sans-serif;color:#fff;direction:ltr;letter-spacing:.5px;line-height:1}\n.hn-big i{font-style:normal;font-size:9px;font-family:'Cairo',Tahoma,sans-serif;font-weight:700;color:#7E8A9C;margin-right:4px}\n.hn-ni{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.055)}\n.hn-ni u{text-decoration:none;font:600 7.5px 'Oswald',Tahoma,sans-serif;color:#E8B33A;opacity:.75;padding-top:1px;direction:ltr}\n.hn-ni span{font:600 8.5px/1.5 'Cairo',Tahoma,sans-serif;color:#98A4B6}\n.hn-mut{font:600 9px 'Cairo',Tahoma,sans-serif;color:#5F6B7D;margin-top:8px}\n.hn-res{display:flex;align-items:baseline;gap:8px;margin-top:9px;justify-content:flex-start}\n.hn-res .sc{font:600 23px 'Oswald',Tahoma,sans-serif;color:#fff;direction:ltr;letter-spacing:.8px}\n.hn-tag{font:700 7.5px 'Cairo',Tahoma,sans-serif;color:#E8B33A;border:1px solid rgba(232,179,58,.4);padding:1px 4px;border-radius:2px}\n.hn-rmeta{margin-top:5px;font:600 8px 'Cairo',Tahoma,sans-serif;color:#7E8A9C}\n.hn-more{position:fixed;inset:0;background:rgba(4,7,15,.94);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}\n.hn-more .box{width:min(94%,760px);border:1px solid rgba(255,255,255,.10);background:#111827;padding:16px}\n.hn-more .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}\n.hn-more .hd b{font:700 12px 'Cairo',Tahoma,sans-serif;color:#fff}\n.hn-more .hd button{border:1px solid rgba(255,255,255,.13);background:transparent;color:#DDE0E6;\n font:600 10px 'Cairo',Tahoma,sans-serif;height:26px;padding:0 12px;border-radius:2px;cursor:pointer}\n.hn-more .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}\n.hn-more .grid button{height:34px;border:1px solid rgba(255,255,255,.10);background:transparent;color:#DDE0E6;\n font:600 10.5px 'Cairo',Tahoma,sans-serif;border-radius:2px;cursor:pointer}\n.hn-more .grid button.on{border-color:rgba(232,179,58,.5);color:#E8B33A}\n@media (min-height:560px){\n .hn-hd{height:56px}.hn-nav{height:36px;gap:22px}.hn-nav button{font-size:12px}\n .hn-hero{height:150px}.hn-tn{font-size:27px}.hn-hl svg{width:58px;height:58px}\n .hn-hmeta{font-size:10.5px;margin-top:10px}.hn-cta,.hn-gh{height:38px;font-size:13px;padding:0 26px}\n .hn-cd{font-size:10px}.hn-cd b{font-size:15px}\n .hn-eb span,.hn-eb em{font-size:11px}.hn-eb i{height:1px}\n .hn-g u,.hn-kv u{font-size:11.5px}.hn-g b{font-size:19px}.hn-kv b{font-size:14px}\n .hn-big{font-size:30px}.hn-chip{width:34px;height:34px;font-size:13px}\n .hn-ni span{font-size:11px}.hn-ni u{font-size:9.5px}.hn-rmeta{font-size:10px}\n .hn-res .sc{font-size:30px}.hn-tag{font-size:9.5px}\n .hn-c1,.hn-c2,.hn-c3{padding-top:18px;padding-bottom:16px;justify-content:center;gap:30px}\n .hn-idn .hn-club{font-size:19px}.hn-meta{font-size:10.5px}.hn-wm{font-size:13px}\n .hn-fig u{font-size:8.5px}.hn-fig b{font-size:19px}.hn-btn{height:30px;font-size:11.5px;padding:0 14px}\n}\n@media (max-width:760px){\n .hn-hd{padding:0 10px}.hn-nav{padding:0 10px;gap:12px}.hn-hero{padding:0 10px}\n .hn-cols{padding:0 10px}.hn-tn{font-size:16px}.hn-fig b{font-size:13px}\n .hn-more .grid{grid-template-columns:repeat(3,1fr)}\n}\n";
 
 function hubCSS(){return '<style>'+window.__HNCSS+'</style>'}
 function moreOpen(){
-  const MORE=[['cont','دوري الأبطال'],['draw','السحب الذهبي'],['ach','الإنجازات'],['academy','الأكاديمية'],['players','اللاعبين'],['scorers','الهدافين'],['lastm','آخر مباراة'],['analyst','المحلل'],['news','الأخبار'],['mgr','المدربين'],['cv','السيرة الذاتية']];
+  const MORE=[['cont','دوري الأبطال'],['ach','الإنجازات'],['academy','الأكاديمية'],['players','اللاعبين'],['scorers','الهدافين'],['lastm','آخر مباراة'],['analyst','المحلل'],['news','الأخبار'],['mgr','المدربين'],['cv','السيرة الذاتية']];
   const o=document.createElement('div');o.className='hn-more';
   o.innerHTML='<div class="box"><div class="hd"><b>كل الأقسام</b><button data-x="1">إغلاق</button></div><div class="grid">'+
     MORE.map(([k,v])=>'<button data-t="'+k+'" class="'+(TAB===k?'on':'')+'">'+v+'</button>').join('')+'</div></div>';
@@ -51411,7 +51453,7 @@ function pitchHtml(f,ps){
   const tok=ps.map((p,i)=>{
     const s=f[i];if(!s)return '';
     const line=s[0],lc=MXLN[line]||'#8A93A6',x=Math.max(10,Math.min(90,X(s[1]))),y=Y(s[2]);
-    const sel=SELSLOT===i,bad=!!p&&p.pos!==line,gold=!!(p&&p.gold),inj=!!p&&isInj(p);
+    const sel=SELSLOT===i,bad=!!p&&p.pos!==line,gold=false,inj=!!p&&isInj(p);
     if(!p)return `<div class="mp" style="left:${x}%;top:${y}%"><div class="mpj"><svg viewBox="0 0 40 40"><path d="${MXPATH}" fill="none" stroke="#E2685C" stroke-width="2" stroke-dasharray="4 3"/></svg></div></div>`;
     const body=gold?'#E8B33A':(line==='GK'?kit.s:kit.c);
     const num=gold?'#1A1305':(mxLum(body)>.62?'#0A101C':'#F2F3F5');
@@ -51476,10 +51518,10 @@ function tSquad(){
   const ps=lineupPlayers();
   const inL=new Set(G.lineup);
   const bench=G.squad.filter(p=>!inL.has(p.id)).sort((a,b)=>b.ovr-a.ovr);
-  const pr=(p,i)=>`<div class="slot ${SELSLOT===i?'on':''}${p.gold?' gold-slot':''}" onclick="selSlot(${i})"><span class="pill ${f[i][0]}">${slotPos(i)}</span><b style="flex:1">${isInj(p)?'<span class="bad">مصاب</span> ':''}${p.ban>0?'<span class="bad">موقوف</span> · ':''}${p.yw>0?'<span class="gold">إنذار</span> ':''}${p.name}</b><span class="${p.pos!==f[i][0]?'bad':dFit(p,sdp(G.formation,i))?'gold':''}">${dpos(p)}</span><span>${p.ovr}</span><span class="mut">⚡${Math.round(p.stam)}</span></div>`;
+  const pr=(p,i)=>`<div class="slot ${SELSLOT===i?'on':''}" onclick="selSlot(${i})"><span class="pill ${f[i][0]}">${slotPos(i)}</span><b style="flex:1">${isInj(p)?'<span class="bad">مصاب</span> ':''}${p.ban>0?'<span class="bad">موقوف</span> · ':''}${p.yw>0?'<span class="gold">إنذار</span> ':''}${p.name}</b><span class="${p.pos!==f[i][0]?'bad':dFit(p,sdp(G.formation,i))?'gold':''}">${dpos(p)}</span><span>${p.ovr}</span><span class="mut">⚡${Math.round(p.stam)}</span></div>`;
   body(`<div class="row" style="margin-bottom:8px">التشكيلة: ${Object.keys(FORM).map(k=>`<button class="${G.formation===k?'pri':''}" onclick="setForm('${k}')">${k}</button>`).join('')}<button onclick="autoLineup()">اختيار تلقائي</button></div>
   <div class="grid g2"><div class="card"><h3>التشكيلة الأساسية <span class="mut" style="font-size:13px">(اسحب لاعب على لاعب يتبدلوا · أو اضغط لاعب واختار من الاحتياطي)</span></h3>${pitchHtml(f,ps)}${ps.map((p,i)=>p?pr(p,i):'').join('')}<div class="mut">قوة الفريق: ${teamStr().toFixed(1)}</div></div>
-  <div class="card"><h3>الاحتياطي</h3>${bench.map(p=>`<div class="slot${p.gold?' gold-slot':''}" onclick="benchPick(${p.id})"><span class="pill ${p.pos}">${dpos(p)}</span><b style="flex:1">${isInj(p)?'<span class="bad">مصاب</span> ':''}${p.name}</b><span>${p.ovr}</span><span class="mut">${p.age} سنة</span><span class="mut">لياقة ${Math.round(p.stam)}</span><span class="mut">أهداف ${p.goals}</span></div>`).join('')}</div></div>${tacCard()}`);
+  <div class="card"><h3>الاحتياطي</h3>${bench.map(p=>`<div class="slot" onclick="benchPick(${p.id})"><span class="pill ${p.pos}">${dpos(p)}</span><b style="flex:1">${isInj(p)?'<span class="bad">مصاب</span> ':''}${p.name}</b><span>${p.ovr}</span><span class="mut">${p.age} سنة</span><span class="mut">لياقة ${Math.round(p.stam)}</span><span class="mut">أهداف ${p.goals}</span></div>`).join('')}</div></div>${tacCard()}`);
   try{pitchWire()}catch(e){}
 }
 function setForm(k){G.formation=k;G.lineup=autoPick(G.squad,k);SELSLOT=-1;hub()}
@@ -60703,12 +60745,11 @@ function clubFac(o){const t=o.tier||4,s=o.str||60;let f={st:1,shops:0,hosp:0,tix
   else if(t===2)f={st:2,shops:1,hosp:0,tix:0,pitch:0};
   G.fac=f;G.incv=1;G.cvSince=G.season||1}
 function moveClub(o){
-  const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,season=G.season,hist=G.history,ck=coachKeep(),golds=G.ownClub||G.nt?[]:G.squad.filter(p=>p.gold),oldSq=G.ownClub||G.nt?[]:G.squad.filter(p=>!p.gold);
+  const co=G.coach,ci=G.coachIdx,fans=G.fans,inbox=G.inbox,season=G.season,hist=G.history,ck=coachKeep(),golds=[],oldSq=G.ownClub||G.nt?[]:G.squad.filter(p=>!p.gold);
   newCareer('zero',o.club);Object.assign(G,ck);G.fired=false;
   Object.assign(G,{coach:co,coachIdx:ci,fans:60,inbox,season,history:hist,tier:o.tier,country:o.cc||'eg',col:o.col,budget:o.budget,income:o.cc&&o.tier>1?INCOME[o.tier]:o.cc?Math.max(9000,Math.round(6000+(o.str-68)*900)):(o.tier===1&&o.str>72?INCOME[1]+Math.round((o.str-72)*400):INCOME[o.tier]),board:55,stage:'play',day:0,preDone:false,postPending:false});
   G.squad=makeSquad(o.cc||o.tier===1?Math.min(86,o.str+2):(BASE[o.tier][0]+BASE[o.tier][1])/2);G.lineup=autoPick(G.squad,G.formation);G.league=makeLeague(G);G.league.teams[0].col=o.col;setObjective();refreshMarket();
   carryOver(oldSq);clubFac(o);
-  if(golds.length){G.goldPending=golds;setTimeout(()=>{try{goldMoveAsk()}catch(e){}},700)}
   msgAdd('الإدارة','أهلاً بيك في '+o.club+'. الجماهير متحمسة لوصولك.');
 }
 /* ===== المؤتمرات الصحفية ===== */
@@ -60967,7 +61008,7 @@ function worldMenu(){
   const G1=[['squad','التشكيلة والتكتيك'],['staff','الجهاز'],['players','اللاعبين'],['academy','الأكاديمية']];
   const G2=[['table','الجدول'],['cup','الكأس'],['cont','دوري الأبطال'],['lastm','آخر مباراة'],['scorers','الهدافين']];
   const G3=[['board','الإدارة'],['market','الانتقالات'],['club','النادي والمنشآت'],['analyst','المحلل']];
-  const G4=[['mgr','ترتيب المدربين'],['draw','السحب الذهبي'],['ach','الإنجازات'],['notif','سجل الإشعارات'],['cv','السيرة الذاتية']];
+  const G4=[['mgr','ترتيب المدربين'],['ach','الإنجازات'],['notif','سجل الإشعارات'],['cv','السيرة الذاتية']];
   const sec=(t,arr)=>`<section><h4>${t}</h4>${arr.map(([k,v])=>`<button class="wn-i" data-t="${k}">${v}</button>`).join('')}</section>`;
   const h=`<div class="wn-hd"><span class="wn-eb">القوائم</span><span class="wn-sub">${(G&&G.club)?esc(G.club)+' · الموسم '+G.season:''}</span></div>
   <div class="wn-grid">${sec('الفريق',G1)}${sec('الموسم',G2)}${sec('النادي',G3)}${sec('العالم',G4)}</div>
@@ -60980,7 +61021,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=129,APP_VN='5.3.3';
+const APP_VC=130,APP_VN='5.3.4';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -61050,7 +61091,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v28';
+const APP_WEB_VER='v29';
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -61883,6 +61924,7 @@ function gdPull(n){
 function gdTog(k){const O=window.__gdOP||(window.__gdOP={leg:0,cat:0,own:12});if(k==='own')O.own+=12;else O[k]=O[k]?0:1;G.gdFresh=0;tDraw()}
 window.gdTog=gdTog;
 function tDraw(){
+ if(true){try{hub0('home')}catch(e){}return}
  if(G.nt){body(`<div class="card" style="text-align:center;margin:18px 0"><h3 class="gold"> السحب الذهبي</h3><p class="big">السحب الذهبي غير متاح في وضع المنتخب.</p><p class="mut">هو بس لأندية. لاعبين المنتخب بتتختار من قايمة الاستدعاء، ومفيش كروت ذهبية ولا تذاكر هنا.</p></div>`);return}
  const T=G.tickets||0,pt=G.gpity||0,last=G.gdLast||[],fresh=G.gdFresh;G.gdFresh=0;
  const OP=window.__gdOP||(window.__gdOP={leg:0,cat:0,own:12}),gl=G.squad.filter(p=>p.gold),R=31,C=2*Math.PI*R,pf=Math.min(1,pt/GD_PITY);
@@ -63687,7 +63729,7 @@ function ctWeek(){
     const c=G.squad.filter(p=>!p.gold&&!p.loan&&!p.lst&&!G.toffers.some(o=>o.id===p.id)&&p.ovr>=55);
     if(c.length)mkO(c[Math.floor(Math.random()*c.length)])}
 }
-function canSellP(p){if(p.gold)return 'لاعب بكارت ذهبي: مش بيتباع';if(p.loan)return 'لاعب معار: ما ينفعش تبيعه (الإعارة بتنتهي آخر الموسم) لكن تقدر تثبّته بالشراء';if(G.squad.length<=16)return 'لازم تحتفظ بـ16 لاعب على الأقل';if(p.pos==='GK'&&G.squad.filter(x=>x.pos==='GK').length<=2)return 'محتاج حارسين على الأقل';return ''}
+function canSellP(p){if(p.loan)return 'لاعب معار: ما ينفعش تبيعه (الإعارة بتنتهي آخر الموسم) لكن تقدر تثبّته بالشراء';if(G.squad.length<=16)return 'لازم تحتفظ بـ16 لاعب على الأقل';if(p.pos==='GK'&&G.squad.filter(x=>x.pos==='GK').length<=2)return 'محتاج حارسين على الأقل';return ''}
 function acceptOffer(i){
   const o=(G.toffers||[])[i];if(!o)return;const p=G.squad.find(x=>x.id===o.id);if(!p){G.toffers.splice(i,1);hub('market');return}
   const e=canSellP(p);if(e){toast(e);return}
