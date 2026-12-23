@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v20m-net1"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
+<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v20m-net2"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 .file-nav { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--ds-hairline); }
 .file-nav a { padding: 10px 0; color: var(--ds-ink-2); text-decoration: none; }
@@ -50848,12 +50848,12 @@ function hubXAdd(){const o=document.getElementById('hubXBar');if(o)o.remove();if
 function hub0(tab){
   if(tab)TAB=tab;
   if(G.over){show(`<div class="card" style="text-align:center"><h1 class="bad">انتهت المسيرة</h1><p>${G.log[0]}</p><button class="pri" onclick="newMenu()">مسيرة جديدة</button></div>`);return}
-  const tabs=[['home','🏠 الرئيسية'],['squad','👥 التشكيلة'],['staff','🧑‍💼 الجهاز'],['board','🏛 الإدارة'],['market','💸 الانتقالات'],['table','📊 الجدول'],['cup','🏆 الكأس'],['cont','🌍 دوري الأبطال'],['draw','🎫 السحب الذهبي'],['ach','🏅 الإنجازات'],['academy','🌱 الأكاديمية'],['players','👤 اللاعبين'],['scorers','🥇 الهدافين'],['lastm','📈 آخر مباراة'],['analyst','🔎 المحلل'],['news','📰 الأخبار'],['mgr','🌍 المدربين'],['cv','📄 السيرة الذاتية'],['fr','🤝 مباراة ودية'],['club','🏟 النادي والمنشآت'],['friends','💬 الأصدقاء'+(frUnread()?' 🔴':'')]];
+  const tabs=[['home','🏠 الرئيسية'],['squad','👥 التشكيلة'],['staff','🧑‍💼 الجهاز'],['board','🏛 الإدارة'],['market','💸 الانتقالات'],['table','📊 الجدول'],['cup','🏆 الكأس'],['cont','🌍 دوري الأبطال'],['draw','🎫 السحب الذهبي'],['ach','🏅 الإنجازات'],['academy','🌱 الأكاديمية'],['players','👤 اللاعبين'],['scorers','🥇 الهدافين'],['lastm','📈 آخر مباراة'],['analyst','🔎 المحلل'],['news','📰 الأخبار'],['mgr','🌍 المدربين'],['cv','📄 السيرة الذاتية'],['fr','🤝 مباراة ودية'],['net','🌐 العب مع صاحبك'],['club','🏟 النادي والمنشآت'],['friends','💬 الأصدقاء'+(frUnread()?' 🔴':'')]];
   show(`<div class="top"><div><div class="big gold" onclick="ownerTap()">MOMO · ${esc(G.club)}</div><div class="mut">الموسم ${G.season} · ${G.tn?G.tn.name+' · '+ntStageName():tierName()+' · الأسبوع '+Math.min(G.league.week+1,G.league.rounds.length)+'/'+G.league.rounds.length}</div></div>
    <div class="row"><span class="pill" style="background:#2ec27e">${money(G.budget)}</span><span class="pill" style="background:#7a5af8" title="رصيدك الشخصي">👤 ${fmt(G.coachCash||0)}</span><button onclick="redeemOpen()">🎁</button><button onclick="codeBox()">💾 حفظ</button>${G.stage?'<button onclick="toWorld()">🏢 المبنى</button>':''}<button onclick="menuBack()">القائمة</button></div></div>
    <div class="tabs">${tabs.map(([k,v])=>`<button class="${TAB===k?'on':''}" onclick="hub('${k}')">${v}</button>`).join('')}</div>
    <div id="tabbody"></div>`);
-  setTimeout(()=>{try{const t=document.querySelector('.tabs button.on');if(t&&t.scrollIntoView)t.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}},30);({home:tHome,squad:tSquad,staff:tStaff,board:tBoard,market:tMarket,table:tTable,cup:tCup,cont:tCont,draw:tDraw,ach:tAch,academy:tAcademy,players:tPlayers2,team:tTeam,scorers:tScorers,lastm:tLast,analyst:tAnalyst,news:tNews,notif:tNotif,mgr:tMgr,cv:tCV,fr:tFr,friends:tFriends,club:tClub})[TAB]();
+  setTimeout(()=>{try{const t=document.querySelector('.tabs button.on');if(t&&t.scrollIntoView)t.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}},30);({net:function(){try{window.NET&&window.NET.menu()}catch(e){}},home:tHome,squad:tSquad,staff:tStaff,board:tBoard,market:tMarket,table:tTable,cup:tCup,cont:tCont,draw:tDraw,ach:tAch,academy:tAcademy,players:tPlayers2,team:tTeam,scorers:tScorers,lastm:tLast,analyst:tAnalyst,news:tNews,notif:tNotif,mgr:tMgr,cv:tCV,fr:tFr,friends:tFriends,club:tClub})[TAB]();
 }
 const tierName=()=>LG[G.country]?LG[G.country].n+(G.tier>1?' · '+['','','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][G.tier]:''):G.country==='fr'?'الدوري الفرنسي':['','الدوري الممتاز','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][G.tier];
 const body=h=>$('#tabbody').innerHTML=conv(h);
@@ -59722,7 +59722,7 @@ function friendlyMenu(){
     const nq=nrm(q);
     let L=all.filter(c=>c.name!==G.club&&(lg==='ALL'||(lg==='other'?!FR_CC[c.cc]:c.cc===lg))&&(!nq||nrm(c.name).includes(nq)));
     L.sort((a,b)=>b.str-a.str);const tot=L.length;L=L.slice(0,40);
-    p.innerHTML=`<div class="who" style="display:flex;justify-content:space-between;align-items:center">🤝 مباراة ودية <button class="c" id="frX" style="padding:2px 12px">رجوع</button></div><div style="margin:8px 0"><button class="pri" id="frNet" style="width:100%;padding:10px;border-radius:10px;font-size:15px">🌐 العب مع صاحبك (أونلاين)</button></div><div class="mut" style="font-size:11px">القبول بيعتمد على قوة النادي وسمعتك (فريقك ورخصك وجماهيرك). لو رفض، حاول تاني بعد كام أسبوع.</div>
+    p.innerHTML=`<div class="who" style="display:flex;justify-content:space-between;align-items:center">🤝 مباراة ودية <button class="c" id="frX" style="padding:2px 12px">رجوع</button></div><div class="mut" style="font-size:11px">القبول بيعتمد على قوة النادي وسمعتك (فريقك ورخصك وجماهيرك). لو رفض، حاول تاني بعد كام أسبوع.</div>
     <div style="display:flex;gap:6px;margin:6px 0"><input id="frQ" value="${esc(q)}" placeholder="🔍 اسم النادي (مثلاً ريال مدريد)" style="flex:1;min-width:0"><select id="frL">${leagues.map(([k,n])=>`<option value="${k}"${k===lg?' selected':''}>${n}</option>`).join('')}</select></div>
     <div style="max-height:44vh;overflow:auto">${L.map((c,i)=>{const cd=(G.fdl[c.name]||0)>frNow();return `<div class="offer" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 8px"><div><b>${esc(c.name)}</b> <span style="color:#9fb0d8">· ${esc(frLeagueName(c))}${c.tier>1?' · د٢':''} · قوة ${c.str}${c.stars?' · ⭐'+c.stars+' نجوم':''}</span><br><span style="color:#9fb0d8;font-size:12px">قبول: ${cd?'<b style=color:#f87171>رفضوا مؤخراً</b>':frChanceTxt(frChance(c))}</span></div><button class="c" data-i="${i}" ${cd?'disabled':''} style="padding:2px 10px;font-size:12px;white-space:nowrap">ابعت دعوة</button></div>`}).join('')||'<div class="bub">مفيش نتايج.</div>'}${tot>40?`<div class="mut" style="font-size:12px">عرض أول 40 من ${tot}. استخدم البحث.</div>`:''}</div>`;
     p.querySelector('#frX').onclick=()=>{closePanel()};
@@ -60467,7 +60467,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v20m-net1';
+const APP_WEB_VER='v20m-net2';
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -63424,7 +63424,7 @@ function friendlyFromHub(){
 Object.assign(window,{friendlyFromHub});Object.assign(ACT,{friendlyFromHub,friendlyMenu,pitchTap,notifF});
 function tFr(){
   const last=(G.news||[]).filter(n=>/ودية/.test(n.t)).slice(0,6);
-  body(`<div class="card"><h3>🤝 مباراة ودية</h3><div class="mut">العب ودية ضد أي نادي في العالم. القبول بيعتمد على قوة النادي وسمعتك، والإيراد بيروح لميزانية النادي (${money(G.budget)}).</div><div style="margin:10px 0"><button class="pri" id="frNet2" style="width:100%;padding:10px;border-radius:10px;font-size:15px">🌐 العب مع صاحبك (أونلاين)</button></div><div style="margin:10px 0"><button class="pri" onclick="friendlyFromHub()">🔍 اختار النادي وابعت الدعوة</button></div>${last.length?'<h4>آخر الوديات</h4>'+last.map(n=>`<div style="padding:4px 0;border-bottom:1px solid #2a3558">${n.t}</div>`).join(''):'<div class="mut">لسه مالعبتش ودية.</div>'}</div>`)
+  body(`<div class="card"><h3>🤝 مباراة ودية</h3><div class="mut">العب ودية ضد أي نادي في العالم. القبول بيعتمد على قوة النادي وسمعتك، والإيراد بيروح لميزانية النادي (${money(G.budget)}).</div><div style="margin:10px 0"><button class="pri" onclick="friendlyFromHub()">🔍 اختار النادي وابعت الدعوة</button></div>${last.length?'<h4>آخر الوديات</h4>'+last.map(n=>`<div style="padding:4px 0;border-bottom:1px solid #2a3558">${n.t}</div>`).join(''):'<div class="mut">لسه مالعبتش ودية.</div>'}</div>`)
 }
 function tNotif(){
   const f=G.nf2||'all',ns=(G.news||[]).filter(n=>f==='all'||n.k===f).slice(0,80);
@@ -65316,7 +65316,13 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
     return ui;
   }
   function show(html){ const p = panel(); p.style.display = 'block'; $id('netBox').innerHTML = html; }
-  function hide(){ if (ui) ui.style.display = 'none'; }
+  function hide(){
+    if (ui) ui.style.display = 'none';
+    try {
+      const on = document.querySelector('.tabs button.on');
+      if (on && /العب مع صاحبك/.test(on.textContent || '') && typeof hub === 'function') hub('home');
+    } catch (e) {}
+  }
 
   const BTN = 'min-height:46px;padding:0 18px;border-radius:12px;border:1px solid #f5c54255;background:#101a2e;color:#f5c542;font:bold 15px Tahoma;cursor:pointer';
   const BTNP = 'min-height:48px;padding:0 20px;border-radius:12px;border:0;background:#f5c542;color:#10162b;font:bold 16px Tahoma;cursor:pointer';
@@ -65800,10 +65806,7 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
 
   /* ---------- entry: menu item in the friendly menu ---------- */
   function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-  document.addEventListener('click', function(e){
-    const t = e.target && e.target.closest ? e.target.closest('#frNet,#frNet2') : null;
-    if (t) { e.preventDefault(); e.stopPropagation(); try { NET.menu(); } catch (err) { toast('خطأ: ' + err.message); } }
-  }, true);
+  /* the dashboard tab calls NET.menu() directly; nothing to delegate */
 
   NET._feed = applySnap;
   NET.dbg = function(){
