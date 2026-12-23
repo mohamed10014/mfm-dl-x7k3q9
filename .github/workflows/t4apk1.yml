@@ -1,0 +1,49 @@
+name: t4apk1
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: rebuild apk from chunks
+        run: |
+          set -euo pipefail
+          ls -1 *pcB[0-9][0-9].bin
+          : > /tmp/momo.apk
+          for f in $(ls -1 *pcB[0-9][0-9].bin | sed -E 's/^[0-9]+-//' | sort); do
+            src=$(ls -1 *"$f" | head -1)
+            echo "append $src"
+            cat "$src" >> /tmp/momo.apk
+          done
+          ls -l /tmp/momo.apk
+          got=$(md5sum /tmp/momo.apk | cut -d' ' -f1)
+          echo "apk md5=$got"
+          test "$got" = "8df073dd3b8a0893b86582d764152e0d"
+          test "$(stat -c%s /tmp/momo.apk)" = "19486905"
+      - name: place apk and assert nothing else moved
+        run: |
+          set -euo pipefail
+          cp /tmp/momo.apk t4/momo-fm-5.0.11.apk
+          ls -l t4/momo-fm-5.0.11.apk
+          test "$(md5sum t4/pc/index.html | cut -d' ' -f1)" = "89c7fe9c0c59b2b179033b6400aab497"
+          test "$(md5sum t4/index.html | cut -d' ' -f1)" = "dcf32c3eede6a5f920eaf65de953423a"
+          test "$(md5sum index.html | cut -d' ' -f1)" = "84b29a8c37378e21152682181063b549"
+          grep -q '"versionCode":210' version2.json
+          grep -q '"versionName":"5.0.10"' version2.json
+          grep -q '"versionCode":124' version.json
+          echo "guards ok"
+      - name: commit and clean up
+        run: |
+          set -euo pipefail
+          git config user.name "momo-builder"
+          git config user.email "momo-builder@users.noreply.github.com"
+          rm -f *pcB[0-9][0-9].bin
+          rm -f .github/workflows/*t4apk1*.yml
+          git add -A
+          git commit -m "t4: add momo-fm-5.0.11.apk test build, drop upload chunks and helper workflow"
+          git push
