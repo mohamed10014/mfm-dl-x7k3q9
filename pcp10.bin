@@ -1,7 +1,0 @@
-].x * 10) / 10) || null };
-  };
-  try { console.log('[NET] multiplayer module loaded', NET.build); } catch (e) {}
-})();
-
-boot();
-</script></body></html>
