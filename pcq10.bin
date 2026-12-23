@@ -1,0 +1,26 @@
+ion(score){
+    if (!NET.active || NET.role !== 'host') return;
+    send({ t: 'end', sc: [score[0], score[1]] });
+  };
+
+  /* ---------- entry: menu item in the friendly menu ---------- */
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  document.addEventListener('click', function(e){
+    const t = e.target && e.target.closest ? e.target.closest('#frNet') : null;
+    if (t) { e.preventDefault(); e.stopPropagation(); try { NET.menu(); } catch (err) { toast('خطأ: ' + err.message); } }
+  }, true);
+
+  NET.dbg = function(){
+    const mm = M(), g = GAME();
+    return { active: NET.active, role: NET.role, connected: NET.connected, code: NET.code,
+      snaps: NET.snapCount, mode: MODE(), score: (mm && mm.score) || null, min: (mm && mm.min) || 0,
+      state: (mm && mm.state) || null, over: !!(mm && mm.over),
+      ticks: NET.ticks, err: NET.lastErr, running: !!(mm && mm.running), paused: !!(mm && mm.paused),
+      sent: NET.sendBytes, recv: NET.recvBytes, opp: NET.oppName,
+      myClub: (g && g.club) || null, x: (mm && mm.U && mm.U.pl[0] && Math.round(mm.U.pl[0].x * 10) / 10) || null };
+  };
+  try { console.log('[NET] multiplayer module loaded', NET.build); } catch (e) {}
+})();
+
+boot();
+</script></body></html>
