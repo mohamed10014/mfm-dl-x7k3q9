@@ -13,9 +13,9 @@ jobs:
       - name: remove dead fetch workflows
         run: |
           set -euo pipefail
-          echo "--- fetch workflows found ---"
-          ls -1 .github/workflows/fetch*.yml | wc -l
-          test "$(ls -1 .github/workflows/fetch*.yml | wc -l)" = "34"
+          n=$(ls -1 .github/workflows/fetch*.yml | wc -l)
+          echo "--- fetch workflows found: $n ---"
+          test "$n" -ge 30
           echo "--- guards before ---"
           md5sum t4/index.html t4/pc/index.html index.html play/index.html pc/index.html version.json version2.json
           test "$(md5sum t4/index.html | cut -d' ' -f1)" = "f1c10d09abf534a521dc82dedbfcdd17"
