@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v21"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
+<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v23"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 .file-nav { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--ds-hairline); }
 .file-nav a { padding: 10px 0; color: var(--ds-ink-2); text-decoration: none; }
@@ -152,7 +152,137 @@ body { background: var(--ds-page); }
 .momo .mk-row>div:first-child{flex:1 1 210px!important;min-width:0}
 .momo .mk-row>.mut{flex:1 1 auto!important;text-align:right!important}
 </style>
-</head><body><div class="momo" id="momo-root" dir="rtl">
+<style id="momoW">/*MOMO-WORLD-UI-V2*/
+#whud{font-family:'Cairo',Tahoma,sans-serif!important}
+#wLoc{top:12px!important;right:14px!important;background:rgba(7,11,20,.90)!important;border:1px solid rgba(255,255,255,.09)!important;
+ border-radius:2px!important;padding:9px 12px 10px!important;color:#EAF0FF!important;font-weight:400!important;font-size:12px!important;
+ min-width:168px;box-shadow:0 12px 28px rgba(0,0,0,.45);overflow:hidden}
+#wLoc:after{content:'';position:absolute;top:0;right:0;width:34px;height:2px;background:#E8B33A}
+#wLoc .wl1{display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:14px!important}
+#wLoc .wl1 b{font:600 12.5px 'Cairo',sans-serif!important;color:#fff!important}
+#wLoc .wl1 u{font:600 10px 'Oswald',sans-serif!important;letter-spacing:.12em;color:#E8B33A!important;text-decoration:none!important}
+#wLoc .wl2{margin-top:4px!important;font:600 10.5px/1.5 'Cairo',sans-serif!important;color:#7C8AA6!important}
+#wObj{top:88px!important;right:14px!important;background:rgba(7,11,20,.78)!important;border:1px solid rgba(255,255,255,.07)!important;
+ border-right:2px solid rgba(232,179,58,.55)!important;border-radius:2px!important;padding:7px 11px!important;color:#B9C6DC!important;
+ font:600 11px/1.6 'Cairo',sans-serif!important;max-width:min(300px,56vw)!important;text-align:right!important;
+ box-shadow:0 8px 20px rgba(0,0,0,.3)!important}
+#wBtns{top:12px!important;left:14px!important;display:flex!important;gap:6px!important}
+#wBtns button{background:rgba(7,11,20,.90)!important;border:1px solid rgba(255,255,255,.10)!important;border-radius:2px!important;
+ color:#C7D3E8!important;font:600 10.5px/1 'Cairo',sans-serif!important;padding:0 11px!important;height:30px!important;
+ min-width:0!important;min-height:0!important;font-size:10.5px!important}
+#wBtns button:hover,#wBtns button:active{border-color:rgba(232,179,58,.6)!important;color:#E8B33A!important}
+#wBadge{top:-6px!important;right:-6px!important;background:#E8B33A!important;color:#1A1206!important;border-radius:2px!important;
+ font:700 9px/1.4 'Oswald',sans-serif!important;padding:0 4px!important}
+#wBack{background:rgba(7,11,20,.90)!important;color:#C7D3E8!important;border:1px solid rgba(255,255,255,.10)!important;
+ border-radius:2px!important;padding:0 12px!important;height:30px!important;min-height:0!important;
+ font:600 11px 'Cairo',sans-serif!important;max-width:none!important;top:52px!important;left:14px!important;right:auto!important;
+ margin-left:0!important}
+#wExit{background:rgba(7,11,20,.90)!important;color:#E8B33A!important;border:1px solid rgba(232,179,58,.45)!important;
+ border-radius:2px!important;padding:0 12px!important;height:32px!important;min-height:0!important;
+ font:600 11px 'Cairo',sans-serif!important}
+#wAct{background:linear-gradient(180deg,#FFD35C,#E5A62C)!important;color:#20160A!important;border:0!important;border-radius:2px!important;
+ padding:0 22px!important;height:44px!important;font:700 14px 'Cairo',sans-serif!important;
+ box-shadow:0 10px 24px rgba(229,166,44,.28),inset 0 1px 0 rgba(255,255,255,.45)!important}
+#wPanel{background:linear-gradient(180deg,rgba(9,14,26,.97),rgba(7,11,20,.99))!important;
+ border-top:1px solid rgba(232,179,58,.35)!important;padding:14px 18px 16px!important;
+ font-family:'Cairo',Tahoma,sans-serif!important;color:#EAF0FF!important}
+#wPanel.full{background:#070B14!important;border:0!important;padding:18px 22px 16px!important;display:flex!important;flex-direction:column!important}
+#wPanel.full>.wn-grid{flex:0 0 auto!important}
+#wPanel.full>.wn-ft{margin-top:auto!important}
+#wPanel .who{color:#E8B33A!important;font:600 11px 'Cairo',sans-serif!important;letter-spacing:.16em!important;
+ padding:0 0 10px!important;margin:0 0 8px!important;border-bottom:1px solid rgba(255,255,255,.07)!important}
+#wPanel .txt{font:600 13px/1.75 'Cairo',sans-serif!important;color:#93A2BC!important;margin:0 0 12px!important}
+#wPanel .ch{display:block!important}
+#wPanel button.c{display:block!important;width:100%!important;text-align:right!important;background:transparent!important;
+ border:0!important;border-bottom:1px solid rgba(255,255,255,.06)!important;border-radius:0!important;color:#DCE5F2!important;
+ font:600 13.5px/1 'Cairo',sans-serif!important;padding:13px 2px!important;min-height:0!important;box-shadow:none!important}
+#wPanel button.c.p{background:transparent!important;color:#E8B33A!important}
+#wPanel button.c:active{color:#E8B33A!important}
+#wPanel .pxc{background:none!important;border:0!important;color:#55637D!important;width:26px!important;height:26px!important;
+ font-size:15px!important;border-radius:0!important;left:12px!important;top:12px!important;padding:0!important;line-height:1!important}
+#wPanel input,#wPanel select,#wPanel textarea{background:#0B1220!important;border:1px solid rgba(255,255,255,.12)!important;
+ border-radius:2px!important;color:#EAF0FF!important;font:600 13px 'Cairo',sans-serif!important;padding:9px 10px!important;outline:none!important}
+#wPanel input:focus,#wPanel select:focus{border-color:rgba(232,179,58,.55)!important}
+#wPanel .bub{border-radius:2px!important;padding:9px 12px!important;font:600 12.5px/1.6 'Cairo',sans-serif!important;
+ background:#0D1526!important;border-right:2px solid rgba(255,255,255,.10)!important;max-width:82%!important}
+#wPanel .bub.me{background:#111A2B!important;border-right-color:#E8B33A!important}
+#wPanel .wn-hd{display:flex!important;align-items:baseline!important;justify-content:space-between!important;gap:16px!important;
+ padding:0 0 10px 32px!important;border-bottom:1px solid rgba(255,255,255,.07)!important;margin:0 0 12px!important}
+#wPanel .wn-eb{font:600 11px 'Cairo',sans-serif!important;letter-spacing:.18em!important;color:#E8B33A!important}
+#wPanel .wn-sub{font:600 10.5px 'Cairo',sans-serif!important;color:#55637D!important}
+#wPanel .wn-x{background:none!important;border:0!important;color:#55637D!important;font:600 10.5px 'Cairo',sans-serif!important;
+ padding:4px 0 4px 8px!important;cursor:pointer!important}
+#wPanel .wn-grid{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:0 28px!important;align-items:start!important}
+#wPanel .wn-grid h4{margin:0 0 6px!important;font:600 9.5px 'Cairo',sans-serif!important;letter-spacing:.16em!important;
+ color:#7C8AA6!important;padding-bottom:6px!important;border-bottom:1px solid rgba(255,255,255,.05)!important;font-weight:600!important}
+#wPanel .wn-i{display:block!important;width:100%!important;text-align:right!important;background:none!important;border:0!important;
+ border-bottom:1px solid rgba(255,255,255,.05)!important;color:#DCE5F2!important;font:600 13px 'Cairo',sans-serif!important;
+ padding:11px 0!important;cursor:pointer!important;border-radius:0!important}
+#wPanel .wn-i:active{color:#E8B33A!important}
+#wPanel .wn-ft{display:flex!important;align-items:center!important;gap:12px!important;margin-top:14px!important;
+ padding-top:12px!important;border-top:1px solid rgba(255,255,255,.07)!important}
+#wPanel .wn-f{background:none!important;border:0!important;color:#8E9DBB!important;font:600 11px 'Cairo',sans-serif!important;
+ padding:6px 0!important;cursor:pointer!important}
+#wPanel .wn-f:active{color:#E8B33A!important}
+#wPanel .wn-ft i{width:1px!important;height:11px!important;background:rgba(255,255,255,.12)!important}
+#wPanel .fr2{display:flex!important;gap:18px!important;align-items:stretch!important;flex:1 1 auto!important;min-height:0!important}
+#wPanel .fr-list{flex:0 0 176px!important;border-left:1px solid rgba(255,255,255,.07)!important;padding-left:14px!important;overflow:auto!important;min-height:0!important}
+#wPanel .fr-i{display:block!important;width:100%!important;text-align:right!important;background:none!important;border:0!important;
+ border-bottom:1px solid rgba(255,255,255,.05)!important;padding:7px 0!important;cursor:pointer!important;position:relative!important;border-radius:0!important}
+#wPanel .fr-i b{display:block!important;font:600 12.5px 'Cairo',sans-serif!important;color:#DCE5F2!important}
+#wPanel .fr-i s{display:block!important;text-decoration:none!important;font:600 9.5px 'Cairo',sans-serif!important;color:#55637D!important;margin-top:2px!important}
+#wPanel .fr-i.on b{color:#E8B33A!important}
+#wPanel .fr-i em{position:absolute!important;left:0!important;top:11px!important;background:#E8B33A!important;color:#1A1206!important;
+ font:700 9px 'Oswald',sans-serif!important;padding:0 4px!important;border-radius:2px!important;font-style:normal!important}
+#wPanel .fr-add{display:block!important;width:100%!important;text-align:right!important;background:none!important;border:0!important;
+ color:#7C8AA6!important;font:600 11px 'Cairo',sans-serif!important;padding:10px 0!important;cursor:pointer!important}
+#wPanel .fr-th{flex:1 1 auto!important;min-width:0!important;display:flex!important;flex-direction:column!important}
+#wPanel .fr-h{display:flex!important;align-items:baseline!important;gap:8px!important;padding-bottom:8px!important;
+ border-bottom:1px solid rgba(255,255,255,.06)!important;margin-bottom:8px!important}
+#wPanel .fr-h b{font:600 12.5px 'Cairo',sans-serif!important;color:#fff!important}
+#wPanel .fr-h s{text-decoration:none!important;font:600 10px 'Cairo',sans-serif!important;color:#55637D!important}
+#wPanel #phTh{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow:auto!important;display:flex!important;flex-direction:column!important;gap:6px!important}
+#wPanel .fr-in{display:flex!important;gap:8px!important;margin-top:10px!important;align-items:stretch!important}
+#wPanel .fr-in input{flex:1!important;min-height:0!important;height:38px!important}
+#wPanel .fr-in button{background:none!important;border:1px solid rgba(232,179,58,.45)!important;color:#E8B33A!important;
+ font:600 11.5px 'Cairo',sans-serif!important;padding:0 16px!important;border-radius:2px!important;cursor:pointer!important}
+#wPanel .fr-empty{flex:1 1 auto!important;display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:center!important;text-align:center!important;gap:6px!important;padding:10px 0!important}
+#wPanel .fr-empty b{font:600 15px 'Cairo',sans-serif!important;color:#fff!important}
+#wPanel .fr-empty s{text-decoration:none!important;font:600 10px 'Cairo',sans-serif!important;color:#55637D!important}
+#wPanel .fr-empty p{margin:8px 0 2px!important;font:600 11.5px 'Cairo',sans-serif!important;color:#8E9DBB!important}
+#wPanel .fr-q{display:flex!important;gap:8px!important;flex-wrap:wrap!important;justify-content:center!important;margin-top:6px!important}
+#wPanel .fr-q button{background:none!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:2px!important;color:#C7D3E8!important;
+ font:600 11px 'Cairo',sans-serif!important;padding:8px 12px!important;cursor:pointer!important}
+#wPanel .fr-q button:active{border-color:rgba(232,179,58,.6)!important;color:#E8B33A!important}
+#wPanel .fr-bk{margin-top:6px!important}
+#wPanel .ph2{display:flex!important;gap:22px!important;flex:1 1 auto!important;min-height:0!important}
+#wPanel .phL{flex:0 0 220px!important;display:flex!important;flex-direction:column!important;gap:12px!important;
+ border-left:1px solid rgba(255,255,255,.07)!important;padding-left:18px!important}
+#wPanel .ph-cash{background:#0B1220!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:2px!important;padding:12px!important}
+#wPanel .ph-cash s{display:block!important;text-decoration:none!important;font:600 9.5px 'Cairo',sans-serif!important;color:#7C8AA6!important;letter-spacing:.1em!important}
+#wPanel .ph-cash b{display:block!important;font:700 26px 'Oswald',sans-serif!important;color:#fff!important;margin-top:4px!important;direction:ltr!important;text-align:right!important}
+#wPanel .ph-cash u{display:block!important;text-decoration:none!important;font:600 10px 'Cairo',sans-serif!important;color:#55637D!important;margin-top:2px!important}
+#wPanel .ph-big{background:none!important;border:1px solid rgba(232,179,58,.4)!important;border-radius:2px!important;color:#E8B33A!important;
+ font:600 13px 'Cairo',sans-serif!important;padding:12px!important;text-align:right!important;cursor:pointer!important;position:relative!important}
+#wPanel .ph-big em{position:absolute!important;left:10px!important;top:11px!important;background:#E8B33A!important;color:#1A1206!important;
+ font:700 9px 'Oswald',sans-serif!important;padding:0 4px!important;border-radius:2px!important;font-style:normal!important}
+#wPanel .ph-lk{display:flex!important;flex-direction:column!important;gap:0!important}
+#wPanel .ph-lk button{background:none!important;border:0!important;border-top:1px solid rgba(255,255,255,.06)!important;color:#8E9DBB!important;
+ font:600 11.5px 'Cairo',sans-serif!important;padding:10px 0!important;text-align:right!important;cursor:pointer!important;border-radius:0!important}
+#wPanel .ph-goal{margin-top:10px!important;border-top:1px solid rgba(255,255,255,.07)!important;padding-top:10px!important}
+#wPanel .ph-goal s{display:block!important;text-decoration:none!important;font:600 9.5px 'Cairo',sans-serif!important;letter-spacing:.14em!important;color:#7C8AA6!important}
+#wPanel .ph-goal b{display:block!important;font:600 12px/1.6 'Cairo',sans-serif!important;color:#C7D3E8!important;margin-top:5px!important}
+#wPanel .phR{flex:1 1 auto!important;min-width:0!important;min-height:0!important;display:flex!important;flex-direction:column!important}
+#wPanel .phR h4{margin:0 0 6px!important;font:600 9.5px 'Cairo',sans-serif!important;letter-spacing:.16em!important;color:#7C8AA6!important}
+#wPanel .ph-msgs{overflow:auto!important;min-height:0!important;flex:1 1 auto!important}
+#wPanel .ph-m{padding:9px 0!important;border-bottom:1px solid rgba(255,255,255,.05)!important}
+#wPanel .ph-empty{flex:1 1 auto!important;display:flex!important;align-items:center!important;justify-content:center!important;min-height:0!important}
+#wPanel .ph-empty s{text-decoration:none!important;font:600 11.5px 'Cairo',sans-serif!important;color:#4E5C7C!important}
+#wPanel .ph-m b{display:block!important;font:600 11.5px 'Cairo',sans-serif!important;color:#E8B33A!important}
+#wPanel .ph-m s{display:block!important;text-decoration:none!important;font:600 12px/1.55 'Cairo',sans-serif!important;color:#B9C6DC!important;margin-top:3px!important}
+#wPanel .offer{background:#0B1220!important;border:1px solid rgba(255,255,255,.08)!important;border-radius:2px!important}
+#wPanel .fr-bk button{background:none!important;border:0!important;color:#7C8AA6!important;font:600 11px 'Cairo',sans-serif!important;padding:4px 0!important;cursor:pointer!important}
+</style></head><body><div class="momo" id="momo-root" dir="rtl">
 <div id="app"></div>
 <div id="game">
   <canvas id="cv"></canvas>
@@ -59677,8 +59807,8 @@ function injectUI(){
   document.head.appendChild(st);
   const h=document.createElement('div');h.id='whud';
   h.innerHTML=`<div id="wLoc" class="wui"></div><div id="wObj" class="wui"></div>
-  <div id="wBtns" class="wui"><button id="wPhone">📱<span id="wBadge"></span></button><button id="wMenu">📋</button><button id="wSet">⚙</button></div>
-  <button id="wAct" class="wui"></button><button id="wBack" class="wui" style="display:none;position:absolute;left:12px;top:70px;z-index:7;background:#10204aee;color:#fff;border:1px solid #f5c542;border-radius:12px;padding:6px 12px;font:bold 13px Tahoma;min-height:44px;max-width:170px;line-height:1.2">⬅ القائمة الرئيسية</button><button id="wExit" class="wui" style="display:none;position:absolute;left:10px;top:70px;z-index:9;background:#c1121f;color:#fff;border:2px solid #fff;border-radius:12px;padding:12px 16px;font:bold 16px Tahoma;min-height:48px">🏠 خروج من التدريب</button><div id="joyB"></div><div id="joyK"></div><div id="wPanel" class="wui"></div><div id="wFade"></div>`;
+  <div id="wBtns" class="wui"><button id="wPhone">الموبايل<span id="wBadge"></span></button><button id="wMenu">القوائم</button><button id="wSet">الإعدادات</button></div>
+  <button id="wAct" class="wui"></button><button id="wBack" class="wui" style="display:none;position:absolute;left:12px;top:70px;z-index:7;background:#10204aee;color:#fff;border:1px solid #f5c542;border-radius:12px;padding:6px 12px;font:bold 13px Tahoma;min-height:44px;max-width:170px;line-height:1.2">القائمة الرئيسية</button><button id="wExit" class="wui" style="display:none;position:absolute;left:10px;top:70px;z-index:9;background:#c1121f;color:#fff;border:2px solid #fff;border-radius:12px;padding:12px 16px;font:bold 16px Tahoma;min-height:48px">خروج من التدريب</button><div id="joyB"></div><div id="joyK"></div><div id="wPanel" class="wui"></div><div id="wFade"></div>`;
   $('#game').appendChild(h);
   $('#wAct').onclick=doInteract;try{tutorialMaybe();perfGuardStart()}catch(e){}
   $('#wPhone').onclick=()=>{if(!W.talk)openPhone()};
@@ -59714,8 +59844,8 @@ function updWHud(){
   const L=W.loc?W.loc.name:'';
   const nm={building:'مقر النادي',training:'ملعب التدريب',lobby:'اختيار المدرب'}[L]||'';
   if(G&&G.stage==='play'&&(typeof G.day!=='number'||isNaN(G.day)))G.day=0;
-  $('#wLoc').textContent=nm+(G&&G.stage==='play'?` · ${DAYS[G.day]||''} · ${G.day>=5?'يوم المباراة ⏰ '+hourStr(kickHour()):'باقي '+(5-G.day)+' يوم · الماتش '+hourStr(kickHour())}`:'');
-  $('#wObj').innerHTML=iconize('🎯 '+objText());
+  {const __d=(G&&G.stage==='play')?(DAYS[G.day]||''):'';const __s=(G&&G.stage==='play')?(G.day>=5?'يوم المباراة · '+hourStr(kickHour()):'باقي '+(5-G.day)+' يوم · الماتش '+hourStr(kickHour())):'';$('#wLoc').innerHTML=nm?('<div class="wl1"><b>'+esc(nm)+'</b><u>'+esc(__d)+'</u></div>'+(__s?'<div class="wl2">'+esc(__s)+'</div>':'')):'';}
+  $('#wObj').textContent=objText();
   const b=$('#wBadge'),n=inboxCount();b.style.display=n?'block':'none';b.textContent=n;
   $('#wBtns').style.display=L==='lobby'?'none':'flex';
   {const bk=$('#wBack');if(bk){bk.style.display=(L==='training'||(W.ctx==='ht'&&M))?'none':'block';bk.onclick=()=>{try{closePanel()}catch(e){}if(!G||!G.stage||L==='lobby'){try{if(G)save()}catch(e){}title()}else menuTab('home')}}}
@@ -59724,12 +59854,12 @@ function updWHud(){
 function objText(){
   if(!G)return 'اختار مدربك';
   if(W.ctx==='ht')return 'استراحة: كلّم اللاعبين، عدّل على السبورة، وارجع للملعب من البوابة الغربية';
-  if(G.offers&&G.offers.length&&G.offerKind==='season')return 'عروض نهاية الموسم وصلتك على الموبايل 📱';
-  if(G.stage==='offers')return 'خد موبايلك من على المكتب 📱 واقرا عروض الأندية';
-  if(G.stage==='intro')return 'روح قاعة المؤتمرات واقعد على المنصة للمؤتمر التعريفي 🎤';
+  if(G.offers&&G.offers.length&&G.offerKind==='season')return 'عروض نهاية الموسم وصلتك على الموبايل';
+  if(G.stage==='offers')return 'خد موبايلك من على المكتب واقرا عروض الأندية';
+  if(G.stage==='intro')return 'روح قاعة المؤتمرات واقعد على المنصة للمؤتمر التعريفي';
   if(G.postPending)return 'روح قاعة المؤتمرات لمؤتمر ما بعد المباراة';
-  if(G.day>=5&&!G.preDone)return 'يوم المباراة: المؤتمر الصحفي قبل النزول للملعب 🎤';
-  if(G.day>=5)return 'اتجه لبوابة الملعب في آخر الممر الغربي 🏟';
+  if(G.day>=5&&!G.preDone)return 'يوم المباراة: المؤتمر الصحفي قبل النزول للملعب';
+  if(G.day>=5)return 'اتجه لبوابة الملعب في آخر الممر الغربي';
   return 'جهّز الفريق: لوحة التكتيك، ملعب التدريب، ثم السرير للنوم أو يوم المباراة';
 }
 function inboxCount(){return G&&G.inbox?G.inbox.filter(m=>!m.read).length+((G.offers&&G.offers.length)?1:0)+frUnread():0}
@@ -59853,23 +59983,35 @@ function friendlyFinish(ha,us,m,fx){
 Object.assign(window,{friendlyMenu,frClubs,frBuild,frChance,frStart,frInvite,friendlyFinish});
 function openPhone(){
   if(!G)return;
-  let h=`<div class="who">📱 الرسايل</div><div class="ch" style="margin:4px 0"><button class="c p" id="phF">💬 الأصدقاء${frUnread()?' 🔴'+frUnread():''}</button></div><div class="bub" style="background:#14391f">💰 رصيدك الشخصي: <b>${fmt(G.coachCash||0)}</b> ألف ج.م${G.wage?' · راتبك '+fmt(G.wage)+' للمباراة':''}</div>`;
-  (G.inbox||[]).slice(-2).forEach(m=>{h+=`<div class="bub"><b style="color:#f5c542">${esc(m.from)}</b><br>${esc(m.text)}</div>`;m.read=true});(G.inbox||[]).forEach(m=>{m.read=true});
+  const inbox=(G.inbox||[]);
+  let msgs=inbox.slice(-6).map(m=>`<div class="ph-m"><b>${esc(m.from)}</b><s>${esc(m.text)}</s></div>`).join('');
+  (G.inbox||[]).slice(-2).forEach(m=>{m.read=true});(G.inbox||[]).forEach(m=>{m.read=true});
   if(G.offers&&G.offers.some(o=>!offOK(o))){G.offers=G.offers.filter(offOK);try{save()}catch(e){}}
   const offers=G.offers||[];
+  let off='';
   if(offers.length){
-    h+=`<div class="who" style="margin-top:8px">${G.offerKind==='season'?'عروض نهاية الموسم':'عروض الأندية'}</div>`;
-    h+='<div class="offers">';offers.forEach((o,i)=>{h+=`<div class="offer"><b>${o.club}</b> <span style="color:#9fb0d8">· ${o.nt?'منتخب وطني (بتسيب ناديك)':o.cc?LG[o.cc].n+(o.tier>1?' · '+['','','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]:''):['','الدوري الممتاز','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]}</span><br><span style="font-size:13px">قوة الفريق ~${Math.round(o.str)} · ${o.nt?'استدعاء لاعبين بدل الانتقالات':'الميزانية '+money(o.budget)}</span>${offerBriefHtml(o)}<div class="ch" style="margin-top:6px"><button class="c p" data-o="${i}">افتح العرض</button></div></div>`});
-    h+='</div>';
-    if(G.offerKind==='season'&&!G.fired)h+=`<div class="ch"><button class="c" id="stay">أفضل أكمل مع ${esc(G.club)}</button></div>`;
-  }else if(!(G.inbox||[]).length)h+=`<div class="bub">مفيش رسايل جديدة.</div>`;
-  h+=`<div class="ch" style="margin-top:10px"><button class="c" id="phL">🎓 رخص التدريب</button><button class="c" id="phCV">📄 السيرة الذاتية</button><button class="c" id="phX">إغلاق</button></div>`;
-  const p=openPanel(h,false);
+    off=`<h4>${G.offerKind==='season'?'عروض نهاية الموسم':'عروض الأندية'}</h4><div class="offers">`;
+    offers.forEach((o,i)=>{off+=`<div class="offer"><b>${o.club}</b> <span style="color:#7C8AA6">· ${o.nt?'منتخب وطني (بتسيب ناديك)':o.cc?LG[o.cc].n+(o.tier>1?' · '+['','','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]:''):['','الدوري الممتاز','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]}</span><br><span style="font-size:12px;color:#93A2BC">قوة الفريق ~${Math.round(o.str)} · ${o.nt?'استدعاء لاعبين بدل الانتقالات':'الميزانية '+money(o.budget)}</span>${offerBriefHtml(o)}<div class="ch" style="margin-top:6px"><button class="c p" data-o="${i}">افتح العرض</button></div></div>`});
+    off+='</div>';
+    if(G.offerKind==='season'&&!G.fired)off+=`<div class="ch"><button class="c" id="stay">أفضل أكمل مع ${esc(G.club)}</button></div>`;
+  }
+  if(!msgs)msgs=`<div class="ph-empty"><s>مفيش رسايل جديدة</s></div>`;
+  const h=`<div class="wn-hd"><span class="wn-eb">الرسايل</span><span class="wn-sub">${inbox.length} رسالة</span></div>
+  <div class="ph2">
+    <div class="phL">
+      <div class="ph-cash"><s>رصيدك الشخصي</s><b>${fmt(G.coachCash||0)}</b><u>ألف ج.م${G.wage?' · راتبك '+fmt(G.wage)+' للمباراة':''}</u></div>
+      <button class="ph-big" id="phF">الأصدقاء${frUnread()?'<em>'+frUnread()+'</em>':''}</button>
+      <div class="ph-lk"><button id="phL">رخص التدريب</button><button id="phCV">السيرة الذاتية</button><button id="phX">إغلاق</button></div>
+    </div>
+    <div class="phR"><h4>الوارد</h4><div class="ph-msgs">${msgs}</div>${off}<div class="ph-goal"><s>هدفك دلوقتي</s><b>${esc(objText())}</b></div></div>
+  </div>`;
+  const p=openPanel(h,true);
   p.querySelector('#phX').onclick=()=>{closePanel();updWHud()};p.querySelector('#phL').onclick=()=>{closePanel();openLicences()};p.querySelector('#phCV').onclick=()=>{closePanel();hub('cv')};p.querySelector('#phF').onclick=()=>{closePanel();phoneFriends()};
   const st=p.querySelector('#stay');if(st)st.onclick=()=>{closePanel();G.offers=[];G.offerKind=null;msgAdd('الإدارة','سعداء بقرارك بالبقاء. نكمل الموسم الجديد.');save();updWHud();dlg({who:'أنت',text:'قررت أكمل مع '+G.club+'.',choices:[['تمام',null]],say:false})};
   p.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{closePanel();contract(offers[+b.dataset.o])});
   speak((G.inbox||[]).slice(-1).map(m=>m.text)[0]||'',{lang:'ar',pitch:1.05,vi:7});
 }
+
 function contract0(o){
   const p=openPanel(`<div class="who">📄 عقد التدريب</div><div class="txt">${esc(G.coach)}<br>النادي: <b>${o.club}</b><br>الدرجة: ${['','الدوري الممتاز','الدرجة الثانية','الدرجة الثالثة','الدرجة الرابعة'][o.tier]}<br>الميزانية: ${money(o.budget)} · مدة العقد: موسمين</div><div class="ch"><button class="c p" id="sgn">✍ وقّع العقد</button><button class="c" id="bk">رجوع</button></div>`);
   p.querySelector('#bk').onclick=()=>{closePanel();openPhone()};
@@ -60479,17 +60621,23 @@ function toWorld(){
 }
 /* القائمة */
 function worldMenu(){
-  const h=`<div class="who">📋 القوائم</div><div class="ch">${[['squad','👥 التشكيلة والتكتيك'],['staff','🧑‍💼 الجهاز'],['board','🏛 الإدارة'],['market','💸 الانتقالات'],['table','📊 الجدول'],['cup','🏆 الكأس'],['cont','🌍 دوري الأبطال'],['draw','🎫 السحب الذهبي'],['ach','🏅 الإنجازات'],['academy','🌱 الأكاديمية'],['players','👤 اللاعبين'],['scorers','🥇 الهدافين'],['lastm','📈 آخر مباراة'],['analyst','🔎 المحلل'],['notif','🔔 سجل الإشعارات'],['mgr','🌍 ترتيب المدربين'],['cv','📄 السيرة الذاتية'],['home','🏠 الرئيسية']].map(([k,v])=>`<button class="c" data-t="${k}">${v}</button>`).join('')}<button class="c" id="mm">💾 حفظ</button><button class="c" id="mt">القائمة الرئيسية</button><button class="c" id="mx">إغلاق</button></div>`;
-  const p=openPanel(h,false);
+  const G1=[['squad','التشكيلة والتكتيك'],['staff','الجهاز'],['players','اللاعبين'],['academy','الأكاديمية']];
+  const G2=[['table','الجدول'],['cup','الكأس'],['cont','دوري الأبطال'],['lastm','آخر مباراة'],['scorers','الهدافين']];
+  const G3=[['board','الإدارة'],['market','الانتقالات'],['club','النادي والمنشآت'],['analyst','المحلل']];
+  const G4=[['mgr','ترتيب المدربين'],['draw','السحب الذهبي'],['ach','الإنجازات'],['notif','سجل الإشعارات'],['cv','السيرة الذاتية']];
+  const sec=(t,arr)=>`<section><h4>${t}</h4>${arr.map(([k,v])=>`<button class="wn-i" data-t="${k}">${v}</button>`).join('')}</section>`;
+  const h=`<div class="wn-hd"><span class="wn-eb">القوائم</span><span class="wn-sub">${(G&&G.club)?esc(G.club)+' · الموسم '+G.season:''}</span></div>
+  <div class="wn-grid">${sec('الفريق',G1)}${sec('الموسم',G2)}${sec('النادي',G3)}${sec('العالم',G4)}</div>
+  <div class="wn-ft"><button class="wn-f" data-t="home">الرئيسية</button><i></i><button class="wn-f" id="mm">حفظ</button><i></i><button class="wn-f" id="mt">القائمة الرئيسية</button></div>`;
+  const p=openPanel(h,true);
   p.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{closePanel();menuTab(b.dataset.t)});
   p.querySelector('#mm').onclick=()=>{closePanel();codeBox()};
   p.querySelector('#mt').onclick=()=>{closePanel();save();title()};
-  p.querySelector('#mx').onclick=closePanel;
 }
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=127,APP_VN='5.1.0';
+const APP_VC=127,APP_VN='5.2.0';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -60559,7 +60707,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v21';
+const APP_WEB_VER='v23';
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -60678,7 +60826,7 @@ function titleNew(){__titleUp=true;try{setTimeout(updCheck,2500);setTimeout(updP
 #ttn .hn-edge{position:absolute;inset:0;box-shadow:inset 0 0 90px 26px rgba(4,7,15,.62);pointer-events:none}
 #ttn .hn-frame{position:absolute;inset:calc(3.2*var(--s));border:1px solid rgba(232,179,58,.12);border-radius:3px;pointer-events:none;z-index:6}
 #ttn .hn-col{position:absolute;top:0;bottom:0;right:calc(13.1*var(--s));width:calc(52*var(--s));
- display:flex;flex-direction:column;justify-content:center;z-index:4}
+ display:flex;flex-direction:column;justify-content:center;z-index:4;padding-bottom:calc(19*var(--s));box-sizing:border-box}
 #ttn .hn-mark{display:flex;align-items:center;gap:calc(1.9*var(--s))}
 #ttn .hn-mark i{width:calc(1.2*var(--s));height:calc(1.2*var(--s));border-radius:50%;background:#E8B33A;display:block;flex:0 0 auto}
 #ttn .hn-mark span{font:600 calc(2.06*var(--s)) 'Oswald',sans-serif;letter-spacing:calc(.87*var(--s));color:#93A4C6;direction:ltr}
@@ -60711,6 +60859,10 @@ function titleNew(){__titleUp=true;try{setTimeout(updCheck,2500);setTimeout(updP
  padding:calc(1.1*var(--s)) 0;touch-action:manipulation}
 #ttn .hn-links b{font-size:calc(2.4*var(--s));color:#6C7A94}
 #ttn .hn-links i,#ttn .hn-foot i{width:1px;height:calc(2.2*var(--s));background:rgba(255,255,255,.13);display:block}
+@media (max-height:430px){#ttn{--s:min(.96vh,.45vw)}}
+@media (max-height:390px){#ttn{--s:min(.90vh,.45vw)}}
+@media (max-height:350px){#ttn{--s:min(.82vh,.45vw)}}
+@media (max-height:310px){#ttn{--s:min(.74vh,.45vw)}}
 </style>
   <div class="hn-hero"></div><div class="hn-edge"></div>
   <div class="hn-col">
@@ -65056,14 +65208,24 @@ Object.assign(window,{ovBox,ovClose,redeemOpen,redeemGo,ownerTap,ownerPin,ownerG
 
 /* ================= v4.5: friends inside the phone ================= */
 function phoneFriends(cur){
-  const F=frList();if(!cur||!F.list.find(f=>f.id===cur))cur=G.frc&&F.list.find(f=>f.id===G.frc)?G.frc:F.list[0].id;G.frc=cur;
+  const F=frList();if(!cur||!F.list.find(f=>f.id===cur))cur=G.frc&&F.list.find(f=>f.id===cur)?G.frc:F.list[0].id;G.frc=cur;
   const f=F.list.find(x=>x.id===cur),th=frThread(cur);th.forEach(m=>m.u=0);
-  let h=`<div class="who" style="display:flex;justify-content:space-between;align-items:center"><span>💬 الأصدقاء</span><button class="c p" id="phXX" style="min-height:40px;padding:6px 16px">✖ إغلاق</button></div><div style="display:flex;flex-wrap:wrap;gap:4px;margin:4px 0">${F.list.map(x=>{const u=(F.th[x.id]||[]).filter(m=>m.u).length;return `<button class="c" data-f="${x.id}" style="${x.id===cur?'background:#f5c542;color:#10162b':''};padding:4px 10px;min-height:0">${esc(x.n)}${u?' 🔴'+u:''}</button>`}).join('')}</div>
-  <div style="font-size:12px;color:#9fb0d8;margin-bottom:2px">${esc(f.n)} · ${esc(f.role)}</div>
-  <div id="phTh" style="max-height:110px;overflow:auto;display:flex;flex-direction:column;gap:3px">${th.slice(-8).map(m=>`<div class="bub" style="align-self:${m.w==='me'?'flex-start':'flex-end'};background:${m.w==='me'?'#1d4ed8':'#26304f'};max-width:82%;margin:0">${esc(m.t)}</div>`).join('')||'<div class="bub">ابدأ المحادثة...</div>'}</div>
-  <div style="display:flex;gap:6px;margin-top:6px"><input id="phIn" placeholder="اكتب رسالة" style="flex:1;min-height:40px;border-radius:10px;border:1px solid #3a4d8a;background:#0d1530;color:#fff;padding:0 10px;font-size:15px"><button class="c p" id="phSend">إرسال</button></div>
-  <div class="ch" style="margin-top:6px"><button class="c" id="phAddF">➕ صديق بالاسم المكتوب</button><button class="c" id="phBk">رجوع</button></div>`;
-  const p=openPanel(h,false);
+  const rows=F.list.map(x=>{const u=(F.th[x.id]||[]).filter(m=>m.u).length;
+    return `<button class="fr-i${x.id===cur?' on':''}" data-f="${x.id}"><b>${esc(x.n)}</b><s>${esc(x.role)}</s>${u?`<em>${u}</em>`:''}</button>`}).join('');
+  const msgs=th.slice(-8).map(m=>`<div class="bub${m.w==='me'?' me':''}" style="align-self:${m.w==='me'?'flex-start':'flex-end'}">${esc(m.t)}</div>`).join('');
+  const empty=`<div class="fr-empty"><b>${esc(f.n)}</b><s>${esc(f.role)}</s><p>لسه مفيش رسايل بينكم. ابدأ بتحية:</p>
+    <div class="fr-q"><button data-q="أهلا يا ${esc(f.n)}، عامل إيه؟">أهلا، عامل إيه؟</button><button data-q="مبروك الماتش النهاردة">مبروك الماتش</button><button data-q="عندك وقت نتكلم؟">عندك وقت نتكلم؟</button></div></div>`;
+  let h=`<div class="wn-hd"><span class="wn-eb">الأصدقاء</span><span class="wn-sub">${F.list.length} أصدقاء</span></div>
+  <div class="fr2">
+    <div class="fr-list">${rows}<button class="fr-add" id="phAddF">+ صديق جديد</button></div>
+    <div class="fr-th">
+      <div class="fr-h"><b>${esc(f.n)}</b><s>${esc(f.role)}</s></div>
+      <div id="phTh">${msgs||empty}</div>
+      <div class="fr-in"><input id="phIn" placeholder="اكتب رسالة"><button id="phSend">إرسال</button></div>
+      <div class="fr-bk"><button id="phBk">رجوع للموبايل</button></div>
+    </div>
+  </div>`;
+  const p=openPanel(h,true);
   const th2=p.querySelector('#phTh');if(th2)th2.scrollTop=th2.scrollHeight;
   p.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>phoneFriends(b.dataset.f));
   const inp=p.querySelector('#phIn');
@@ -65071,7 +65233,7 @@ function phoneFriends(cur){
   p.querySelector('#phSend').onclick=send;inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();send()}});
   p.querySelector('#phAddF').onclick=()=>{const nm=inp.value.trim().slice(0,16);if(!nm){toast('اكتب اسم الصديق في الخانة الأول');return}if(F.list.length>=9){toast('وصلت الحد الأقصى للأصدقاء');return}const id='c'+Date.now()%100000;F.list.push({id,n:nm,role:'صديق',p:['joker','proud','rival'][Math.floor(Math.random()*3)]});frPush(id,'f','أهلا يا كابتن، أنا '+nm+'. اتعرفنا؟');save();phoneFriends(id)};
   p.querySelector('#phBk').onclick=()=>{closePanel();openPhone();try{updWHud()}catch(e){}};
-  p.querySelector('#phXX').onclick=()=>{closePanel();try{updWHud()}catch(e){}};
+  p.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const t=b.dataset.q;frPush(cur,'me',t);frPush(cur,'f',frReply(f,t));save();phoneFriends(cur);try{updWHud()}catch(e){}});
   try{updWHud()}catch(e){}
 }
 
