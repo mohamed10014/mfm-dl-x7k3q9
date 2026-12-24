@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v31"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
+<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v32"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 .file-nav { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--ds-hairline); }
 .file-nav a { padding: 10px 0; color: var(--ds-ink-2); text-decoration: none; }
@@ -51720,7 +51720,7 @@ function startMatch(){try{window.__Mget=function(){return M};window.__lvSetOwner
   U.dir=fx.userHome?1:-1;O.dir=-U.dir;
   U.home=fx.userHome;O.home=!fx.userHome;
   const H=fx.userHome?U:O,A=fx.userHome?O:U;
-  R=initThree();try{wxClear()}catch(e){}try{gfxUpgrade();applyTOD(kickHour())}catch(e){window.__momoErr&&window.__momoErr('tod '+e.message)}try{wxApply(kickHour())}catch(e){window.__momoErr&&window.__momoErr('wx '+e.message)}
+  R=initThree();try{pitchApply()}catch(e){}try{wxClear()}catch(e){}try{gfxUpgrade();applyTOD(kickHour())}catch(e){window.__momoErr&&window.__momoErr('tod '+e.message)}try{wxApply(kickHour())}catch(e){window.__momoErr&&window.__momoErr('wx '+e.message)}
   R.players.forEach(p=>{R.scene.remove(p.mesh);try{p.mesh.traverse(x=>{if(x.geometry)x.geometry.dispose()})}catch(e){}});R.players=[];
   [U,O].forEach(T=>{T.pl.forEach(p=>{p.team=T;p.mesh=mkPlayerMesh(T.col,p.pos==='GK',p,T);R.scene.add(p.mesh);addBlobShadow(p.mesh,2.0,0.78);R.players.push(p);
     p.x=wx(T,p.fx);p.z=wz(T,p.fz);p.tx=p.x;p.tz=p.z;p.mesh.position.set(p.x,0,p.z)})});
@@ -61149,7 +61149,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=132,APP_VN='5.3.6';
+const APP_VC=133,APP_VN='5.3.7';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -61219,7 +61219,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v31';
+const APP_WEB_VER='v32';
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -61551,7 +61551,62 @@ function kickHour(){if(window.__hr)return window.__hr;const L=G&&G.league;const 
 function hourStr(h){return (h%12||12)+':00 '+(h<12?'ص':'م')}
 function todName(h){return h<17?'العصر':h<19?'وقت الغروب':'الليل'}
 /* ===== v19: الطقس. الشتا = مطر وأرض مبلولة غامقة، الصيف = جاف ومشرق. بيتطبق ويتشال مع كل مباراة ===== */
-function wxSeason(){if(window.__wx)return window.__wx;const m=new Date().getMonth()+1;return (m>=11||m<=4)?'w':'s'}
+/*MOMO-V32-PITCH*/
+/* ===== V32: أرضية ملعب مختلفة لكل ملعب + موسم ===== */
+const PITCHC={};
+function pitchHomeName(){try{if(M&&M.H&&M.H.name)return M.H.name}catch(e){}try{if(G&&G.club)return G.club}catch(e){}return 'x'}
+function pitchVariant(name){
+  if(window.__pitchForce)return window.__pitchForce;
+  let h=2166136261;const s=String(name||'x');for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}
+  h=(h^(h>>>15))>>>0;
+  return ['rich','dry','muddy','artificial'][h%4];
+}
+function pitchMesh(){
+  try{if(!R||!R.scene)return null;
+    for(const o of R.scene.children){if(o.isMesh&&o.geometry&&o.geometry.parameters&&o.geometry.parameters.width===120&&o.geometry.parameters.height===84&&o.material&&o.material.map)return o}
+  }catch(e){}
+  return null;
+}
+function pitchApply(){
+  try{
+    const mesh=pitchMesh();if(!mesh)return;
+    const u=R.scene.userData;
+    if(!u.pitchOrig){u.pitchOrig=mesh.material.map.image}
+    const v=pitchVariant(pitchHomeName()), s=(wxSeason()==='w')?'w':'s';
+    const key=v+'|'+s;
+    let tex=PITCHC[key];
+    if(!tex){
+      const im=u.pitchOrig;
+      const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;
+      const cx=cv.getContext('2d');cx.drawImage(im,0,0);
+      const d=cx.getImageData(0,0,cv.width,cv.height),a=d.data;
+      for(let i=0;i<a.length;i+=4){
+        const r0=a[i],g0=a[i+1],b0=a[i+2];
+        if(r0>200&&g0>200&&b0>200)continue;
+        const L=.3*r0+.59*g0+.11*b0;
+        let r=r0,g=g0,b=b0;
+        if(v==='rich'){r=L*0.94;g=L*1.05;b=L*0.88}
+        else if(v==='dry'){r=L*1.02+26;g=L*0.98+14;b=L*0.48}
+        else if(v==='muddy'){r=L*1.0+14;g=L*0.88+6;b=L*0.60}
+        else if(v==='artificial'){r=L*0.66;g=L*1.12;b=L*0.80}
+        if(s==='w'){r*=0.90;g*=0.94;b*=0.96}
+        a[i]=r>255?255:r;a[i+1]=g>255?255:g;a[i+2]=b>255?255:b;
+      }
+      cx.putImageData(d,0,0);
+      const ot=mesh.material.map;
+      tex=new THREE.CanvasTexture(cv);
+      tex.wrapS=ot.wrapS;tex.wrapT=ot.wrapT;tex.anisotropy=ot.anisotropy;tex.flipY=ot.flipY;
+      if(ot.colorSpace!==undefined)tex.colorSpace=ot.colorSpace;else tex.encoding=ot.encoding;
+      tex.repeat.copy(ot.repeat);tex.needsUpdate=true;
+      PITCHC[key]=tex;
+    }
+    if(mesh.material.map!==tex){mesh.material.map=tex;mesh.material.needsUpdate=true}
+    try{if(R.scene.userData.wxPitchTex)delete R.scene.userData.wxPitchTex}catch(e){}
+  }catch(e){try{window.__momoErr&&window.__momoErr('pitch '+e.message)}catch(_){}}
+}
+window.pitchApply=pitchApply;window.pitchVariant=pitchVariant;window.pitchMesh=pitchMesh;window.pitchHomeName=pitchHomeName;window.wxSeason2=wxSeason;
+
+function wxSeason(){if(window.__seasonForce)return window.__seasonForce;if(window.__wx)return window.__wx;try{if(typeof G!=='undefined'&&G&&G.league&&G.league.rounds&&G.league.rounds.length){const n=G.league.rounds.length,w=(G.league.week||0)+1,f=w/n;return (f>=0.32&&f<=0.62)?'w':'s'}}catch(e){}const m=new Date().getMonth()+1;return (m>=11||m<=4)?'w':'s'}
 function wxClear(){const sc=R&&R.scene;if(!sc)return;const u=sc.userData;(u.wxUndo||[]).forEach(f=>{try{f()}catch(e){}});u.wxUndo=[];(u.wxAdded||[]).forEach(o=>{try{sc.remove(o);o.traverse(x=>{if(x.geometry)x.geometry.dispose&&x.geometry.dispose();if(x.material&&x.material.map&&x.material.map!==u.wxGlowCache)x.material.map.dispose&&x.material.map.dispose()})}catch(e){}});u.wxAdded=[];(u.wxTimers||[]).forEach(t=>clearInterval(t));u.wxTimers=[];u.wxOn=0}
 function wxApply(hr){
   const sc=R&&R.scene;if(!sc)return;wxClear();const u=sc.userData;u.wxUndo=[];u.wxAdded=[];u.wxTimers=[];
@@ -61598,12 +61653,12 @@ function wxApply(hr){
       const h=add(new THREE.Sprite(new THREE.SpriteMaterial({map:ht,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:W?.4:.22,fog:false})));h.position.copy(p);h.scale.set(70,70,1);
       const pl=add(new THREE.Mesh(new THREE.PlaneGeometry(64,46),new THREE.MeshBasicMaterial({map:pt,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:W?.12:.5,fog:false})));pl.rotation.x=-Math.PI/2;pl.position.set(p.x*.42,.05,p.z*.42);pl.renderOrder=3})}
   if(W){
-    const n=N?2600:2200,pos=new Float32Array(n*6),sl=.5,len=N?2.2:1.8,base=[];for(let i=0;i<n;i++)base.push([(Math.random()-.5)*150,Math.random()*36,(Math.random()-.5)*110]);
+    const n=N?700:600,pos=new Float32Array(n*6),sl=.5,len=N?2.2:1.8,base=[];for(let i=0;i<n;i++)base.push([(Math.random()-.5)*150,Math.random()*36,(Math.random()-.5)*110]);
     const fill=()=>{for(let i=0;i<n;i++){const b=base[i];pos[i*6]=b[0];pos[i*6+1]=b[1];pos[i*6+2]=b[2];pos[i*6+3]=b[0]-sl;pos[i*6+4]=b[1]-len;pos[i*6+5]=b[2]+.15}};fill();
     const gq=new THREE.BufferGeometry();gq.setAttribute('position',new THREE.BufferAttribute(pos,3));
     const rain=add(new THREE.LineSegments(gq,new THREE.LineBasicMaterial({color:N?0xcfe0ff:0xe4eefc,transparent:true,opacity:N?.5:.38,depthWrite:false,fog:false})));rain.frustumCulled=false;
     const cvEl=document.getElementById('cv');
-    u.wxTimers.push(setInterval(()=>{if(!cvEl||cvEl.offsetParent===null)return;for(let i=0;i<n;i++){const b=base[i];b[1]-=2.1+(i%4)*.35;b[0]-=.18;if(b[1]<0){b[1]=34+Math.random()*3;b[0]=(Math.random()-.5)*150}}fill();gq.attributes.position.needsUpdate=true},33));
+    u.wxTimers.push(setInterval(()=>{if(!cvEl||cvEl.offsetParent===null)return;for(let i=0;i<n;i++){const b=base[i];b[1]-=2.1+(i%4)*.35;b[0]-=.18;if(b[1]<0){b[1]=34+Math.random()*3;b[0]=(Math.random()-.5)*150}}fill();gq.attributes.position.needsUpdate=true},60));
     const mt=glow(210,225,235,.1);for(let k=0;k<9;k++){const ms=add(new THREE.Sprite(new THREE.SpriteMaterial({map:mt,transparent:true,depthWrite:false,opacity:N?.16:.2,fog:false})));ms.position.set((k%3-1)*38+Math.random()*8,1.6,(Math.floor(k/3)-1)*24);ms.scale.set(46,9,1)}
     const sn=520,sp=new Float32Array(sn*3),rs=()=>{for(let i=0;i<sn;i++){sp[i*3]=(Math.random()-.5)*100;sp[i*3+1]=.12+Math.random()*.25;sp[i*3+2]=(Math.random()-.5)*64}};rs();
     const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
