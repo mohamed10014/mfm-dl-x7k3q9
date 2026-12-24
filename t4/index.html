@@ -51710,7 +51710,19 @@ function wz(T,fz){return T.dir*fz*30}
 function matchVeil(){let v=document.getElementById('mLoad');if(!v){v=document.createElement('div');v.id='mLoad';v.style.cssText='position:fixed;inset:0;z-index:99999;background:#111827;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 18px system-ui,sans-serif;direction:rtl;transition:opacity .35s;opacity:1';v.innerHTML='<div style="font-size:34px">⚽</div><div style="margin-top:8px">جاري تجهيز الملعب…</div>';document.body.appendChild(v)}v.style.opacity=1;return v}
 function matchVeilOff(){const v=document.getElementById('mLoad');if(!v)return;let n=0;const t0=performance.now();const go=()=>{if(++n<4||performance.now()-t0<350){requestAnimationFrame(go);return}v.style.opacity=0;setTimeout(()=>{try{v.remove()}catch(e){}},420)};requestAnimationFrame(go)}
 function matchReadability(){let st=document.getElementById('matchRead60');if(!st){st=document.createElement('style');st.id='matchRead60';document.head.appendChild(st)}st.textContent=`.momo #ticker,#ticker{display:none!important}.momo #ctrl{bottom:max(6px,env(safe-area-inset-bottom));gap:5px;max-width:94vw;justify-content:center}.momo #ctrl button{font-size:clamp(11px,2.8vh,16px);padding:7px 10px;min-height:36px}.momo #ticker{left:50%;right:auto;transform:translateX(-50%);width:min(88vw,900px);box-sizing:border-box;bottom:max(112px,calc(env(safe-area-inset-bottom) + 106px));font:bold clamp(15px,4.2vh,22px) Tahoma,Arial;line-height:1.5;color:#fff;background:rgba(4,10,24,.94);border:1px solid #6883a9;border-radius:10px;padding:6px 12px;text-shadow:0 1px 2px #000;min-height:0;z-index:5;pointer-events:none}.momo #ticker:empty{display:none}#ticker{display:none!important}`}
-function startMatch(){try{R.camSnap=true}catch(e){}try{window.__Mget=function(){return M};window.__lvSetOwner=lvSetOwner;window.__PL=PL;window.__Rget=function(){return R};window.__T=THREE}catch(e){}
+function startMatch(){try{R.camSnap=true}catch(e){}
+  try{
+    const need=(SET.q===2)?'ubh':(SET.q===0?'ubl':'ubc');
+    if(!MODELS[need]&&!window.__smTried){
+      window.__smTried=1;
+      try{toast('بنجهّز اللاعيبة…')}catch(e){}
+      const go=()=>{try{startMatch()}catch(e){}};
+      let pr=null;try{pr=loadModels&&loadModels()}catch(e){}
+      if(pr&&pr.then)pr.then(go).catch(go);
+      setTimeout(go,6000);
+      return;
+    }
+  }catch(e){}try{window.__Mget=function(){return M};window.__lvSetOwner=lvSetOwner;window.__PL=PL;window.__Rget=function(){return R};window.__T=THREE}catch(e){}
   matchReadability();
   try{window.momoEnsureHD&&window.momoEnsureHD()}catch(e){}
   matchVeil();{const hx=document.getElementById('hubXBar');if(hx)hx.remove()}
@@ -61149,7 +61161,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=135,APP_VN='5.3.9';
+const APP_VC=136,APP_VN='5.4.0';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -61219,7 +61231,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v34';
+const APP_WEB_VER='v35';
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -61621,22 +61633,24 @@ function pitchApply(){
     const mesh=pitchMesh();if(!mesh)return;
     const u=R.scene.userData;
     if(!u.pitchOrig){u.pitchOrig=mesh.material.map.image;
-      try{const tcv=document.createElement('canvas');tcv.width=u.pitchOrig.width;tcv.height=u.pitchOrig.height;
-        const tx=tcv.getContext('2d');tx.drawImage(u.pitchOrig,0,0);u.pitchOrigData=tx.getImageData(0,0,tcv.width,tcv.height)}catch(e){}}
+      try{const w0=Math.min(u.pitchOrig.width,900),h0=Math.max(2,Math.round(u.pitchOrig.height*w0/u.pitchOrig.width));
+        const tcv=document.createElement('canvas');tcv.width=w0;tcv.height=h0;
+        const tx=tcv.getContext('2d');tx.drawImage(u.pitchOrig,0,0,w0,h0);u.pitchOrigData=tx.getImageData(0,0,w0,h0)}catch(e){}}
     const v=pitchVariant(pitchHomeName()), s=(wxSeason()==='w')?'w':'s';
     const key=v+'|'+s;
     let tex=PITCHC[key];
     if(!tex){
       const im=u.pitchOrig;
-      const cv=document.createElement('canvas');cv.width=im.width;cv.height=im.height;
-      const cx=cv.getContext('2d');cx.drawImage(im,0,0);
+      const SW=Math.min(im.width,900),SH=Math.max(2,Math.round(im.height*SW/im.width));
+      const cv=document.createElement('canvas');cv.width=SW;cv.height=SH;
+      const cx=cv.getContext('2d');cx.drawImage(im,0,0,SW,SH);
       const d=cx.getImageData(0,0,cv.width,cv.height),a=d.data;
       const W=cv.width,H=cv.height,od=u.pitchOrigData?u.pitchOrigData.data:null;
       let B=a;
       try{const bcv=document.createElement('canvas');bcv.width=W;bcv.height=H;const b2=bcv.getContext('2d');
-        b2.drawImage(im,0,0);
-        try{b2.filter='blur('+Math.round(W/56)+'px)';b2.drawImage(bcv,0,0);b2.filter='none'}catch(e){}
-        B=b2.getImageData(0,0,W,H).data;}catch(e){B=a}
+        b2.drawImage(cv,0,0);b2.globalAlpha=.22;const off=Math.max(2,Math.round(W/14));
+        for(let k=-2;k<=2;k++){if(k)b2.drawImage(cv,k*off,0)}
+        b2.globalAlpha=1;B=b2.getImageData(0,0,W,H).data;bcv.width=0;bcv.height=0;}catch(e){B=a}
       let sd=pitchSeed(pitchHomeName())||12345;const rnd=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296};
       const spots=[];
       for(let q=0;q<7;q++)spots.push({x:W*(.1+.8*rnd()),y:H*(.12+.76*rnd()),rx:W*(.07+.09*rnd()),ry:H*(.05+.07*rnd()),a:.07+.08*rnd()});
