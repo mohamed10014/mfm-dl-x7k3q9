@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v30"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
+<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v31"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 .file-nav { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--ds-hairline); }
 .file-nav a { padding: 10px 0; color: var(--ds-ink-2); text-decoration: none; }
@@ -576,6 +576,36 @@ html body .hn-btn,.hn-shell .hn-btn{color:#C9CCD4!important}
 @media (max-width:900px){.hn-nav{column-gap:13px!important}.hn-nav button{font-size:11px!important}}
 @media (max-width:860px){.hn-nav{column-gap:11px!important;padding-inline:8px!important}.hn-nav button{font-size:10.5px!important}}
 @media (max-height:400px){.hn-nav{padding-top:3px!important;padding-bottom:3px!important;row-gap:1px!important}}
+
+/*MOMO-V31-PHONESOC*/
+.ph-big#phSoc{margin-top:6px}
+.ph-soc{display:flex!important;flex-direction:column!important;min-height:0!important}
+.ph-soc-hd{display:flex;align-items:center;gap:8px;padding:0 0 8px;border-bottom:1px solid rgba(255,255,255,.07);flex:0 0 auto}
+.ph-soc-hd .soc-av{width:34px;height:34px;font-size:15px}
+.ph-soc-hd .soc-nm{font-size:12.5px}
+.ph-soc-hd .soc-sub{font-size:9.5px}
+.ph-soc-hd .soc-btn{padding:6px 10px;font-size:10.5px;margin-inline-start:auto}
+.ph-soc .soc-tabs{flex:0 0 auto;margin-top:8px;padding-bottom:6px}
+.ph-soc .soc-tabs button{padding:5px 10px;font-size:10.5px}
+.ph-soc-feed{flex:1 1 auto;min-height:0;overflow:auto;padding-top:8px;padding-inline-end:2px}
+.ph-soc .soc-post{padding:8px 9px;margin-bottom:7px}
+.ph-soc .soc-pt{font-size:11.5px;line-height:1.65}
+.ph-soc .soc-cm{gap:6px}
+.ph-soc .soc-ct{font-size:10.5px}
+.ph-soc .soc-pf{font-size:9px;gap:10px}
+.ph-soc .soc-comp{padding:8px 9px}
+.ph-soc .soc-comp textarea{min-height:44px;font-size:11px}
+.ph-soc .soc-empty{padding:10px 4px;font-size:10.5px}
+@media (max-width:700px){
+ .ph2.socmode{flex-direction:column!important;gap:0!important}
+ .ph2.socmode .phL{display:none!important}
+ .ph2.socmode .phR{flex:1 1 auto!important;min-height:0!important;width:100%!important}
+}
+@media (min-width:701px) and (max-width:980px){
+ .ph2.socmode .phL{flex:0 0 190px!important}
+ .ph2.socmode .ph-cash{padding:8px!important}
+ .ph2.socmode .ph-big{padding:9px 6px!important;font-size:12px!important}
+}
 </style></head><body><div class="momo" id="momo-root" dir="rtl">
 <div id="app"></div>
 <div id="game">
@@ -60375,6 +60405,93 @@ function friendlyFinish(ha,us,m,fx){
   goLoc('building',{spawn:{x:5,z:-5.5,yaw:0}},()=>{setTimeout(()=>{try{updWHud()}catch(e){}toast(`نتيجة الودية: ${fx.home.name} ${ha[0]} - ${ha[1]} ${fx.away.name} · +${money(pay)}`)},600)});
 }
 Object.assign(window,{friendlyMenu,frClubs,frBuild,frChance,frStart,frInvite,friendlyFinish});
+/*MOMO-V31-PHONESOC*/
+/* ===== MOMO V31: السوشيال جوّه موبايل اللاعب ===== */
+function phPostHTML(S,p){
+ const mine=p.by==='me';
+ const cs=(p.c||[]).map(c=>`<div class="soc-c"><div class="soc-pav">${esc(c.by.slice(0,1))}</div><div class="soc-cb">
+   <div class="soc-cn">${esc(c.by)} <span class="soc-pm">${esc(c.h)}</span></div>
+   <div class="soc-ct">${esc(c.t)}</div>
+   ${(c.rep||[]).map(r=>`<div class="soc-rp"><b>${esc(r.by)}</b> ${esc(r.t)}</div>`).join('')}
+   <a class="soc-rl" data-rl="ri-${p.id}-${c.id}">رد</a>
+   <div class="soc-in" id="ri-${p.id}-${c.id}" style="display:none"><input id="rq-${p.id}-${c.id}" placeholder="رد على ${esc(c.by)}"><button data-rp="${p.id}:${c.id}">رد</button></div>
+ </div></div>`).join('');
+ return `<div class="soc-post">
+   <div class="soc-ph"><div class="soc-pav">${esc(p.by.slice(0,1))}</div>
+     <div><div class="soc-pn">${esc(mine?coachNm():p.by)}</div><div class="soc-pm">${esc(mine?'@me':p.h)} · ${socTime(p.w)}</div></div>
+     ${p.k?`<span class="soc-k">${esc(p.k)}</span>`:''}</div>
+   <div class="soc-pt">${esc(p.t)}</div>
+   <div class="soc-pf"><span><b>${socNum(p.l)}</b> إعجاب</span><span><b>${(p.c||[]).length}</b> تعليق</span>
+     <a data-lk="${p.id}">إعجاب</a></div>
+   <div class="soc-cm">${cs}</div>
+ </div>`;
+}
+function phMenHTML(S){
+ if(!(S.men||[]).length)return '<div class="soc-empty">مفيش منشنات لسه</div>';
+ return S.men.map(m=>`<div class="soc-men">
+   <div class="soc-ph"><div class="soc-pav">${esc(m.by.slice(0,1))}</div>
+     <div><div class="soc-pn">${esc(m.by)}</div><div class="soc-pm">${esc(m.h)} · ${socTime(m.w)}</div></div>
+     <span class="soc-k">منشن</span></div>
+   <div class="soc-pt">${esc(m.t)}</div>
+   ${(m.rep||[]).map(r=>`<div class="soc-rp"><b>${esc(r.by)}</b> ${esc(r.t)}</div>`).join('')}
+   <a class="soc-rl" data-rl="mi-${m.id}">رد</a>
+   <div class="soc-in" id="mi-${m.id}" style="display:none"><input id="mq-${m.id}" placeholder="رد"><button data-mr="${m.id}">رد</button></div>
+ </div>`).join('');
+}
+function phoneRenderSoc(p){
+ const S=socS();try{socSeed()}catch(e){}
+ const R=p.querySelector('.phR');if(!R)return;
+ try{var _L=p.querySelector('.phL');if(_L){if(window.innerWidth<=700)_L.style.setProperty('display','none','important');else _L.style.removeProperty('display');}}catch(e){}
+
+ const V=window.__phSocV||'feed';
+ const feed=(S.posts||[]).slice(0,12).map(x=>phPostHTML(S,x)).join('')||'<div class="soc-empty">مفيش منشورات</div>';
+ R.className='phR ph-soc';
+ R.innerHTML=`<div class="ph-soc-hd">
+    <div class="soc-av">${esc(coachNm().slice(0,1))}</div>
+    <div><div class="soc-nm">${esc(coachNm())}</div><div class="soc-sub">مدرب ${esc(G.club)} · ${socNum(S.f)} متابع · ${S.posts.filter(x=>x.by==='me').length} منشور</div></div>
+    <button class="soc-btn" id="phSocBack">الرسايل</button>
+    <button class="soc-btn" id="phSocNew">${S.comp?'إلغاء':'انشر'}</button>
+  </div>
+  ${S.comp?`<div class="soc-comp"><textarea id="socTx" placeholder="اكتب منشورك..."></textarea>
+    <div class="r"><select id="socKind">${Object.keys(SOC_KINDS).map(k=>`<option value="${k}">${SOC_KINDS[k]}</option>`).join('')}</select>
+    <button class="soc-btn on" id="phSocSend">نشر</button></div></div>`:''}
+  <div class="soc-tabs">
+    <button class="${V==='feed'?'on':''}" id="phTabFeed">الفيد</button>
+    <button class="${V==='men'?'on':''}" id="phTabMen">المنشنات${S.men.length?'<i>'+S.men.length+'</i>':''}</button>
+  </div>
+  <div class="ph-soc-feed">${V==='men'?phMenHTML(S):feed}</div>`;
+ const q=s=>R.querySelector(s);
+ q('#phSocNew').onclick=()=>{S.comp=!S.comp;phoneRenderSoc(p)};
+ q('#phSocBack').onclick=()=>{window.__phV='msgs';openPhone()};
+ q('#phTabFeed').onclick=()=>{window.__phSocV='feed';phoneRenderSoc(p)};
+ q('#phTabMen').onclick=()=>{window.__phSocV='men';phoneRenderSoc(p)};
+ if(S.comp&&q('#phSocSend'))q('#phSocSend').onclick=()=>{
+   const t=q('#socTx'),k=q('#socKind');const tx=t?(t.value||'').trim():'';
+   if(tx.length<3){toast('اكتب منشور أطول من كده');return}
+   socNewPost(S,'me','@me',tx,SOC_KINDS[k.value]||'',socTone(),2+socRnd(4));
+   S.comp=false;try{save()}catch(e){}phoneRenderSoc(p);toast('تم النشر');
+ };
+ R.querySelectorAll('[data-rl]').forEach(a=>a.onclick=()=>{const d=document.getElementById(a.dataset.rl);if(d){d.style.display='flex';const i=d.querySelector('input');if(i)i.focus()}});
+ R.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{
+   const parts=b.dataset.rp.split(':');const pid=+parts[0],cid=+parts[1];
+   const el=document.getElementById('rq-'+pid+'-'+cid);const v=el?(el.value||'').trim():'';
+   if(v.length<2){toast('اكتب رد الأول');return}
+   const post=(S.posts||[]).find(x=>x.id===pid);const c=post&&(post.c||[]).find(x=>x.id===cid);if(!c)return;
+   (c.rep=c.rep||[]).push({by:coachNm(),t:v});try{save()}catch(e){}phoneRenderSoc(p);toast('تم الرد');
+ });
+ R.querySelectorAll('[data-mr]').forEach(b=>b.onclick=()=>{
+   const id=+b.dataset.mr;const el=document.getElementById('mq-'+id);const v=el?(el.value||'').trim():'';
+   if(v.length<2){toast('اكتب رد الأول');return}
+   const m=(S.men||[]).find(x=>x.id===id);if(!m)return;
+   (m.rep=m.rep||[]).push({by:coachNm(),t:v});try{save()}catch(e){}phoneRenderSoc(p);toast('تم الرد');
+ });
+ R.querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{
+   const post=(S.posts||[]).find(x=>x.id===+b.dataset.lk);if(!post)return;
+   post.l+=1;try{save()}catch(e){}phoneRenderSoc(p);
+ });
+}
+window.phoneRenderSoc=phoneRenderSoc;
+
 function openPhone(){
   if(!G)return;
   const inbox=(G.inbox||[]);
@@ -60390,7 +60507,7 @@ function openPhone(){
     if(G.offerKind==='season'&&!G.fired)off+=`<div class="ch"><button class="c" id="stay">أفضل أكمل مع ${esc(G.club)}</button></div>`;
   }
   if(!msgs)msgs=`<div class="ph-empty"><s>مفيش رسايل جديدة</s></div>`;
-  const h=`<div class="wn-hd"><span class="wn-eb">الرسايل</span><span class="wn-sub">${inbox.length} رسالة</span></div>
+  const h=`<div class="wn-hd"><span class="wn-eb">${window.__phV==='soc'?'السوشيال':'الرسايل'}</span><span class="wn-sub">${window.__phV==='soc'?socNum(socS().f)+' متابع':inbox.length+' رسالة'}</span></div>
   <div class="ph2">
     <div class="phL">
       <div class="ph-cash"><s>رصيدك الشخصي</s><b>${fmt(G.coachCash||0)}</b><u>ألف ج.م${G.wage?' · راتبك '+fmt(G.wage)+' للمباراة':''}</u></div>
@@ -60400,6 +60517,8 @@ function openPhone(){
     <div class="phR"><h4>الوارد</h4><div class="ph-msgs">${msgs}</div>${off}<div class="ph-goal"><s>هدفك دلوقتي</s><b>${esc(objText())}</b></div></div>
   </div>`;
   const p=openPanel(h,true);
+  try{const phL=p.querySelector('.phL');if(phL){const sb=document.createElement('button');sb.className='ph-big';sb.id='phSoc';sb.textContent='السوشيال';const lk=phL.querySelector('.ph-lk');if(lk)phL.insertBefore(sb,lk);else phL.appendChild(sb);sb.onclick=()=>{window.__phV='soc';openPhone()};}}catch(e){}
+  try{if(window.__phV==='soc'){var _p2=p.querySelector('.ph2');if(_p2)_p2.classList.add('socmode');phoneRenderSoc(p);}}catch(e){}
   p.querySelector('#phX').onclick=()=>{closePanel();updWHud()};p.querySelector('#phL').onclick=()=>{closePanel();openLicences()};p.querySelector('#phCV').onclick=()=>{closePanel();hub('cv')};p.querySelector('#phF').onclick=()=>{closePanel();phoneFriends()};
   const st=p.querySelector('#stay');if(st)st.onclick=()=>{closePanel();G.offers=[];G.offerKind=null;msgAdd('الإدارة','سعداء بقرارك بالبقاء. نكمل الموسم الجديد.');save();updWHud();dlg({who:'أنت',text:'قررت أكمل مع '+G.club+'.',choices:[['تمام',null]],say:false})};
   p.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{closePanel();contract(offers[+b.dataset.o])});
@@ -61030,7 +61149,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=131,APP_VN='5.3.5';
+const APP_VC=132,APP_VN='5.3.6';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -61100,7 +61219,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v30';
+const APP_WEB_VER='v31';
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
