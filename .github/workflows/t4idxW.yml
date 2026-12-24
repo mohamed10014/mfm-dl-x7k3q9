@@ -1,0 +1,67 @@
+name: t4idxW
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: patch download page (size + new name)
+        run: |
+          set -euo pipefail
+          md5sum index.html play/index.html t4/index.html t4/pc/index.html pc/index.html version2.json momo-fm-5.5.1.apk
+          test "$(md5sum index.html | cut -d' ' -f1)" = "738b3fa786ef3b66a246902f0c4414bd"
+          test "$(md5sum play/index.html | cut -d' ' -f1)" = "72359bdeb1b30d8ddfa970abc181c851"
+          test "$(md5sum t4/index.html | cut -d' ' -f1)" = "72359bdeb1b30d8ddfa970abc181c851"
+          test "$(md5sum t4/pc/index.html | cut -d' ' -f1)" = "89c7fe9c0c59b2b179033b6400aab497"
+          test "$(md5sum pc/index.html | cut -d' ' -f1)" = "b8e4f55a1c681b5e8a58ad788da0ad4e"
+          test "$(md5sum version2.json | cut -d' ' -f1)" = "5c858368f068579bbcf498b3ebf5146c"
+          grep -q '"versionCode":211' version2.json
+          test "$(md5sum momo-fm-5.5.1.apk | cut -d' ' -f1)" = "236546da2347b6aac3e6cd8022259d45"
+          test "$(stat -c %s momo-fm-5.5.1.apk)" = "20650698"
+          test "$(md5sum t4/codes.json | cut -d' ' -f1)" = "383c817aa9758aa4526ad165a29d4ce6"
+          test ! -e pckt.bin
+          python3 - <<'PY'
+          import sys
+          p='index.html'
+          s=open(p,encoding='utf-8').read()
+          orig=s
+          NEWNAME='لعبة المدير الفني'
+          TITLE='لعبة المدير الفني - FOOTBALL MANAGER SIMULATOR | تحميل APK للأندرويد مجانا'
+          DESC='تحميل لعبة المدير الفني (FOOTBALL MANAGER SIMULATOR) مجانا:'
+          def rep(old,new,expect=None):
+              global s
+              n=s.count(old)
+              if n==0: raise SystemExit('MISSING: '+old[:60])
+              if expect is not None and n!=expect: raise SystemExit('COUNT %d != %d for %s'%(n,expect,old[:60]))
+              s=s.replace(old,new)
+          rep('حجم الملف المتوقع: 18.6 ميجا (19,462,329 بايت)','حجم الملف المتوقع: 19.7 ميجا (20,650,698 بايت)',1)
+          rep('حجم الملف في التنزيلات 18.56 ميجا (19,462,329 بايت)','حجم الملف في التنزيلات 19.7 ميجا (20,650,698 بايت)',1)
+          rep('<title>MOMO Football Manager - تحميل لعبة مدير فني كرة قدم 3D للأندرويد (APK) مجانا</title>','<title>'+TITLE+'</title>',1)
+          rep('<h1>MOMO Football Manager - تحميل لعبة مدير فني كرة قدم للأندرويد</h1>','<h1>'+NEWNAME+' - FOOTBALL MANAGER SIMULATOR</h1>',1)
+          rep('<p class="tag">إمبراطورية التدريب - The Mastermind Manager</p>','<p class="tag">تحميل لعبة مدير فني كرة قدم للأندرويد - APK مجانا</p>',1)
+          rep('content="MOMO Football Manager - تحميل لعبة مدير فني كرة قدم 3D للأندرويد (APK) مجانا"','content="'+TITLE+'"',2)
+          rep('content="MOMO Football Manager"','content="'+NEWNAME+'"',1)
+          rep('content="MOMO Football Manager - لعبة مدير فني كرة قدم"','content="'+NEWNAME+' - FOOTBALL MANAGER SIMULATOR"',1)
+          rep('تحميل لعبة MOMO Football Manager (إمبراطورية التدريب) مجانا:',DESC,4)
+          rep('"name": "MOMO Football Manager"','"name": "'+NEWNAME+'"',2)
+          open(p,'w',encoding='utf-8').write(s)
+          print('patched index.html, delta', len(s)-len(orig))
+          PY
+          echo "--- after ---"
+          md5sum index.html
+          grep -c '20,650,698' index.html
+          grep -o '<title>[^<]*</title>' index.html
+      - name: commit and clean up
+        run: |
+          set -euo pipefail
+          git config user.name "momo-builder"
+          git config user.email "momo-builder@users.noreply.github.com"
+          rm -f .github/workflows/*t4idxW*.yml
+          git add -A
+          git commit -m "page: 5.5.1 file size (20,650,698) + new game name on download page"
+          git push
