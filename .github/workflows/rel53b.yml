@@ -1,0 +1,32 @@
+name: rel53b
+on: [push]
+permissions:
+  contents: write
+concurrency: rel53b
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          set -e
+          for f in "a00 (2)" "a01 (2)" "a02 (2)"; do if [ -f "$f" ]; then mv "$f" "${f%% (*}"; fi; done
+          for i in 00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17; do test -f "a$i" || { echo "missing a$i"; exit 1; }; done
+          cat a00 a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17 > momo-fm-5.5.3.apk
+          test "$(md5sum momo-fm-5.5.3.apk | cut -d' ' -f1)" = "b547e78893f6927ff182184f9ae395c5"
+          python3 - <<'PY'
+          s=open('index.html',encoding='utf-8').read()
+          n=s.replace('momo-fm-5.5.2.apk','momo-fm-5.5.3.apk').replace('"softwareVersion": "5.5.2"','"softwareVersion": "5.5.3"')
+          assert 'momo-fm-5.5.2.apk' not in n and '"softwareVersion": "5.5.3"' in n
+          open('index.html','w',encoding='utf-8').write(n)
+          open('version.json','w').write('{"versionCode":213,"versionName":"5.5.3","url":"https://mohamed10014.github.io/mfm-dl-x7k3q9/momo-fm-5.5.3.apk"}')
+          open('version2.json','w').write('{"versionCode":213,"versionName":"5.5.3","url":"https://mohamed10014.github.io/mfm-dl-x7k3q9/"}')
+          print('root + version files ok')
+          PY
+          git rm -q a00 a01 a02 a03 a04 a05 a06 a07 a08 a09 a10 a11 a12 a13 a14 a15 a16 a17 v00 .github/workflows/rel53b.yml
+          git config user.name mohamed10014
+          git config user.email mohamed10014@users.noreply.github.com
+          git add -A
+          git commit -m "5.5.3: APK + version.json 213 + root download link"
+          git push
