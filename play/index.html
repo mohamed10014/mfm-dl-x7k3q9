@@ -51712,14 +51712,21 @@ function matchVeilOff(){const v=document.getElementById('mLoad');if(!v)return;le
 function matchReadability(){let st=document.getElementById('matchRead60');if(!st){st=document.createElement('style');st.id='matchRead60';document.head.appendChild(st)}st.textContent=`.momo #ticker,#ticker{display:none!important}.momo #ctrl{bottom:max(6px,env(safe-area-inset-bottom));gap:5px;max-width:94vw;justify-content:center}.momo #ctrl button{font-size:clamp(11px,2.8vh,16px);padding:7px 10px;min-height:36px}.momo #ticker{left:50%;right:auto;transform:translateX(-50%);width:min(88vw,900px);box-sizing:border-box;bottom:max(112px,calc(env(safe-area-inset-bottom) + 106px));font:bold clamp(15px,4.2vh,22px) Tahoma,Arial;line-height:1.5;color:#fff;background:rgba(4,10,24,.94);border:1px solid #6883a9;border-radius:10px;padding:6px 12px;text-shadow:0 1px 2px #000;min-height:0;z-index:5;pointer-events:none}.momo #ticker:empty{display:none}#ticker{display:none!important}`}
 function startMatch(){try{R.camSnap=true}catch(e){}
   try{
-    const need=(SET.q===2)?'ubh':(SET.q===0?'ubl':'ubc');
-    if(!MODELS[need]&&!window.__smTried){
+    const have=()=>!!(MODELS.ubc||MODELS.ubl||MODELS.ubh);
+    if(!have()){
       window.__smTried=1;
-      try{toast('بنجهّز اللاعيبة…')}catch(e){}
-      const go=()=>{try{startMatch()}catch(e){}};
-      let pr=null;try{pr=loadModels&&loadModels()}catch(e){}
-      if(pr&&pr.then)pr.then(go).catch(go);
-      setTimeout(go,6000);
+      try{matchVeil()}catch(e){}
+      const put=t=>{try{const v=document.getElementById('mLoad');if(v)v.innerHTML='<div style="font-size:34px">⚽</div><div style="margin-top:8px">'+t+'</div>'}catch(e){}};
+      put('بنجهّز اللاعيبة…');
+      try{loadModels((d,t)=>{if(t)put('بنجهّز اللاعيبة… '+d+'/'+t)})}catch(e){}
+      const t0=performance.now();
+      const wait=()=>{
+        if(have()||performance.now()-t0>30000){try{startMatch()}catch(e){}return}
+        const m=(typeof MDONE!=='undefined'?MDONE:0),n=(typeof MKN!=='undefined'?MKN:0);
+        if(n)put('بنجهّز اللاعيبة… '+m+'/'+n);
+        setTimeout(wait,400);
+      };
+      wait();
       return;
     }
   }catch(e){}try{window.__Mget=function(){return M};window.__lvSetOwner=lvSetOwner;window.__PL=PL;window.__Rget=function(){return R};window.__T=THREE}catch(e){}
@@ -58486,16 +58493,56 @@ function modelSize(gl){
   if(sk){let lo=1e9,hi=-1e9;const v=new THREE.Vector3();sk.skeleton.bones.forEach(b=>{b.getWorldPosition(v);lo=Math.min(lo,v.y);hi=Math.max(hi,v.y)});gl.h=Math.max(.3,(hi-lo)*1.02);gl.y0=lo}
   else{const b=new THREE.Box3().setFromObject(gl.scene);gl.h=Math.max(.3,b.max.y-b.min.y);gl.y0=b.min.y}
 }
-const MAV='v20';let MAC=null;
+const MAV='v21';let MAC=null;
+const ABSF='https://mohamed10014.github.io/mfm-dl-x7k3q9/play/';
+function xhrBuf(url){return new Promise((res,rej)=>{try{const x=new XMLHttpRequest();x.open('GET',url,true);x.responseType='arraybuffer';x.timeout=25000;
+  x.onload=()=>{const b=x.response;if(b&&b.byteLength&&(x.status===0||(x.status>=200&&x.status<300)))return res(b);rej(new Error('xhr '+x.status))};
+  x.onerror=()=>rej(new Error('xhr net'));x.ontimeout=()=>rej(new Error('xhr timeout'));x.send()}catch(e){rej(e)}})}
+function isGLB(b){return !!b&&b.byteLength>12&&new Uint8Array(b,0,4)[0]===0x67&&new Uint8Array(b,0,4)[3]===0x46}
+function isGZ(b){return !!b&&b.byteLength>2&&new Uint8Array(b,0,2)[0]===0x1f&&new Uint8Array(b,0,2)[1]===0x8b}
+async function getBuf(url){
+  try{const r=await fetch(url,{cache:'no-store'});if(r&&r.ok){const b=await r.arrayBuffer();if(b&&b.byteLength)return b}throw new Error('http '+(r&&r.status))}catch(e){
+    try{return await xhrBuf(url)}catch(e2){
+      if(/^[a-z]+:\/\//i.test(url))throw e2;
+      try{return await xhrBuf(ABSF+url)}catch(e3){throw e2}
+    }
+  }
+}
+async function gunzipBuf(b){
+  if(!b)return null;if(isGLB(b))return b;
+  if(!isGZ(b))return null;
+  if(window.DecompressionStream){try{const out=await new Response(new Response(b).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();if(isGLB(out))return out}catch(e){}}
+  return null;
+}
 async function momoBuf(url){
-  try{if(window.caches){MAC=MAC||await caches.open('momo-assets-'+MAV);const h=await MAC.match(url);if(h){const b=await h.arrayBuffer();if(b&&b.byteLength>1000){window.__mcHit=(window.__mcHit||0)+1;return b}}}}catch(e){}
+  try{
+    if(window.caches){
+      MAC=MAC||await caches.open('momo-assets-'+MAV);
+      const h=await MAC.match(url);
+      if(h){
+        const b=await h.arrayBuffer();
+        if(isGLB(b)){window.__mcHit=(window.__mcHit||0)+1;return b}
+        try{await MAC.delete(url)}catch(e){}
+      }
+    }
+  }catch(e){}
   let buf=null;
-  try{if(window.DecompressionStream){const r=await fetch(url+'.gz');if(r.ok&&r.body){buf=await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();if(!buf||buf.byteLength<1000||new Uint8Array(buf,0,4)[0]!==0x67)buf=null}}}catch(e){buf=null}
-  if(!buf){const r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);buf=await r.arrayBuffer()}
+  try{buf=await gunzipBuf(await getBuf(url+'.gz'))}catch(e){buf=null}
+  if(!buf){buf=await getBuf(url)}
+  if(!isGLB(buf))throw new Error('bad asset '+url);
   try{if(MAC&&/^https?:/i.test(String(url))){const __cp=MAC.put(url,new Response(buf.slice(0),{headers:{'content-type':'model/gltf-binary'}}));if(__cp&&__cp.catch)__cp.catch(()=>{})}}catch(e){}
   return buf;
 }
 let MDONE=0,MKN=0;
+window.__assetCheck=async function(){
+  const out={proto:location.protocol,models:0,snd:0,errs:[]};
+  try{out.models=Object.keys(MODELS).length}catch(e){}
+  try{out.snd=Object.keys(SND.buf||{}).length}catch(e){}
+  for(const u of ['models/soccer_blue.glb.gz','snd/v_goal1.mp3']){
+    try{const b=await getBuf(u);out.errs.push(u+' ok '+b.byteLength)}catch(e){out.errs.push(u+' FAIL '+e.message)}
+  }
+  return out;
+};
 let MLOADING=null;
 function loadModels(onprog,timeoutMs){try{window.__load=loadModels}catch(e){}
   if(MLOADING){if(onprog){window.__mpCb=onprog;try{onprog(Math.min(MDONE,MKN),MKN)}catch(e){}}return MLOADING}window.__mpCb=onprog;
@@ -61161,7 +61208,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=211,APP_VN='5.5.1';
+const APP_VC=148,APP_VN='5.5.2';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -61231,7 +61278,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v46';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv&&_mv.getAttribute('content')!==APP_WEB_VER)_mv.setAttribute('content',APP_WEB_VER)}catch(e){}
+const APP_WEB_VER='v47';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv&&_mv.getAttribute('content')!==APP_WEB_VER)_mv.setAttribute('content',APP_WEB_VER)}catch(e){}
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -62861,8 +62908,8 @@ const SND={ctx:null,buf:{},loading:{},crowdSrc:null,voxSrc:null,voxAt:0,ready:fa
  vnames:['goal1','goal2','goal3','chance','save','miss','foul','corner','yellow','red','kickoff','halftime','fulltime','gen1','gen2','gen3','welcome','gen4','gen5','gen6','gen7','gen8','gen9','gen10','gen11','gen12','gen13','gen14','gen15','gen16','gen17','gen18','gen19','pen','throw','goalkick','offside','dribble','tackle','goal4','goal5','goal6','gen20','gen21','gen22','gen23','gen24','gen25','gen26','gen27','gen28','gen29','gen30','save2','miss2','corner2','chance2','tackle2','foul2','offside2','pen2','halftime2','fulltime2','kickoff2','throw2','goalkick2','red2','yellow2','dribble2'],
  init(){
   if(this.ctx)return;try{const AC=window.AudioContext||window.webkitAudioContext;this.ctx=new AC();}catch(e){return}
-  const ld=n=>fetch('snd/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((res,rej)=>this.ctx.decodeAudioData(b,res,rej))).then(a=>{this.buf[n]=a;if(/^v_/.test(n)){try{const d=a.getChannelData(0);let e=0,c=0;for(let k=0;k<d.length;k+=3){const v=d[k];if(Math.abs(v)>.01){e+=v*v;c++}}const r=c?Math.sqrt(e/c):.12;this.vg=this.vg||{};this.vg[n]=Math.max(1.2,Math.min(5,.3/Math.max(.02,r)))}catch(x){}}}).catch(()=>{});
-  (async()=>{for(const n of this.names)await ld(n);for(const n of this.vnames)await ld('v_'+n);this.ready=true})();
+  const ld=n=>getBuf('snd/'+n+'.mp3').then(b=>new Promise((res,rej)=>this.ctx.decodeAudioData(b,res,rej))).then(a=>{this.buf[n]=a;if(/^v_/.test(n)){try{const d=a.getChannelData(0);let e=0,c=0;for(let k=0;k<d.length;k+=3){const v=d[k];if(Math.abs(v)>.01){e+=v*v;c++}}const r=c?Math.sqrt(e/c):.12;this.vg=this.vg||{};this.vg[n]=Math.max(1.2,Math.min(5,.3/Math.max(.02,r)))}catch(x){}}}).catch(()=>{});
+  (async()=>{for(const n of this.names)await ld(n);for(const n of this.vnames)await ld('v_'+n);this.ready=true;this.voxOK=!!(this.buf.v_goal1||this.buf.v_kickoff)})();
  },
  resume(){try{this.init();this.ctx&&this.ctx.state!=='running'&&this.ctx.resume()}catch(e){}},
  play(n,vol,rate){if(!SET.sfx&&SET.sfx!==undefined)return;this.resume();const b=this.buf[n];if(!b||!this.ctx)return null;const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=b;g.gain.value=(vol==null?.7:vol)*VOLM();if(rate)s.playbackRate.value=rate;s.connect(g);g.connect(this.ctx.destination);s.start();return s},
@@ -62948,6 +62995,7 @@ function comSpeak(txt,cancel){return;
 let lastCom2=0;
 function commentate(t){
   if(!SET.comm||!SET.voice||!M||M.instant)return;
+  try{if(SND.ready&&!SND.voxOK){if(Math.random()<.5)speakOrig(t,{lang:'ar',rate:1.02});comBusy=performance.now()+1200;return}}catch(e){}
   const now=performance.now();const isG=/جوو|هدف/.test(t);
   const k=isG?'goal':/طرد/.test(t)?'red':/إنذار/.test(t)?'yellow':/جزاء/.test(t)?'pen':/تصدي|يبعدها/.test(t)?'save':/بعيدة|ضائعة/.test(t)?'miss':/يسدد/.test(t)?'chance':/خطأ/.test(t)?'foul':/يراوغ|يتخطى/.test(t)?'dribble':/يستخلص/.test(t)?'tackle':/نهاية الشوط/.test(t)?'halftime':/بدأ الشوط/.test(t)?'kickoff':/نهاية المباراة|صافرة النهاية/.test(t)?'end':/تسلل/.test(t)?'offside':null;
   const big=/goal|red|pen|halftime|kickoff|end/.test(k||'');
@@ -65341,7 +65389,7 @@ function cerCalc(force){
 function cerPlay(id,cb){
   try{
     if(window.__cerA){window.__cerA.pause();window.__cerA=null}
-    fetch('snd/cer_'+id+'.mp3').then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{
+    getBuf('snd/cer_'+id+'.mp3').then(a=>new Blob([a],{type:'audio/mpeg'})).then(b=>{
       const u=URL.createObjectURL(b),a=new Audio(u);window.__cerA=a;a.volume=1;
       a.onended=()=>{try{URL.revokeObjectURL(u)}catch(e){}if(window.__cerA===a){window.__cerA=null;cb&&cb()}};
       a.onerror=()=>{cb&&cb()};
