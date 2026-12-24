@@ -1,0 +1,40 @@
+name: rel212
+on: [push]
+permissions:
+  contents: write
+concurrency: rel212
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          set -e
+          python3 - <<'PY'
+          import hashlib
+          old="const APP_VC=148,APP_VN='5.5.2'"
+          new="const APP_VC=212,APP_VN='5.5.2'"
+          pre="28c785763a5124d304f0fd79319dfa96"
+          exp="231cfa7f1c7755e0b6a186ffe2e9442b"
+          for p in ("play/index.html","t4/index.html"):
+              b=open(p,"rb").read()
+              assert hashlib.md5(b).hexdigest()==pre, p+" pre-md5 mismatch"
+              s=b.decode("utf-8")
+              assert s.count(old)==1, p+" marker count"
+              s=s.replace(old,new)
+              out=s.encode("utf-8")
+              h=hashlib.md5(out).hexdigest()
+              assert h==exp, (p,h)
+              open(p,"wb").write(out)
+              print(p,len(out),h)
+          vj='{"versionCode":212,"versionName":"5.5.2","url":"https://mohamed10014.github.io/mfm-dl-x7k3q9/momo-fm-5.5.2.apk"}'
+          open("version.json","w").write(vj)
+          print("version.json written")
+          PY
+          git rm -q .github/workflows/rel212.yml
+          git config user.name mohamed10014
+          git config user.email mohamed10014@users.noreply.github.com
+          git add -A
+          git commit -m "v48: version.json 212/5.5.2 + APP_VC=212 on /play/ and /t4/"
+          git push
