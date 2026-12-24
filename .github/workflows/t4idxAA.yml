@@ -1,0 +1,77 @@
+name: t4idxAA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: assemble APK 5.5.2
+        run: |
+          set -euo pipefail
+          ls -1 *ap[0-9][0-9].bin
+          : > /tmp/momo.apk
+          for f in $(ls -1 *ap[0-9][0-9].bin | sort); do cat "$f" >> /tmp/momo.apk; done
+          sz=$(stat -c %s /tmp/momo.apk); got=$(md5sum /tmp/momo.apk | cut -d' ' -f1)
+          echo "apk size=$sz md5=$got"
+          test "$sz" = "20650698"
+          test "$got" = "0a17cdf5f44dac7ee9834553162ffbec"
+          cp /tmp/momo.apk momo-fm-5.5.2.apk
+      - name: version2 212, download link, meta fix
+        run: |
+          set -euo pipefail
+          md5sum index.html t4/index.html play/index.html t4/pc/index.html pc/index.html version2.json
+          test "$(md5sum t4/index.html | cut -d' ' -f1)" = "a54caa01190868458ba1c8f9b0e343b0"
+          test "$(md5sum play/index.html | cut -d' ' -f1)" = "a54caa01190868458ba1c8f9b0e343b0"
+          test "$(md5sum t4/pc/index.html | cut -d' ' -f1)" = "89c7fe9c0c59b2b179033b6400aab497"
+          test "$(md5sum pc/index.html | cut -d' ' -f1)" = "b8e4f55a1c681b5e8a58ad788da0ad4e"
+          test "$(md5sum version2.json | cut -d' ' -f1)" = "5c858368f068579bbcf498b3ebf5146c"
+          test "$(md5sum t4/codes.json | cut -d' ' -f1)" = "383c817aa9758aa4526ad165a29d4ce6"
+          test "$(md5sum momo-fm-5.5.1.apk | cut -d' ' -f1)" = "236546da2347b6aac3e6cd8022259d45"
+          test ! -e pckt.bin
+          python3 - <<'PY'
+          import json,re
+          d=json.load(open('version2.json'))
+          d['versionCode']=212; d['versionName']='5.5.2'
+          d.setdefault('url','https://mohamed10014.github.io/mfm-dl-x7k3q9/')
+          open('version2.json','w').write(json.dumps(d,ensure_ascii=False,separators=(',',':')))
+          s=open('index.html',encoding='utf-8').read()
+          assert s.count('momo-fm-5.5.1.apk')==3, s.count('momo-fm-5.5.1.apk')
+          s=s.replace('momo-fm-5.5.1.apk','momo-fm-5.5.2.apk')
+          s2=re.sub(r'"softwareVersion":\s*"5\.5\.1"','"softwareVersion": "5.5.2"',s)
+          assert s2!=s
+          open('index.html','w',encoding='utf-8').write(s2)
+          for p in ['t4/index.html','play/index.html']:
+              h=open(p,encoding='utf-8').read()
+              old='<meta name="momo-ver" content="v46">'
+              new='<meta name="momo-ver" content="v47">'
+              assert h.count(old)==1, '%s meta count %d'%(p,h.count(old))
+              open(p,'w',encoding='utf-8').write(h.replace(old,new))
+              print(p,'meta -> v47')
+          print('version2:',open('version2.json').read())
+          PY
+          echo "--- after ---"
+          md5sum index.html version2.json t4/index.html play/index.html momo-fm-5.5.2.apk
+          grep -o '"versionCode":[0-9]*' version2.json
+          grep -oE 'momo-fm-[0-9.]+\.apk' index.html | sort -u
+          grep -o 'momo-ver" content="[^"]*"' t4/index.html play/index.html
+      - name: commit and clean up
+        run: |
+          set -euo pipefail
+          git config user.name "momo-builder"
+          git config user.email "momo-builder@users.noreply.github.com"
+          rm -f ap[0-9][0-9].bin
+          rm -f .github/workflows/*t4idxAA*.yml
+          git add -A
+          git commit -m "release APK 5.5.2 (212), download link 5.5.2, fix stale momo-ver meta on play and t4"
+          git push
+      - name: assert clean
+        run: |
+          set -euo pipefail
+          left=$(ls -1A | grep -iE '^ap[0-9][0-9]\.bin$' || true)
+          if [ -n "$left" ]; then echo "STRAY CHUNKS: $left"; exit 1; fi
+          echo "repo root clean"
