@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v40"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
+<!doctype html><html><head><meta name="robots" content="noindex,nofollow"><meta charset=utf-8><meta name="momo-ver" content="v41"><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>MOMO Football Manager</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}html, body, #root { margin: 0; min-height: 100%; }
 body { background: var(--ds-page); }
 .file-nav { display: flex; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--ds-hairline); }
 .file-nav a { padding: 10px 0; color: var(--ds-ink-2); text-decoration: none; }
@@ -61161,7 +61161,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=141,APP_VN='5.4.5';
+const APP_VC=142,APP_VN='5.4.6';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -61231,7 +61231,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v40';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv&&_mv.getAttribute('content')!==APP_WEB_VER)_mv.setAttribute('content',APP_WEB_VER)}catch(e){}
+const APP_WEB_VER='v41';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv&&_mv.getAttribute('content')!==APP_WEB_VER)_mv.setAttribute('content',APP_WEB_VER)}catch(e){}
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -61500,6 +61500,72 @@ function coachStick(){
 }
 window.coachStick=coachStick;
 window.coachSetup=coachSetup;window.pitchPatches=pitchPatches;
+/* ---- كاميرا المدرب: لف بالسحب + تقريب ---- */
+const ORB_DEF={yaw:0,pitch:.26,zoom:1};
+function orbState(){
+  if(!R.orb)R.orb={yaw:ORB_DEF.yaw,pitch:ORB_DEF.pitch,zoom:ORB_DEF.zoom,tYaw:ORB_DEF.yaw,tPitch:ORB_DEF.pitch,tZoom:ORB_DEF.zoom,drag:0,px:0,py:0,pinch:0};
+  return R.orb;
+}
+function orbReset(all){
+  const o=orbState();o.tYaw=ORB_DEF.yaw;o.tPitch=ORB_DEF.pitch;if(all)o.tZoom=ORB_DEF.zoom;
+}
+function orbStep(dt){
+  const o=orbState();
+  if(R.camMode!==0){o.tYaw=ORB_DEF.yaw;o.tPitch=ORB_DEF.pitch;o.tZoom=ORB_DEF.zoom}
+  const k=Math.min(1,dt*9);
+  o.yaw+=(o.tYaw-o.yaw)*k;o.pitch+=(o.tPitch-o.pitch)*k;o.zoom+=(o.tZoom-o.zoom)*k;
+}
+function coachOrbInit(){
+  try{
+    if(R._orbInit)return;R._orbInit=1;
+    const o=orbState();
+    const active=()=>{try{return !!(R&&R.camMode===0&&R.cam&&M&&M.running)}catch(e){return false}};
+    const free=e=>{try{return !(e.target&&e.target.closest&&e.target.closest('#cstick,#ctrl,#bCoachBox,#orbBox,button,input,select,.wui'))}catch(_){return true}};
+    const pts=new Map();
+    addEventListener('pointerdown',e=>{
+      if(!active()||!free(e))return;
+      pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pts.size===1){o.drag=e.pointerId;o.px=e.clientX;o.py=e.clientY}
+      else if(pts.size===2){const a=[...pts.values()];o.pinch=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;o.drag=0}
+    },{capture:true,passive:true});
+    addEventListener('pointermove',e=>{
+      if(!pts.has(e.pointerId))return;
+      pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pts.size>=2){
+        const a=[...pts.values()];const d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)||1;
+        if(o.pinch)o.tZoom=clamp(o.tZoom*(o.pinch/d),.62,1.75);
+        o.pinch=d;return;
+      }
+      if(!active()||o.drag!==e.pointerId)return;
+      const dx=e.clientX-o.px,dy=e.clientY-o.py;o.px=e.clientX;o.py=e.clientY;
+      o.tYaw=clamp(o.tYaw-dx*.0052,-1.05,1.05);
+      o.tPitch=clamp(o.tPitch-dy*.0035,.10,.86);
+    },{capture:true,passive:true});
+    const up=e=>{
+      if(pts.has(e.pointerId))pts.delete(e.pointerId);
+      if(pts.size<2)o.pinch=0;
+      if(o.drag===e.pointerId){o.drag=0;orbReset(false)}
+    };
+    addEventListener('pointerup',up,{capture:true});addEventListener('pointercancel',up,{capture:true});
+    addEventListener('wheel',e=>{if(!active()||!free(e))return;o.tZoom=clamp(o.tZoom*(e.deltaY>0?1.08:.93),.62,1.75)},{passive:true});
+    /* أزرار التقريب والرجوع */
+    const rroot=document.getElementById('momo-root')||document.body;
+    const box=document.createElement('div');box.id='orbBox';
+    box.style.cssText='position:absolute;right:10px;bottom:120px;display:none;flex-direction:column;gap:6px;z-index:45';
+    const mk=(id,txt,fs)=>{const bt=document.createElement('button');bt.id=id;bt.textContent=txt;
+      bt.style.cssText='min-width:40px;height:34px;padding:0 8px;border-radius:2px;border:1px solid rgba(232,179,58,.34);background:rgba(10,16,28,.86);color:#E8B33A;font:600 '+(fs||15)+'px Cairo,system-ui,sans-serif;line-height:32px;text-align:center';
+      box.appendChild(bt);return bt};
+    const bi=mk('orbIn','+'),bo=mk('orbOut','−'),br=mk('orbRst','رجّع',11);
+    br.style.fontSize='11px';
+    rroot.appendChild(box);
+    const tap=(el,fn)=>{['pointerdown','touchstart'].forEach(ev=>el.addEventListener(ev,e=>{try{e.preventDefault();e.stopPropagation()}catch(_){}fn()},{passive:false}))};
+    tap(bi,()=>{const q=orbState();q.tZoom=clamp(q.tZoom*.88,.62,1.75)});
+    tap(bo,()=>{const q=orbState();q.tZoom=clamp(q.tZoom*1.14,.62,1.75)});
+    tap(br,()=>{orbReset(true)});
+  }catch(e){}
+}
+window.orbState=orbState;window.orbReset=orbReset;window.coachOrbInit=coachOrbInit;
+
 
 function ensureCoaches(){
   if(R.coachOpp)return;
@@ -61531,12 +61597,14 @@ function updCoaches(t,bx,cm){
   ensureCoaches();try{refUpd(t,bx)}catch(e){}
   R.coachOpp.position.set(clamp(bx*.6,-30,30),0,-36.2);R.coachOpp.rotation.y=0;animHuman(R.coachOpp,.0,t,true);
   try{if(!R.coachT)R.coachT=t;const dtm=Math.max(0,Math.min(.25,t-R.coachT));R.coachT=t;
-    if(R.coachV){R.coachX=clamp((R.coachX==null?0:R.coachX)+R.coachV*dtm*2.4,-20,20);R.coachManual=true}
+    if(R.coachV){R.coachX=clamp((R.coachX==null?0:R.coachX)+R.coachV*dtm*2.4,-8,8);R.coachManual=true}
     if(R.coachX==null)R.coachX=0;
-    const cxm=clamp(R.coachX,-20,20);
+    const cxm=clamp(R.coachX,-8,8);if(R.coachX!==cxm)R.coachX=cxm;
     R.coachMe.position.set(cxm+.8,0,COACHZ);R.coachMe.rotation.y=Math.PI;R.coachMe.visible=cm!==3;
     try{const stk=document.getElementById('cstick');if(stk){const w=(cm===0);if(stk._w!==w){stk._w=w;stk.style.display=w?'block':'none'}}
-      const cbx=document.getElementById('bCoachBox');if(cbx){const w2=(cm!==0);if(cbx._w!==w2){cbx._w=w2;cbx.style.display=w2?'inline-flex':'none'}}}catch(e){}
+      const cbx=document.getElementById('bCoachBox');if(cbx){const w2=(cm!==0);if(cbx._w!==w2){cbx._w=w2;cbx.style.display=w2?'inline-flex':'none'}}
+      try{coachOrbInit()}catch(e){}
+const obx=document.getElementById('orbBox');if(obx){const w3=(cm===0);if(obx._w!==w3){obx._w=w3;obx.style.display=w3?'flex':'none'}}}catch(e){}
     animHuman(R.coachMe,Math.min(1,Math.abs(R.coachV||0)),t,false);
     if(R.staff)for(let i=0;i<R.staff.length;i++){const g=R.staff[i];if(g){g.visible=(cm!==3);animHuman(g,0,t,false)}}}catch(e){}
   if(M.state==='play'&&t>R.nextOrder){R.nextOrder=t+8+Math.random()*5;const o=pick(ORDERS);setTicker('مدرب '+M.O.name+': '+o);if(SET.comm&&SET.voice&&hasAr())speak(o,{lang:'ar',pitch:.6,rate:1,vi:5,cancel:false})}
@@ -63411,16 +63479,18 @@ function render(dt){
   }));
   const bp=M.ballPos||L.ball;
   R.ball.position.set(bp.x,bp.y,bp.z);try{ballHold()}catch(e){}R.ball.rotation.x+=(L.ball.vz||0)*dt*.8;R.ball.rotation.z-=(L.ball.vx||0)*dt*.8;
-  const cm=R.camMode,bx=clamp(bp.x,-48,48);let pos,look,fov=50;
+  const cm=R.camMode,bx=clamp(bp.x,-48,48);let pos,look,fov=50;try{orbStep(dt)}catch(e){}
   if(cm===3){pos=new THREE.Vector3(clamp(bx*.6,-32,32),7.5,clamp(26+bp.z*.2,22,32));look=new THREE.Vector3(bx*.97,1,clamp(bp.z*.55,-14,14));fov=30}
   else if(cm===4){pos=new THREE.Vector3(bx*.8,23,41);look=new THREE.Vector3(bx*.9,0,2);fov=38}
-  else if(cm===0){const c0=clamp(coachX(),-20,20)+.8;if(R.camPos){R.camPos.x=c0;R.camLook.x=c0};pos=new THREE.Vector3(c0,2.2,COACHZ+3.8);look=new THREE.Vector3(c0,1.4,COACHZ-9+clamp(bp.z*.05,-2,2));fov=58}
+  else if(cm===0){const c0=clamp(coachX(),-8,8)+.8;const o=orbState();const pvx=c0,pvy=1.35,pvz=COACHZ+.6;const d=3.31*o.zoom;
+    pos=new THREE.Vector3(pvx+Math.sin(o.yaw)*Math.cos(o.pitch)*d,pvy+Math.sin(o.pitch)*d,pvz+Math.cos(o.yaw)*Math.cos(o.pitch)*d);
+    look=new THREE.Vector3(pvx-Math.sin(o.yaw)*9.6,1.4,pvz-Math.cos(o.yaw)*9.6);fov=58}
   else if(cm===1){pos=new THREE.Vector3(bx*.5,75,22);look=new THREE.Vector3(bx*.5,0,2)}
   else{pos=new THREE.Vector3(bx*.9,12,36);look=new THREE.Vector3(bx*1.0,0,bp.z*.3);fov=40}
   let _snap=false;
   if(M.state==='replay'){const rc=rpCam(bp);pos=rc.pos;look=rc.look;fov=rc.fov;if(M.rpCamK!==Math.round(M.rpT/M.rpLen*100<40?0:M.rpT/M.rpLen*100<75?1:2)){M.rpCamK=Math.round(M.rpT/M.rpLen*100<40?0:M.rpT/M.rpLen*100<75?1:2);_snap=true}}
   else if(M.state==='goal'&&M.scorer&&!M.instant&&window.__celCam!==0){const sc=M.scorer,sgn=sc.z>=0?-1:1;pos=new THREE.Vector3(sc.x-(M.afterGoal?M.afterGoal.dir:1)*5.5,2.3,sc.z+sgn*7.5);look=new THREE.Vector3(sc.x,1.1,sc.z);fov=42}
-  const _k=R.camSnap?1:Math.min(1,dt*(_snap?30:4));R.camSnap=false;R.camPos.lerp(pos,_k);R.camLook.lerp(look,_k);
+  const _k=R.camSnap?1:Math.min(1,dt*(_snap?30:(cm===0?12:4)));R.camSnap=false;R.camPos.lerp(pos,_k);R.camLook.lerp(look,_k);
   if(Math.abs(R.cam.fov-fov)>.1){R.cam.fov+=(fov-R.cam.fov)*Math.min(1,dt*4);R.cam.updateProjectionMatrix()}
   R.cam.position.copy(R.camPos);R.cam.lookAt(R.camLook);try{window.__R=R;window.__T=window.__T||THREE;if(window.__camLock&&window.__camPos){R.cam.position.copy(window.__camPos);if(window.__camTgt)R.cam.lookAt(window.__camTgt)}if(window.__animSlow&&R.mixers)R.mixers.forEach(m=>m.timeScale=1/window.__animSlow)}catch(e){}
   updCoaches(t,bx,cm);
