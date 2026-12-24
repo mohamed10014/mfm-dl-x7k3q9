@@ -51329,7 +51329,7 @@ window.moreOpen=moreOpen;
 function hub0(tab){
   if(tab)TAB=tab;
   if(G.over){show(`<div class="hn-shell">`+hubCSS()+`<div style="padding:24px;text-align:center"><div class="hn-big" style="color:#e5484d">انتهت المسيرة</div><p>${G.log[0]}</p><button class="hn-cta" onclick="newMenu()">مسيرة جديدة</button></div></div>`);return}
-  const T=[['home','الرئيسية'],['squad','التشكيلة'],['plans','الخطط'],['players','اللاعبين'],['academy','الأكاديمية'],['staff','الجهاز'],['board','الإدارة'],['market','الانتقالات'],['table','الجدول'],['cup','الكأس'],['fr','مباراة ودية'],['social','السوشيال'],['friends','الأصدقاء'],['club','النادي والمنشآت']];
+  const T=[['home','الرئيسية'],['squad','التشكيلة'],['plans','الخطط'],['players','اللاعبين'],['academy','الأكاديمية'],['staff','الجهاز'],['board','الإدارة'],['market','الانتقالات'],['table','الجدول'],['cup','الكأس'],['fr','مباراة ودية'],['social','السوشيال'],['friends','الأصدقاء'],['net','العب مع صاحبك'],['club','النادي والمنشآت']];
   const MORE=['cont','draw','ach','scorers','lastm','analyst','news','mgr','cv'];
   const inMore=MORE.indexOf(TAB)>=0;
   const un=frUnread();
@@ -51358,7 +51358,7 @@ function hub0(tab){
   </div>`);
   try{const sc=document.querySelector('.screen');if(sc){sc.style.padding='0';sc.style.maxWidth='none'}}catch(e){}
   setTimeout(()=>{try{const t=document.querySelector('.hn-nav button.on');if(t&&t.scrollIntoView)t.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}},30);
-  ({home:tHome,squad:tSquad,staff:tStaff,board:tBoard,market:tMarket,table:tTable,cup:tCup,cont:tCont,draw:tDraw,ach:tAch,academy:tAcademy,players:tPlayers2,plans:tPlans,team:tTeam,scorers:tScorers,lastm:tLast,analyst:tAnalyst,news:tNews,notif:tNotif,mgr:tMgr,cv:tCV,fr:tFr,social:tSocial,friends:tFriends,club:tClub})[TAB]();
+  ({home:tHome,squad:tSquad,staff:tStaff,board:tBoard,market:tMarket,table:tTable,cup:tCup,cont:tCont,draw:tDraw,ach:tAch,academy:tAcademy,players:tPlayers2,plans:tPlans,net:function(){try{if(!window.NET){toast('اللوبي مش متاح');return}window.NET.menu()}catch(e){toast('مشكلة: '+e.message)}},team:tTeam,scorers:tScorers,lastm:tLast,analyst:tAnalyst,news:tNews,notif:tNotif,mgr:tMgr,cv:tCV,fr:tFr,social:tSocial,friends:tFriends,club:tClub})[TAB]();
 }
 
 function tHome(){
@@ -58762,6 +58762,56 @@ function coachSkinUV(m){
   best.tex=tex;best.n=bestN;
   return best;
 }
+/* subdivision حقيقي للبدلة: بيضيف جيومتري (مش بيلخبط الصورة الظلية) */
+function coachSubdiv(mesh){
+  try{
+    const geo=mesh&&mesh.geometry;if(!geo)return 0;
+    const pos=geo.attributes.position,nor=geo.attributes.normal,uv=geo.attributes.uv,
+          si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,ix=geo.index;
+    if(!pos||!ix||!si||!sw)return 0;
+    if(pos.count>9000||ix.count>27000)return 0;
+    const P=[],N=[],U=[],SI=[],SW=[],IDX=[],map=new Map();
+    const q=v=>Math.round(v*1e4);
+    const gk=(x,y,z)=>q(x)+'_'+q(y)+'_'+q(z);
+    function add(x,y,z,nx,ny,nz,u,v,s0,s1,s2,s3,w0,w1,w2,w3){
+      const k=gk(x,y,z);const e=map.get(k);if(e!==undefined)return e;
+      const i=P.length/3;map.set(k,i);
+      P.push(x,y,z);N.push(nx,ny,nz);U.push(u,v);SI.push(s0,s1,s2,s3);SW.push(w0,w1,w2,w3);
+      return i;
+    }
+    const gi=(A,i)=>A?A.getX(i):0, gy=(A,i)=>A?A.getY(i):0, gz=(A,i)=>A?A.getZ(i):0, gw=(A,i)=>A?A.getW(i):0;
+    function vadd(i){
+      return add(pos.getX(i),pos.getY(i),pos.getZ(i),gi(nor,i),gy(nor,i),gz(nor,i),
+        gi(uv,i),gy(uv,i),gi(si,i),gy(si,i),gz(si,i),gw(si,i),gw(sw,i),gi(sw,i),gy(sw,i),gz(sw,i));
+    }
+    function mid(a,b){
+      const x=(pos.getX(a)+pos.getX(b))/2,y=(pos.getY(a)+pos.getY(b))/2,z=(pos.getZ(a)+pos.getZ(b))/2;
+      return add(x,y,z,(gi(nor,a)+gi(nor,b))/2,(gy(nor,a)+gy(nor,b))/2,(gz(nor,a)+gz(nor,b))/2,
+        (gi(uv,a)+gi(uv,b))/2,(gy(uv,a)+gy(uv,b))/2,
+        gi(si,a),gy(si,a),gz(si,a),gw(si,a),
+        (gw(sw,a)+gw(sw,b))/2,(gi(sw,a)+gi(sw,b))/2,(gy(sw,a)+gy(sw,b))/2,(gz(sw,a)+gz(sw,b))/2);
+    }
+    for(let f=0;f<ix.count;f+=3){
+      const a=ix.getX(f),b=ix.getX(f+1),c=ix.getX(f+2);
+      const ia=vadd(a),ib=vadd(b),ic=vadd(c);
+      const iab=mid(a,b),ibc=mid(b,c),ica=mid(c,a);
+      IDX.push(ia,iab,ica, iab,ib,ibc, ica,ibc,ic, iab,ibc,ica);
+    }
+    const g2=new THREE.BufferGeometry();
+    g2.setAttribute('position',new THREE.Float32BufferAttribute(P,3));
+    g2.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+    g2.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
+    g2.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(SI,4));
+    g2.setAttribute('skinWeight',new THREE.Float32BufferAttribute(SW,4));
+    g2.setIndex(IDX);
+    g2.computeVertexNormals();
+    g2.computeBoundingSphere();
+    mesh.geometry=g2;
+    window.__subdivInfo={tris:IDX.length/3,verts:P.length/3};
+    return IDX.length/3;
+  }catch(e){window.__momoErr&&window.__momoErr('subdiv '+e.message);return 0}
+}
+
 function coachFist(g){
   try{
     let done=0,uvInfo=null;
@@ -58797,49 +58847,79 @@ function coachFist(g){
       });uvs.needsUpdate=true}
       const mat=new THREE.MeshLambertMaterial({map:map||null,color:map?0xb9a99c:0xc98a5e});
       uvInfo={u:skUV?+skUV.u.toFixed(4):null,v:skUV?+skUV.v.toFixed(4):null,map:!!map,n:bestN};
-      bones.forEach(b=>{
-        if(!/Hand$/.test(b.name))return;
-        let k=100;
-        try{const sc=new THREE.Vector3();b.getWorldScale(sc);k=1/(sc.x||.01)}catch(e){}
-        const R=.040*k;
-        const grp=new THREE.Group();
-        const sg=new THREE.SphereGeometry(1,16,12);
-        if(skUV&&map){const uvs=sg.attributes.uv;for(let i=0;i<uvs.count;i++){uvs.setXY(i,skUV.u,skUV.v)}uvs.needsUpdate=true}
-        const fist=new THREE.Mesh(sg,mat);
-        fist.scale.set(R*1.04,R*1.18,R*.72);
-        grp.add(fist);
-        const tg=new THREE.SphereGeometry(1,12,9);
-        if(skUV&&map){const uvs=tg.attributes.uv;for(let i=0;i<uvs.count;i++){uvs.setXY(i,skUV.u,skUV.v)}uvs.needsUpdate=true}
-        const th=new THREE.Mesh(tg,mat);
-        th.scale.set(R*.32,R*.58,R*.36);
-        th.position.set(R*.58,R*.16,R*.30);
-        grp.add(th);
-        const cg=new THREE.CylinderGeometry(R*.86,R*.80,R*.70,14,1,false);
-        const cm=new THREE.MeshLambertMaterial({color:0x141c2b});
-        const cuff=new THREE.Mesh(cg,cm);
-        cuff.position.y=R*1.02;
-        grp.add(cuff);
-        let off=null;
-        try{
-          b.updateWorldMatrix(true,false);
-          const bw=new THREE.Vector3();b.getWorldPosition(bw);
-          const pw=new THREE.Vector3();if(b.parent)b.parent.getWorldPosition(pw);
-          const dir=bw.clone().sub(pw);
-          if(dir.lengthSq()<1e-9)dir.set(0,-1,0);
-          dir.normalize();
-          const inv=new THREE.Matrix4().copy(b.matrixWorld).invert();
-          dir.transformDirection(inv).normalize();
-          off=dir.clone();
-          grp.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.clone().negate());
-          grp.position.copy(dir.multiplyScalar(.062*k));
-        }catch(e){grp.position.set(0,.055*k,0)}
-        grp.traverse(x=>{x.castShadow=false;x.renderOrder=2});
-        b.add(grp);done++;
-      });
+        const CAP=(r,l,rs)=>THREE.CapsuleGeometry?new THREE.CapsuleGeometry(r,l,10,rs||24):new THREE.CylinderGeometry(r,r,l,rs||24,1,false);
+        const paint=geo=>{if(skUV&&map&&geo.attributes.uv){const uvs=geo.attributes.uv;for(let i=0;i<uvs.count;i++)uvs.setXY(i,skUV.u,skUV.v);uvs.needsUpdate=true}return geo};
+        const sph=(w,h,d,seg)=>new THREE.SphereGeometry(1,seg||26,Math.round((seg||26)*.72));
+        bones.forEach(b=>{
+          if(!/Hand$/.test(b.name))return;
+          let k=100;
+          try{const sc=new THREE.Vector3();b.getWorldScale(sc);k=1/(sc.x||.01)}catch(e){}
+          const R=.040*k;
+          const grp=new THREE.Group();
+          // ---- الكف: مسطّح (رفيع في Z) وله حرف واضح من تحت ----
+          const palm=new THREE.Mesh(paint(sph(1,1,1,28)),mat);
+          palm.scale.set(R*1.06,R*.92,R*.34);
+          palm.position.set(0,R*.72,0);
+          grp.add(palm);
+          const heel=new THREE.Mesh(paint(sph(1,1,1,24)),mat);
+          heel.scale.set(R*.80,R*.52,R*.32);
+          heel.position.set(0,R*.26,0);
+          grp.add(heel);
+          // ---- الصوابع: 3 سلاميات لكل صباع، منحنية ومنتشرة ----
+          const FING=[
+            [-.62,1.00,-.16],[-.21,1.12,-.05],[.21,1.06,.05],[.62,.86,.15]
+          ];
+          FING.forEach(([fx,len,fan])=>{
+            let y=R*1.30,z=0,ang=.10,rad=R*.170;
+            const segs=[.52,.40,.30];
+            segs.forEach((fr,i)=>{
+              const L=R*len*fr;
+              const m2=new THREE.Mesh(paint(CAP(rad,L*1.10,22)),mat);
+              const cy=y+Math.cos(ang)*L*.5;
+              const cz=z+Math.sin(ang)*L*.5;
+              m2.position.set(R*fx+Math.sin(fan)*L*.30,cy,cz);
+              m2.rotation.x=ang;
+              m2.rotation.z=-fx*.10+fan*.25;
+              grp.add(m2);
+              y=y+Math.cos(ang)*L*.80;z=z+Math.sin(ang)*L*.80;ang+=.30;rad*=.94;
+            });
+          });
+          // ---- الإبهام: من جنب الكف، سلاميتين، متقوّس ----
+          const t1=new THREE.Mesh(paint(CAP(R*.205,R*.44,22)),mat);
+          t1.position.set(R*.90,R*.86,R*.10);
+          t1.rotation.z=-1.02;t1.rotation.x=.18;
+          grp.add(t1);
+          const t2=new THREE.Mesh(paint(CAP(R*.175,R*.38,22)),mat);
+          t2.position.set(R*1.16,R*1.20,R*.24);
+          t2.rotation.z=-.72;t2.rotation.x=.34;
+          grp.add(t2);
+          // ---- كم البدلة ----
+          const cm=new THREE.MeshLambertMaterial({color:0x141c2b});
+          const cuff=new THREE.Mesh(new THREE.CylinderGeometry(R*.76,R*.68,R*.70,28,1,false),cm);
+          cuff.position.y=-R*.18;
+          grp.add(cuff);
+          let off=null;
+          try{
+            b.updateWorldMatrix(true,false);
+            const bw=new THREE.Vector3();b.getWorldPosition(bw);
+            const pw=new THREE.Vector3();if(b.parent)b.parent.getWorldPosition(pw);
+            const dir=bw.clone().sub(pw);
+            if(dir.lengthSq()<1e-9)dir.set(0,-1,0);
+            dir.normalize();
+            const inv=new THREE.Matrix4().copy(b.matrixWorld).invert();
+            const ld=dir.clone().transformDirection(inv).normalize();
+            off=ld.clone();
+            grp.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),ld);
+            grp.position.copy(ld.clone().multiplyScalar(.020*k));
+          }catch(e){grp.position.set(0,.020*k,0)}
+          grp.traverse(x=>{x.castShadow=false;x.renderOrder=2;if(x.geometry)x.geometry.computeVertexNormals()});
+          b.add(grp);done++;
+        });
     });
     window.__fistInfo={uv:uvInfo,n:done};
   }catch(e){window.__momoErr&&window.__momoErr('coachFist '+e.message)}
 }
+try{window.__makeCoach=makeCoach;window.__THREE=THREE}catch(e){}
 function makeCoach(o){
   o=o||{};
   let g=null;
@@ -58852,6 +58932,7 @@ function makeCoach(o){
   try{if(window.__coachRelax)coachRelax(g.children[0])}catch(e){}
   try{coachSmooth(g.children[0])}catch(e){}
   try{coachSplit(g.children[0])}catch(e){}
+  try{const _ms=[];g.children[0].traverse(o=>{if(o.isSkinnedMesh)_ms.push(o)});const suit=_ms.find(o=>o.material&&o.material.color&&o.material.color.getHex()===0x05080f);if(suit){coachSmooth(suit);const n=coachSubdiv(suit);window.__subdivInfo=n?{tris:n}:null}}catch(e){window.__momoErr&&window.__momoErr('suit '+e.message)}
   try{coachDeRed(g.children[0])}catch(e){}
   try{coachFist(g)}catch(e){window.__momoErr&&window.__momoErr('fist '+e.message)}
   coachDress(g);
@@ -61752,7 +61833,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=214,APP_VN='5.5.4';
+const APP_VC=219,APP_VN='5.5.9';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -61822,7 +61903,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v49';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv&&_mv.getAttribute('content')!==APP_WEB_VER)_mv.setAttribute('content',APP_WEB_VER)}catch(e){}
+const APP_WEB_VER='v54';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv&&_mv.getAttribute('content')!==APP_WEB_VER)_mv.setAttribute('content',APP_WEB_VER)}catch(e){}
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -65810,7 +65891,7 @@ function tFriends(){
   const f=F.list.find(x=>x.id===cur);
   const th=frThread(cur);th.forEach(m=>m.u=0);
   const side=F.list.map(x=>{const u=(F.th[x.id]||[]).filter(m=>m.u).length;return `<button style="display:block;width:100%;margin:2px 0;text-align:right;${x.id===cur?'background:#f5c542;color:#111827':''}" onclick="frOpen('${x.id}')">${x.n} · <span class="mut" style="${x.id===cur?'color:#333':''}">${x.role}</span>${u?` 🔴${u}`:''}</button>`}).join('');
-  body(`<div class="grid g2"><div class="card"><h3>💬 الأصدقاء</h3>${side}<div style="margin-top:6px"><input id="frNew" placeholder="اسم صديق جديد" style="width:60%;padding:6px"> <select id="frPer" style="padding:6px"><option value="joker">مرِح</option><option value="proud">حنون</option><option value="rival">منافس</option><option value="press">صحفي</option><option value="agent">عملي</option></select> <button onclick="frAdd()">إضافة</button></div><div class="mut">أصدقاء من اختراع اللعبة، ليهم شخصيات وبيردوا عليك بقواعد وكلمات مفتاحية. دول مش ناس حقيقيين.</div></div>
+  body(`<div class="grid g2"><div class="card"><h3>💬 الأصدقاء</h3><button onclick="try{window.NET.menu()}catch(e){}" style="width:100%;margin:0 0 8px;padding:10px;border:1px solid rgba(232,179,58,.6);border-radius:2px;background:rgba(232,179,58,.14);color:#FFD35C;font:700 13px Cairo,Tahoma,sans-serif;cursor:pointer">العب مع صاحبك (أونلاين)</button>${side}<div style="margin-top:6px"><input id="frNew" placeholder="اسم صديق جديد" style="width:60%;padding:6px"> <select id="frPer" style="padding:6px"><option value="joker">مرِح</option><option value="proud">حنون</option><option value="rival">منافس</option><option value="press">صحفي</option><option value="agent">عملي</option></select> <button onclick="frAdd()">إضافة</button></div><div class="mut">أصدقاء من اختراع اللعبة، ليهم شخصيات وبيردوا عليك بقواعد وكلمات مفتاحية. دول مش ناس حقيقيين.</div></div>
   <div class="card"><h3>${f.n} <span class="mut">${f.role}</span></h3><div style="max-height:34vh;overflow:auto;display:flex;flex-direction:column;gap:4px">${th.length?th.map(m=>`<div style="align-self:${m.w==='me'?'flex-start':'flex-end'};max-width:80%;padding:6px 10px;border-radius:12px;background:${m.w==='me'?'#111827':'#111827'}">${esc(m.t)}</div>`).join(''):'<div class="mut">ابدأ المحادثة...</div>'}</div>
   <div class="row" style="margin-top:6px"><input id="frIn" placeholder="اكتب رسالة" style="flex:1;padding:8px"><button class="pri" onclick="frSend('${cur}')">إرسال</button></div></div></div>`);
 }
@@ -67290,9 +67371,17 @@ try{window.__NETX={getM:()=>M,getG:()=>G,getMode:()=>MODE,setMode:v=>{MODE=v},se
       '<button id="netHost" style="' + BTNP + '">🎮 اعمل كود وأنا أستقبل</button>' +
       '<button id="netJoin" style="' + BTN + '">🔑 عندي كود، عايز أدخل</button>' +
       '</div>' +
+      '<div style="display:flex;gap:8px;margin-top:10px">' +
+      '<button id="netManualH" style="' + BTN + ';flex:1;font-size:13px">طريقة يدوية: أنا أعمل الكود</button>' +
+      '<button id="netManualJ" style="' + BTN + ';flex:1;font-size:13px">طريقة يدوية: أنا أدخل</button>' +
+      '</div>' +
+      '<div style="' + CARD + ';font-size:12px;line-height:1.6;color:#8A93A6">الطريقة اليدوية: واحد ياخد الكود الطويل ويبعته للتاني على واتساب، والتاني يرد بكود، والاتصال بيبقى مباشر بين الجهازين من غير سيرفر.</div>' +
       '<div style="' + CARD + ';font-size:12px;color:#7f8fae">نسخة: ' + NET.build + '</div>');
     wireX();
     $id('netHost').onclick = () => NET.hostFlow();
+    const _mh = $id('netManualH'), _mj = $id('netManualJ');
+    if (_mh) _mh.onclick = () => NET.manualHost();
+    if (_mj) _mj.onclick = () => NET.manualJoin();
     $id('netJoin').onclick = () => NET.joinFlow();
     if (live) {
       const a = $id('netAgain'); if (a) a.onclick = () => NET.rematch();
