@@ -1,0 +1,22 @@
+name: rel56
+on: [push]
+permissions:
+  contents: write
+concurrency: rel56
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          set -e
+          cat f00 f01 f02 f03 f04 > /tmp/i.html
+          test "$(md5sum /tmp/i.html | cut -d' ' -f1)" = "00779891dc038dcb08902c1a22ca8d5b"
+          cp /tmp/i.html t4/index.html
+          git rm -q --ignore-unmatch f00 f01 f02 f03 f04 .github/workflows/rel56.yml
+          git config user.name mohamed10014
+          git config user.email mohamed10014@users.noreply.github.com
+          git add -A
+          git commit -m "v56 test build: t4/index.html only (public pages and version files untouched)"
+          git push
