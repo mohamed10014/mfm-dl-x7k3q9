@@ -59239,6 +59239,7 @@ function makeHuman(o){
   const U={model:1,k:k,ph:Math.random()*6,lt:0,mixer:new THREE.AnimationMixer(m),acts:{}};
   gl.animations.forEach(c=>{U.acts[c.name]=U.mixer.clipAction(c)});
   U.walk=U.acts.Walk||U.acts[Object.keys(U.acts).find(n=>/walk|clip0|baselayer/i.test(n))]||null;
+  try{if(U.walk)dampHipBob(U.walk.getClip())}catch(e){}
   U.run=U.acts.Run||U.acts.run||null;U.idle=null;
 
   U.bones=[];m.traverse(x=>{if(x.isBone)U.bones.push({o:x,q:x.quaternion.clone(),p:x.position.clone(),s:x.scale.clone()})});U.mv=0;U.m=m;
@@ -59257,11 +59258,11 @@ function animHuman(h,sp,t,talk,pl){
       const wr=Math.max(0,Math.min(1,(_g-1.9)/1.0));
       if(U.run){U.run.setEffectiveWeight(wr);U.walk.setEffectiveWeight(1-wr);
         U.walk.timeScale=Math.max(.5,Math.min(2.5,_g/0.9));
-        U.run.timeScale=Math.max(.5,Math.min(2.2,_g/1.8*0.6333));}
+        U.run.timeScale=Math.max(.5,Math.min(2.6,_g/0.93*0.6333));}
       else{U.walk.timeScale=Math.max(.5,Math.min(2.5,_g/0.9))}
     }else if(U.run){const w=Math.max(0,Math.min(1,(sp-.45)/.35));U.run.setEffectiveWeight(w);U.walk.setEffectiveWeight(1-w);U.run.timeScale=.7+sp*.5;U.walk.timeScale=.6+sp*1.1}
     else{U.walk.timeScale=.7+sp*1.1}
-    if(dt>0)U.mixer.update(dt);
+    if(dt>0){U.mixer.update(dt);if(!U.rootObj)U.rootObj=h;applyFootFix(U)}
   }else if(U.mv){
     U.mv=0;U.mixer.stopAllAction();U.bones.forEach(b=>{b.o.quaternion.copy(b.q);b.o.position.copy(b.p);b.o.scale.copy(b.s)});
   }
@@ -60786,6 +60787,45 @@ function blobShadow(){
     m.rotation.x=-Math.PI/2;m.renderOrder=3;W.scene.add(m);W.shadow=m;return m;
   }catch(e){return null}
 }
+/* v67: تصحيح زاوية القدم — منحنى أساسي مقاس من الكليب + هدف (كعب → مسطح → دفع) */
+const _FQ=new THREE.Quaternion(),_FA=new THREE.Vector3(1,0,0);
+const BASE_P=[-72.5,-55.1,-37.6,-20.7,-5.7,-11.7,-25,-37.6,-42,-42.1,-42.1,-42.2,-42.3,-42.4,-42.5,-43,-44,-46.5,-53.9,-67.4,-77.1,-66.8,-65.4,-73.1];
+function baseAt(p){const n=BASE_P.length;let x=(p%1)*n;if(x<0)x+=n;const i=Math.floor(x)%n,j=(i+1)%n,f=x-Math.floor(x);return BASE_P[i]*(1-f)+BASE_P[j]*f}
+function targetAt(p){
+  p=((p%1)+1)%1;
+  if(p<0.20) return 8;
+  if(p<0.28) return 15;
+  if(p<0.33) return 15-15*((p-0.28)/0.05);
+  if(p<0.50) return 0;
+  if(p<0.60) return -25*((p-0.50)/0.10);
+  if(p<0.72) return -25+33*((p-0.60)/0.12);
+  return 8;
+}
+function applyFootFix(U){
+  try{
+    if(!U.fL||!U.fR){const A=U.rootObj;if(!A)return;
+      A.traverse(o=>{if(o.isBone){if(o.name==='LeftFoot')U.fL=o;else if(o.name==='RightFoot')U.fR=o}});
+      if(!U.fL||!U.fR)return}
+    const act=(U.run&&U.run.getEffectiveWeight&&U.run.getEffectiveWeight()>(U.walk.getEffectiveWeight?U.walk.getEffectiveWeight():0))?U.run:U.walk;
+    const clip=act.getClip();const dur=clip.duration;let ph=(act.time%dur)/dur;if(ph<0)ph+=dur;
+    const d=Math.PI/180;
+    const corrL=-(targetAt(ph)-baseAt(ph));
+    const corrR=-(targetAt(ph-0.5)-baseAt(ph-0.5));
+    _FQ.setFromAxisAngle(_FA,corrL*d);U.fL.quaternion.multiply(_FQ);
+    _FQ.setFromAxisAngle(_FA,corrR*d);U.fR.quaternion.multiply(_FQ);
+  }catch(e){}
+}
+function dampHipBob(clip){
+  try{
+    clip.tracks.forEach(tr=>{
+      if(!/Hips\.position$/.test(tr.name))return;
+      const v=tr.values;let sum=0,n=0;
+      for(let i=1;i<v.length;i+=3){sum+=v[i];n++}
+      const mean=sum/n;
+      for(let i=1;i<v.length;i+=3){v[i]=mean+(v[i]-mean)*0.80}
+    });
+  }catch(e){}
+}
 function footTick(W,dt){
   try{
     const a=W.avatar;if(!a||!a.userData)return;const U=a.userData;
@@ -60807,7 +60847,7 @@ function wframe(now){
   const raw=now-W.last;const dt=Math.min(.1,raw/1000);W.last=now;W.t=(Number.isFinite(W.t)?W.t:0)+dt;
   W.ema=(W.ema||16)*.9+Math.min(raw,100)*.1;W.fc=(W.fc||0)+1;
   {const _f=window.__ft||(window.__ft=[]);_f.push(raw);if(_f.length>90)_f.shift();}
-  /* v64: مفيش تخفيض جودة تلقائي — الدقة بتفضل على اختيار اللاعب */
+  /* v67: مفيش تخفيض جودة تلقائي — الدقة بتفضل على اختيار اللاعب */
   if(SET.auto&&W.fc%30===0&&R&&R.renderer){const cap=Math.min(window.devicePixelRatio||1,SET.q===2?2:SET.q===1?1.25:1),cur=W.dprA||cap;let nd=cur;
     if(W.ema>34)nd=Math.max(.55,cur*.88);else if(W.ema<20&&cur<cap)nd=Math.min(cap,cur*1.08);
     if(Math.abs(nd-cur)>.01){W.dprA=nd;R.renderer.setPixelRatio(nd);R.renderer.setSize(innerWidth,innerHeight,false)}}
@@ -62087,7 +62127,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=229,APP_VN='5.6.9';
+const APP_VC=232,APP_VN='5.6.12';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -62157,7 +62197,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v64';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv)_mv.setAttribute('content','v64')}catch(e){}
+const APP_WEB_VER='v67';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv)_mv.setAttribute('content','v67')}catch(e){}
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
