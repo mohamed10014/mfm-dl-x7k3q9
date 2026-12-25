@@ -58415,7 +58415,18 @@ function speakOrig(text,o){
   }catch(e){}
 }
 /* ---- خامات ---- */
-const MS=o=>{delete o.roughness;delete o.metalness;return new THREE.MeshLambertMaterial(o)};
+const ENVTEX=(function(){try{
+  const faces=[];const mk=(top,bot)=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,32);gr.addColorStop(0,top);gr.addColorStop(1,bot);g.fillStyle=gr;g.fillRect(0,0,32,32);return c};
+  const sky=mk('#dfeaff','#b9c9e0'),gnd=mk('#8d8a84','#6f6c66');
+  faces.push(sky,sky,sky,gnd,sky,sky);
+  const tx=new THREE.CubeTexture(faces);tx.needsUpdate=true;tx.encoding=THREE.sRGBEncoding;return tx;
+}catch(e){return null}})();
+const MS=o=>{const r=o.roughness,m=o.metalness;delete o.roughness;delete o.metalness;
+  const mm=new THREE.MeshPhongMaterial(o);
+  if(r!=null)mm.shininess=Math.max(2,(1-r)*70);
+  if(m!=null)mm.specular=new THREE.Color(m>0.5?0xbfc6d0:0x33383f);
+  try{if(ENVTEX){mm.envMap=ENVTEX;mm.reflectivity=0.14;mm.combine=THREE.MixOperation}}catch(e){}
+  return mm};
 const matS=(c,r,m)=>MS({color:c});
 function canvasTex(w,h,fn,rep){
   const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);
@@ -59241,7 +59252,14 @@ function animHuman(h,sp,t,talk,pl){
   const dt=Math.min(.1,Math.max(0,t-U.lt));U.lt=t;
   if(sp>.05&&U.walk){
     if(!U.mv){U.mv=1;U.walk.play();if(U.run)U.run.play()}
-    if(U.run){const w=Math.max(0,Math.min(1,(sp-.45)/.35));U.run.setEffectiveWeight(w);U.walk.setEffectiveWeight(1-w);U.run.timeScale=.7+sp*.5;U.walk.timeScale=.6+sp*1.1}
+    const _g=U.gsp||0;
+    if(_g>0){
+      const wr=Math.max(0,Math.min(1,(_g-1.9)/1.0));
+      if(U.run){U.run.setEffectiveWeight(wr);U.walk.setEffectiveWeight(1-wr);
+        U.walk.timeScale=Math.max(.5,Math.min(2.5,_g/0.9));
+        U.run.timeScale=Math.max(.5,Math.min(2.2,_g/1.8*0.6333));}
+      else{U.walk.timeScale=Math.max(.5,Math.min(2.5,_g/0.9))}
+    }else if(U.run){const w=Math.max(0,Math.min(1,(sp-.45)/.35));U.run.setEffectiveWeight(w);U.walk.setEffectiveWeight(1-w);U.run.timeScale=.7+sp*.5;U.walk.timeScale=.6+sp*1.1}
     else{U.walk.timeScale=.7+sp*1.1}
     if(dt>0)U.mixer.update(dt);
   }else if(U.mv){
@@ -59801,8 +59819,12 @@ function initWorld(){
   const r=R.renderer;r.outputEncoding=THREE.sRGBEncoding;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=.85;
   W.scene=new THREE.Scene();W.scene.background=new THREE.Color(0x9bbbe0);
   W.cam=new THREE.PerspectiveCamera(68,1,.05,300);
-  W.scene.add(new THREE.HemisphereLight(0xeef4ff,0x9b8b7b,.85));
-  W.scene.add(new THREE.AmbientLight(0xffffff,.18));{const dl=new THREE.DirectionalLight(0xfff1dd,.55);dl.position.set(8,12,6);W.scene.add(dl)}
+  W.scene.add(new THREE.HemisphereLight(0xdce8ff,0x6b6259,.42));
+  W.scene.add(new THREE.AmbientLight(0xffffff,.07));
+  {const key=new THREE.DirectionalLight(0xfff3e2,.95);key.position.set(14,16,4);W.scene.add(key);W.key=key;
+   try{key.castShadow=true;key.shadow.mapSize.set(512,512);const c=key.shadow.camera;c.left=-8;c.right=8;c.top=8;c.bottom=-8;c.near=1;c.far=60;key.shadow.bias=-0.0015;key.shadow.normalBias=0.02;W.scene.add(key.target)}catch(e){}
+   const fill=new THREE.DirectionalLight(0xa9c2ff,.30);fill.position.set(-12,9,-8);W.scene.add(fill);
+   const rim=new THREE.DirectionalLight(0xffe6c8,.22);rim.position.set(2,7,-14);W.scene.add(rim)}
   W.wallM=MS({map:tex('wall'),roughness:.9});
   applyQuality();injectUI();buildBuilding();buildTraining();
   addEventListener('keydown',e=>{if(MODE!=='world')return;W.keys[e.code]=true;if((e.code==='KeyE'||e.code==='Enter')&&W.near&&!W.talk)doInteract()});
@@ -59856,6 +59878,36 @@ function buildBuilding(){
   [[8,-1.5],[20,1.5],[32,-1.5],[40,1.5]].forEach(([x,z])=>{CY(.22,.4,x,.2,z,pm);SP(.34,x,.72,z,lf,null,1,1.2,1);SP(.26,x+.12,.95,z-.05,lf)});
   const frame=(x,z,ry,txt)=>{const t=canvasTex(256,160,(g,w,h)=>{g.fillStyle='#111827';g.fillRect(0,0,w,h);g.fillStyle='#f5c542';g.fillRect(8,8,w-16,6);g.font='bold 22px Tahoma';g.textAlign='center';g.fillText(txt,128,90);g.fillStyle='#fff';g.fillText('MOMO FM',128,130)});PL2(1.5,.95,x,1.7,z,MS({map:t,roughness:.5}),ry)};
   frame(12,-1.86,0,'أبطال النادي');frame(22,1.86,Math.PI,'تاريخ النادي');frame(38,-1.86,0,'كأس الدوري');
+  /* v61: تفاصيل المبنى — قواعد حواف + كراسي + ساعات + شريط ضوء */
+  try{
+    const bbM=matS(0xdfd8cc,.7);
+    B(46,.12,.06,21,.06,-1.94,bbM,null,false);B(46,.12,.06,21,.06,1.94,bbM,null,false);
+    [[10,-1.6],[26,1.6],[38,-1.6]].forEach(([x,z])=>{B(1.9,.08,.55,x,.45,z,matS(0x8a5a2a,.7));B(.08,.42,.08,x-.8,.21,z,matS(0x5a3a1a,.6));B(.08,.42,.08,x+.8,.21,z,matS(0x5a3a1a,.6))});
+    const clockT=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#f7f4ec';g.beginPath();g.arc(64,64,58,0,6.3);g.fill();g.strokeStyle='#243044';g.lineWidth=6;g.stroke();g.strokeStyle='#243044';g.lineWidth=4;g.beginPath();g.moveTo(64,64);g.lineTo(64,26);g.moveTo(64,64);g.lineTo(88,74);g.stroke()});
+    [[14,-1.9],[30,1.9]].forEach(([x,z])=>PL2(.62,.62,x,2.35,z,MS({map:clockT,roughness:.6}),z>0?Math.PI:0));
+    const csTex=(function(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');const gr=g.createRadialGradient(32,32,2,32,32,31);gr.addColorStop(0,'rgba(0,0,0,0.55)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const t2=new THREE.CanvasTexture(c);return t2})();
+    const csM=new THREE.MeshBasicMaterial({map:csTex,transparent:true,depthWrite:false,opacity:.5});
+    const contact=(x,z,sx,sz)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(sx,sz),csM);p.rotation.x=-Math.PI/2;p.position.set(x,0.015,z);p.renderOrder=2;gl.add(p)};
+    [[10,-1.6,2.2,.8],[26,1.6,2.2,.8],[38,-1.6,2.2,.8]].forEach(a=>contact(a[0],a[1],a[2],a[3]));
+    [[8,-1.5],[20,1.5],[32,-1.5],[40,1.5]].forEach(a=>contact(a[0],a[1],1.0,1.0));
+    /* v64: أعمدة + سقف متدرج + إطارات أبواب */
+    try{
+      const colM=MS({color:0xf2efe8,roughness:.85}),colD=MS({color:0xd8d2c6,roughness:.9});
+      for(let x=0;x<=44;x+=6){
+        B(.42,Hh,.30,x,Hh/2,-1.88,colM,null,true);B(.55,.10,.42,x,Hh-.05,-1.88,colD,null,false);B(.55,.10,.42,x,.05,-1.88,colD,null,false);
+        B(.42,Hh,.30,x,Hh/2,1.88,colM,null,true);B(.55,.10,.42,x,Hh-.05,1.88,colD,null,false);B(.55,.10,.42,x,.05,1.88,colD,null,false);
+      }
+      const cov=MS({color:0xf7f4ee,roughness:.9});
+      B(46,.18,.5,21,Hh-.10,-1.55,cov,null,false);B(46,.18,.5,21,Hh-.10,1.55,cov,null,false);
+      const frM=matS(0x3a2a18,.6);
+      [[3.9,6.1,-2],[13.9,16.1,-2],[23.9,26.1,-2],[33.9,36.1,-2],[3.9,6.1,2],[15.9,18.1,2],[28.9,31.1,2]].forEach(([a,b,z])=>{
+        B(.14,2.5,.16,a-.07,1.25,z,frM,null,false);B(.14,2.5,.16,b+.07,1.25,z,frM,null,false);
+        B(b-a+.28,.14,.16,(a+b)/2,2.55,z,frM,null,false);
+      });
+    }catch(e){}
+    const stM=glow(0xfff6e2,.9);
+    B(40,.04,.12,20,Hh-.05,-.7,stM,null,false);B(40,.04,.12,20,Hh-.05,.7,stM,null,false);
+  }catch(e){}
   // ===== مكتب المدرب =====
   (function(){
   const seq=[['office',function(){officeRoom()}],['bedroom',function(){bedRoom()}],['mgmt',function(){boardRoom()}],['gk',function(){gkRoom()}],['analyst',function(){analystRoom()}],['locker',function(){lockerRoom()}],['press',function(){pressRoom();pressDecor()}]];
@@ -60720,6 +60772,20 @@ function goLoc(name,opt,cb){__titleUp=false;try{const hx=document.getElementById
   },420);
 }
 /* v60: صوت الخطوة عند تلامس القدم الفعلي — من مرحلة الأنيميشن (walk/run action) */
+/* v61: ظل ناعم (blob) تحت المدرب — بيضاوي وناعم الحواف */
+function castOn(){try{if(!W.avatar||W.avatar.userData.cs)return;W.avatar.userData.cs=1;W.avatar.traverse(o=>{if(o.isMesh||o.isSkinnedMesh){o.castShadow=true}})}catch(e){}}
+function blobShadow(){
+  if(W.shadow)return W.shadow;
+  try{
+    const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');
+    const gr=g.createRadialGradient(64,64,4,64,64,62);
+    gr.addColorStop(0,'rgba(0,0,0,0.85)');gr.addColorStop(0.45,'rgba(0,0,0,0.45)');gr.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=gr;g.fillRect(0,0,128,128);
+    const tx=new THREE.CanvasTexture(cv);
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(1.15,1.55),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,opacity:.34}));
+    m.rotation.x=-Math.PI/2;m.renderOrder=3;W.scene.add(m);W.shadow=m;return m;
+  }catch(e){return null}
+}
 function footTick(W,dt){
   try{
     const a=W.avatar;if(!a||!a.userData)return;const U=a.userData;
@@ -60741,7 +60807,7 @@ function wframe(now){
   const raw=now-W.last;const dt=Math.min(.1,raw/1000);W.last=now;W.t=(Number.isFinite(W.t)?W.t:0)+dt;
   W.ema=(W.ema||16)*.9+Math.min(raw,100)*.1;W.fc=(W.fc||0)+1;
   {const _f=window.__ft||(window.__ft=[]);_f.push(raw);if(_f.length>90)_f.shift();}
-  /* v60: مفيش تخفيض جودة تلقائي — الدقة بتفضل على اختيار اللاعب */
+  /* v64: مفيش تخفيض جودة تلقائي — الدقة بتفضل على اختيار اللاعب */
   if(SET.auto&&W.fc%30===0&&R&&R.renderer){const cap=Math.min(window.devicePixelRatio||1,SET.q===2?2:SET.q===1?1.25:1),cur=W.dprA||cap;let nd=cur;
     if(W.ema>34)nd=Math.max(.55,cur*.88);else if(W.ema<20&&cur<cap)nd=Math.min(cap,cur*1.08);
     if(Math.abs(nd-cur)>.01){W.dprA=nd;R.renderer.setPixelRatio(nd);R.renderer.setSize(innerWidth,innerHeight,false)}}
@@ -60753,13 +60819,15 @@ function wframe(now){
       let f=(W.keys.KeyW||W.keys.ArrowUp?1:0)-(W.keys.KeyS||W.keys.ArrowDown?1:0)-W.joy.y,s=(W.keys.KeyD?1:0)-(W.keys.KeyA?1:0)+W.joy.x;
       if(W.keys.ArrowLeft)W.yaw+=1.8*dt;if(W.keys.ArrowRight)W.yaw-=1.8*dt;
       const mag=Math.hypot(f,s);
-      if(mag>.05){const k=Math.min(1,mag)/mag,sp=(W.keys.ShiftLeft||W.fast?7.2:4.8);
+      if(mag>.05){const k=Math.min(1,mag)/mag,sp=(W.keys.ShiftLeft||W.fast?3.0:1.5);
         const fx=-Math.sin(W.yaw),fz=-Math.cos(W.yaw),rx=Math.cos(W.yaw),rz=-Math.sin(W.yaw);
         const dx=(fx*f+rx*s)*k*sp*dt,dz=(fz*f+rz*s)*k*sp*dt;W.mvOn=1;W.mvx=dx;W.mvz=dz;
         if(!blocked(W.pos.x+dx,W.pos.z))W.pos.x+=dx;if(!blocked(W.pos.x,W.pos.z+dz))W.pos.z+=dz;
         W.bob+=dt*8;{footTick(W,dt)}}
       const b=L.bounds;W.pos.x=clamp(W.pos.x,b.x1,b.x2);W.pos.z=clamp(W.pos.z,b.z1,b.z2);
     }
+    try{if(W.key){W.key.position.set(W.pos.x+14,16,W.pos.z+4);W.key.target.position.set(W.pos.x,0,W.pos.z);W.key.target.updateMatrixWorld()}}catch(e){}
+    {const sh=blobShadow();if(sh){sh.position.set(W.pos.x,0.02,W.pos.z);sh.rotation.z=-(W.yaw||0);sh.material.opacity=W.mvOn?0.30:0.40;const sc2=W.mvOn?1:1.06;sh.scale.set(sc2,sc2,1);sh.visible=true}}
     const tp=(SET.wcam==null?1:SET.wcam)===1&&W.avatar;
     if(tp){
       let d=2.6;const bx=Math.sin(W.yaw),bz=Math.cos(W.yaw);
@@ -60770,7 +60838,7 @@ function wframe(now){
       W.cam.rotation.set(W.pitch-.14-_nr*.45,W.yaw,0,'YXZ');
       const A=W.avatar;A.visible=true;A.position.set(W.pos.x,0,W.pos.z);
       if(W.mvOn){const want=Math.atan2(W.mvx,W.mvz);let df=want-A.rotation.y;df=Math.atan2(Math.sin(df),Math.cos(df));A.rotation.y+=df*Math.min(1,dt*10)}
-      animHuman(A,W.mvOn?(W.fast?.85:.58):0,W.t,false);
+      try{A.userData.gsp=W.mvOn?(W.fast?3.0:1.5):0;castOn()}catch(e){}animHuman(A,W.mvOn?.6:0,W.t,false);
     }else{
       if(W.avatar)W.avatar.visible=false;
       W.cam.position.set(W.pos.x,1.65+Math.sin(W.bob)*.025,W.pos.z);
@@ -62019,7 +62087,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=225,APP_VN='5.6.5';
+const APP_VC=229,APP_VN='5.6.9';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -62089,7 +62157,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v60';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv)_mv.setAttribute('content','v60')}catch(e){}
+const APP_WEB_VER='v64';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv)_mv.setAttribute('content','v64')}catch(e){}
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
