@@ -60726,7 +60726,7 @@ function wframe(now){
   const raw=now-W.last;const dt=Math.min(.1,raw/1000);W.last=now;W.t=(Number.isFinite(W.t)?W.t:0)+dt;
   W.ema=(W.ema||16)*.9+Math.min(raw,100)*.1;W.fc=(W.fc||0)+1;
   {const _f=window.__ft||(window.__ft=[]);_f.push(raw);if(_f.length>90)_f.shift();}
-  /* v58: مفيش تخفيض جودة تلقائي — الدقة بتفضل على اختيار اللاعب */
+  /* v59: مفيش تخفيض جودة تلقائي — الدقة بتفضل على اختيار اللاعب */
   if(SET.auto&&W.fc%30===0&&R&&R.renderer){const cap=Math.min(window.devicePixelRatio||1,SET.q===2?2:SET.q===1?1.25:1),cur=W.dprA||cap;let nd=cur;
     if(W.ema>34)nd=Math.max(.55,cur*.88);else if(W.ema<20&&cur<cap)nd=Math.min(cap,cur*1.08);
     if(Math.abs(nd-cur)>.01){W.dprA=nd;R.renderer.setPixelRatio(nd);R.renderer.setSize(innerWidth,innerHeight,false)}}
@@ -60742,7 +60742,7 @@ function wframe(now){
         const fx=-Math.sin(W.yaw),fz=-Math.cos(W.yaw),rx=Math.cos(W.yaw),rz=-Math.sin(W.yaw);
         const dx=(fx*f+rx*s)*k*sp*dt,dz=(fz*f+rz*s)*k*sp*dt;W.mvOn=1;W.mvx=dx;W.mvz=dz;
         if(!blocked(W.pos.x+dx,W.pos.z))W.pos.x+=dx;if(!blocked(W.pos.x,W.pos.z+dz))W.pos.z+=dz;
-        W.bob+=dt*8;{const sc=Math.floor(W.bob/Math.PI);if(sc!==W.stepC){W.stepC=sc}}}
+        W.bob+=dt*8;{const sc=Math.floor(W.bob/Math.PI);if(sc!==W.stepC){W.stepC=sc;SND.step(!!W.keys.ShiftLeft||!!W.fast)}}}
       const b=L.bounds;W.pos.x=clamp(W.pos.x,b.x1,b.x2);W.pos.z=clamp(W.pos.z,b.z1,b.z2);
     }
     const tp=(SET.wcam==null?1:SET.wcam)===1&&W.avatar;
@@ -62004,7 +62004,7 @@ function worldMenu(){
 function menuTab(t){W.back={x:W.pos.x,z:W.pos.z,yaw:W.yaw};W.backLoc=W.loc?W.loc.name:'building';hub(t)}
 
 /* ===== فحص التحديث ===== */
-const APP_VC=223,APP_VN='5.6.3';
+const APP_VC=224,APP_VN='5.6.4';
 const FB_URL='https://www.facebook.com/share/1CRJZ4kw44/'; // فاضي = الزرار مخفي
 function openFB(){try{if(window.AndroidApp&&AndroidApp.openUrl)AndroidApp.openUrl(FB_URL);else window.open(FB_URL,'_blank')}catch(e){}}
 const UPDATE_URLS=['https://mohamed10014.github.io/mfm-dl-x7k3q9/version.json','https://mfm-dl-x7k3q9.pages.dev/version.json']; // بالترتيب: لو الأول مردش بعد 8 ثواني يجرب التاني. فاضي = الفحص مقفول
@@ -62074,7 +62074,7 @@ function updShow(j,vc){try{if(typeof save==='function'&&G)save()}catch(e){}
 }
 
 /* --- v20l: تنبيه تحديث نسخة الويب (من غير ما يلمس الحفظ) --- */
-const APP_WEB_VER='v58';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv)_mv.setAttribute('content','v58')}catch(e){}
+const APP_WEB_VER='v59';try{const _mv=document.querySelector('meta[name="momo-ver"]');if(_mv)_mv.setAttribute('content','v59')}catch(e){}
 let __wupShown=false,__wupLast=0,__wupBusy=false;
 function wupSkip(){try{if(window.AndroidApp)return true}catch(e){}return !/^https?:$/.test(location.protocol)}
 async function wupFetchVer(){
@@ -63750,6 +63750,7 @@ function chatEngine0(n,raw){
 }
 
 /* ===== الصوت ===== */
+window.STEP_B64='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';
 const SND={ctx:null,buf:{},loading:{},crowdSrc:null,voxSrc:null,voxAt:0,ready:false,
  names:['whistle','crowd','cheer','click','ok','kick','whoosh','ooh','net','post'],
  vnames:['goal1','goal2','goal3','chance','save','miss','foul','corner','yellow','red','kickoff','halftime','fulltime','gen1','gen2','gen3','welcome','gen4','gen5','gen6','gen7','gen8','gen9','gen10','gen11','gen12','gen13','gen14','gen15','gen16','gen17','gen18','gen19','pen','throw','goalkick','offside','dribble','tackle','goal4','goal5','goal6','gen20','gen21','gen22','gen23','gen24','gen25','gen26','gen27','gen28','gen29','gen30','save2','miss2','corner2','chance2','tackle2','foul2','offside2','pen2','halftime2','fulltime2','kickoff2','throw2','goalkick2','red2','yellow2','dribble2'],
@@ -63757,6 +63758,8 @@ const SND={ctx:null,buf:{},loading:{},crowdSrc:null,voxSrc:null,voxAt:0,ready:fa
   if(this.ctx)return;try{const AC=window.AudioContext||window.webkitAudioContext;this.ctx=new AC();}catch(e){return}
   const ld=n=>getBuf('snd/'+n+'.mp3').then(b=>new Promise((res,rej)=>this.ctx.decodeAudioData(b,res,rej))).then(a=>{this.buf[n]=a;if(/^v_/.test(n)){try{const d=a.getChannelData(0);let e=0,c=0;for(let k=0;k<d.length;k+=3){const v=d[k];if(Math.abs(v)>.01){e+=v*v;c++}}const r=c?Math.sqrt(e/c):.12;this.vg=this.vg||{};this.vg[n]=Math.max(1.2,Math.min(5,.3/Math.max(.02,r)))}catch(x){}}}).catch(()=>{});
   (async()=>{for(const n of this.names)await ld(n);for(const n of this.vnames)await ld('v_'+n);this.ready=true;this.voxOK=!!(this.buf.v_goal1||this.buf.v_kickoff)})();
+  try{ if(window.STEP_B64&&this.ctx){ const bin=atob(window.STEP_B64); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+     this.ctx.decodeAudioData(u.buffer,a=>{ this.buf.step=a; },()=>{}); } }catch(e){}
    try{ if(window.CROWD_B64&&this.ctx){ const bin=atob(window.CROWD_B64); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
     this.ctx.decodeAudioData(u.buffer,a=>{ this.buf.crowd=a; window.__crowdLoop=+a.duration.toFixed(2);
       if(this.crowdSrc){ try{this.crowdSrc.stop()}catch(e){} this.crowdSrc=null; try{this.crowd(true)}catch(e){} } },()=>{}); } }catch(e){}
@@ -63767,7 +63770,17 @@ const SND={ctx:null,buf:{},loading:{},crowdSrc:null,voxSrc:null,voxAt:0,ready:fa
   if(!on){if(this.crowdSrc){try{this.crowdSrc.stop()}catch(e){}this.crowdSrc=null}return}
   if(this.crowdSrc)return;this.resume();const b=this.buf.crowd;if(!b||!this.ctx)return;
   const s=this.ctx.createBufferSource(),g=this.ctx.createGain();s.buffer=b;s.loop=true;g.gain.value=.22*VOLM();this.crowdG=g;s.connect(g);g.connect(this.ctx.destination);s.start();this.crowdSrc=s},
-  lastGen:[],
+  stepNB:null,
+  step(run){ // v59: صوت خطوة مسجّل (CC0) — كوتشي على أرضية خشب
+   if(!SET.sfx&&SET.sfx!==undefined)return;this.resume();if(!this.ctx||this.ctx.state!=='running')return;
+   const b=this.buf.step;if(!b)return;
+   try{const c=this.ctx,t=c.currentTime;
+    const s=c.createBufferSource(),g=c.createGain();
+    s.buffer=b;s.playbackRate.value=(run?1.03:.96)+Math.random()*.06;
+    g.gain.value=(run?.62:.5)*VOLM()*(.85+Math.random()*.3);
+    s.connect(g);g.connect(c.destination);s.start(t);
+   }catch(e){}},
+ lastGen:[],
  pickGen(){const av=[];for(let i=1;i<=30;i++)if(this.buf['v_gen'+i])av.push('gen'+i);if(!av.length)return 'gen1';let c=av.filter(k=>!this.lastGen.includes(k));if(!c.length)c=av;const k=c[Math.floor(Math.random()*c.length)];this.lastGen.push(k);if(this.lastGen.length>Math.min(6,av.length-1))this.lastGen.shift();return k},
  vox(n){ // تعليق صوتي مسجّل
   if(!SET.voice)return false;this.resume();let k=n==='goal'?'goal'+(1+Math.floor(Math.random()*6)):n==='gen'?this.pickGen():n;if(n!=='goal'&&n!=='gen'&&this.buf['v_'+n+'2']&&Math.random()<.5)k=n+'2';
