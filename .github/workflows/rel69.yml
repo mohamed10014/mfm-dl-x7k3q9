@@ -1,0 +1,22 @@
+name: rel69
+on: [push]
+permissions:
+  contents: write
+concurrency: rel69
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apply
+        run: |
+          set -e
+          cat s00 s01 s02 s03 s04 > /tmp/i.html
+          test "$(md5sum /tmp/i.html | cut -d' ' -f1)" = "74bd1758cba7bec9e24d14b51d81f507"
+          cp /tmp/i.html t4/index.html
+          git rm -q --ignore-unmatch s00 s01 s02 s03 s04 .github/workflows/rel69.yml
+          git config user.name mohamed10014
+          git config user.email mohamed10014@users.noreply.github.com
+          git add -A
+          git commit -m "v69 lag-fix test build: t4/index.html only (public pages and version files untouched)"
+          git push
