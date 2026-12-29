@@ -34,7 +34,7 @@
     if (!el) {
       el = document.createElement('button');
       el.id = id;
-      el.style.cssText = 'position:fixed;z-index:2147483000;bottom:14px;left:14px;' +
+      el.style.cssText = 'position:fixed;z-index:2147483000;bottom:56px;left:14px;' +
         'font:bold 13px Tahoma,Arial;padding:9px 14px;border-radius:12px;border:1px solid #f5c542;' +
         'background:#10204a;color:#f5c542;box-shadow:0 2px 10px #0006;direction:rtl';
       document.body.appendChild(el);
