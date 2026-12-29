@@ -1,0 +1,34 @@
+{
+  "name": "لعبة المدير الفني",
+  "short_name": "المدير الفني",
+  "description": "MOMO Football Manager — درّب فريقك وكمّل المسيرة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/mfm-dl-x7k3q9/play/",
+  "scope": "/mfm-dl-x7k3q9/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#0b0b0b",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/mfm-dl-x7k3q9/notify-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mfm-dl-x7k3q9/notify-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/mfm-dl-x7k3q9/notify-icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
