@@ -1,0 +1,30 @@
+name: rel73
+on:
+  push:
+    paths:
+      - '.github/workflows/rel73.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: set APP_VC 242 on play and t4
+        run: |
+          set -euo pipefail
+          test "$(md5sum _tmp_play_fix.html | cut -d' ' -f1)" = "7a1dbed9e3f9211c5cacd4dda4ace466"
+          test "$(md5sum _tmp_t4_fix.html | cut -d' ' -f1)" = "603cda2a89c386597ab338614025ca6b"
+          cp _tmp_play_fix.html play/index.html
+          cp _tmp_t4_fix.html t4/index.html
+          git config user.name "momo-publish"
+          git config user.email "momo-publish@users.noreply.github.com"
+          git rm -q --ignore-unmatch _tmp_play_fix.html
+          git rm -q --ignore-unmatch _tmp_t4_fix.html
+          git rm -q --ignore-unmatch .github/workflows/rel73.yml
+          git add play/index.html t4/index.html
+          git commit -m "play+t4: APP_VC 242 / APP_VN 5.7.0 (no dead update overlay on web)"
+          git push
