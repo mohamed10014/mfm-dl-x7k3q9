@@ -1,0 +1,27 @@
+name: rel81
+on:
+  push:
+    paths:
+      - '.github/workflows/rel81.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: publish v77 to t4
+        run: |
+          set -euo pipefail
+          test "$(md5sum _tmp_t4_v77.html | cut -d' ' -f1)" = "66e71b4a8dd1fd3a06cf2d5bba815c81"
+          cp _tmp_t4_v77.html t4/index.html
+          git config user.name "momo-publish"
+          git config user.email "momo-publish@users.noreply.github.com"
+          git rm -q --ignore-unmatch _tmp_t4_v77.html
+          git rm -q --ignore-unmatch .github/workflows/rel81.yml
+          git add t4/index.html
+          git commit -m "t4: v77 build + head patch + momo-ver v77"
+          git push
