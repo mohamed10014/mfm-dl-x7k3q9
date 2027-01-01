@@ -1,0 +1,27 @@
+name: rel88
+on:
+  push:
+    paths:
+      - '.github/workflows/rel88.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: publish v90 test build to t4
+        run: |
+          set -euo pipefail
+          test "$(md5sum _tmp_t4_v90.html | cut -d' ' -f1)" = "8a729b585916d8879b705793cf02d2c7"
+          cp _tmp_t4_v90.html t4/index.html
+          git config user.name "momo-publish"
+          git config user.email "momo-publish@users.noreply.github.com"
+          git rm -q --ignore-unmatch _tmp_t4_v90.html
+          git rm -q --ignore-unmatch .github/workflows/rel88.yml
+          git add t4/index.html
+          git commit -m "t4: v90 test build + head patch"
+          git push
