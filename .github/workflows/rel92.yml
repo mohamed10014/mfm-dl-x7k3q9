@@ -1,0 +1,27 @@
+name: rel92
+on:
+  push:
+    paths:
+      - '.github/workflows/rel92.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: publish v92 to t4
+        run: |
+          set -euo pipefail
+          test "$(md5sum _tmp_t4_v92.html | cut -d' ' -f1)" = "b0aae6a6c1de983c96507e12011ea585"
+          cp _tmp_t4_v92.html t4/index.html
+          git config user.name "momo-publish"
+          git config user.email "momo-publish@users.noreply.github.com"
+          git rm -q --ignore-unmatch _tmp_t4_v92.html
+          git rm -q --ignore-unmatch .github/workflows/rel92.yml
+          git add t4/index.html
+          git commit -m "t4: v92 build (matches public release)"
+          git push
