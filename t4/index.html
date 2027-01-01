@@ -65173,15 +65173,15 @@ function freeWall(){
   const cx=r.x+ux*wallD,cz=r.z+uz*wallD;
   const defs=U.pl.filter(p=>p.pos!=='GK'&&p!==r.taker&&p.fall<=0);
   defs.sort((a,b)=>dist(a,{x:cx,z:cz})-dist(b,{x:cx,z:cz}));
-  const wallers=defs.slice(0,4);
+  const wallers=defs.slice(0,3);
   wallers.forEach((p,i)=>{
-    const off=(i-1.5)*1.02;
+    const off=(i-1)*1.05;
     const tx=clamp(cx+px*off,-PL+2,PL-2),tz=clamp(cz+pz*off,-PW+2,PW-2);
     p.wall=1;
     if(L.dead>1.4){p.x=tx;p.z=tz;p.dx=tx;p.dz=tz;p.vx=0;p.vz=0;p.face=Math.atan2(r.x-tx,r.z-tz)}
     else lvGo(p,tx,tz,6.6);
   });
-  defs.slice(4).forEach((p,i)=>{
+  defs.slice(3).forEach((p,i)=>{
     if(p.wall)return;
     const side=i%2?1:-1;
     lvGo(p,clamp(r.x-ux*2+px*side*(5+i*1.6),-PL+3,PL-3),clamp(cz+pz*side*2+(i-1)*1.4,-PW+3,PW-3),6.2);
@@ -65215,7 +65215,10 @@ function penScene(){
   const L=M.L,r=L.restart;if(!r||r.type!=='pen')return;
   const T=r.team,U=other(T),d=T.dir,gx=d*PL;
   const tk=r.taker;
-  if(tk){lvGo(tk,r.x,r.z,5);tk.face=d>0?Math.PI/2:-Math.PI/2}
+  if(tk){const sx=r.x-d*1.35;
+    if(L.dead>0.9){tk.x=sx;tk.z=0;tk.dx=sx;tk.dz=0;tk.vx=0;tk.vz=0}
+    else lvGo(tk,sx,0,6);
+    tk.face=d>0?Math.PI/2:-Math.PI/2}
   const gk=U.pl.find(p=>p.pos==='GK');
   if(gk){
     const now=performance.now();
@@ -65224,8 +65227,8 @@ function penScene(){
   }
   if(tk&&window.__penCam){
     try{const VV=window.THREE||window.__T;
-      window.__camPos=new VV.Vector3(tk.x-d*6.2,3.3,tk.z+(tk.z>=0?1.7:-1.7));
-      window.__camTgt=new VV.Vector3(gx,1.2,0);window.__camLock=1;window.__camFov=50}catch(e){}
+      window.__camPos=new VV.Vector3(tk.x-d*4.8,2.05,tk.z+(tk.z>=0?1.25:-1.25));
+      window.__camTgt=new VV.Vector3(gx,1.15,0);window.__camLock=1;window.__camFov=46}catch(e){}
   }
 }
 function lvDoRestart(){
